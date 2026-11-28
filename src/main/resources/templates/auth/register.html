@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng Ký Tài Khoản - VietTravel Hub</title>
+    <title>Đăng Ký Tài Khoản - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -18,10 +18,10 @@
     <div class="auth-visual-side" th:style="'background-image: url(' + @{/images/banners/hero-travel.jpg} + ');'">
         <div>
             <a href="/" class="auth-visual-brand">
-                <div class="brand-icon" style="width: 44px; height: 44px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+                <div class="brand-icon" style="width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--primary-mint); color: var(--dark-charcoal); display: flex; align-items: center; justify-content: center;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
                 </div>
-                <span>VietTravel Hub</span>
+                <span>TobiGo</span>
             </a>
             <div>
                 <span class="auth-badge-tag">
@@ -32,7 +32,7 @@
 
             <div style="margin-top: 30px; margin-bottom: 26px;">
                 <h2 style="font-size: 26px; font-weight: 800; line-height: 1.35; margin-bottom: 12px; color: #ffffff;">
-                    Gia Nhập Cộng Đồng Du Lịch VietTravel Hub
+                    Gia Nhập Cộng Đồng Du Lịch TobiGo
                 </h2>
                 <p style="font-size: 14px; color: rgba(255, 255, 255, 0.85); line-height: 1.6; margin: 0;">
                     Tạo tài khoản chỉ trong 1 phút để mở khóa những tiện ích đặt vé cao cấp và nhận các ưu đãi hấp dẫn dành riêng cho thành viên.
@@ -229,11 +229,11 @@
 </div>
 
 <!-- TERMS & PRIVACY MODAL -->
-<div id="termsModalOverlay" class="modal-overlay" onclick="closeTermsModalOnBackdrop(event)">
-    <div class="modal-card">
+<dialog id="termsModalOverlay" class="terms-dialog" aria-labelledby="modalTitle" onclick="closeTermsModalOnBackdrop(event)">
+    <div class="terms-dialog-card">
         <div class="modal-header">
             <h3 id="modalTitle" style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 0;">Điều Khoản Sử Dụng</h3>
-            <button type="button" onclick="closeTermsModal()" style="background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 22px; line-height: 1; padding: 4px 8px; border-radius: 6px;">&times;</button>
+            <button type="button" onclick="closeTermsModal()" aria-label="Đóng" style="background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 22px; line-height: 1; padding: 4px 8px; border-radius: 6px;">&times;</button>
         </div>
         <div id="modalBody" class="modal-body">
             <!-- Dynamic content loaded via JS -->
@@ -242,7 +242,7 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="closeTermsModal()">Đã Hiểu &amp; Đóng</button>
         </div>
     </div>
-</div>
+</dialog>
 
 <script>
 // If freshly opened without server errors, actively clear any browser-autofilled credentials
@@ -349,11 +349,11 @@ function togglePasswordVisibility(id, btn) {
 // Terms & Privacy Modal Logic
 var modalData = {
     terms: {
-        title: 'Điều Khoản Sử Dụng - VietTravel Hub',
+        title: 'Điều Khoản Sử Dụng - TobiGo',
         body: `
             <p><strong>1. Quyền và Trách nhiệm của Khách hàng:</strong></p>
             <p>- Khách hàng cung cấp thông tin trung thực, chính xác khi đăng ký tài khoản và đặt vé (bao gồm Họ tên, Số điện thoại, CCCD/Hộ chiếu theo đúng giấy tờ tùy thân).</p>
-            <p>- Bạn chịu trách nhiệm bảo mật mật khẩu tài khoản và thông báo ngay cho VietTravel Hub nếu phát hiện truy cập trái phép.</p>
+            <p>- Bạn chịu trách nhiệm bảo mật mật khẩu tài khoản và thông báo ngay cho TobiGo nếu phát hiện truy cập trái phép.</p>
             
             <p><strong>2. Quy định Đặt chỗ & Thanh toán vé:</strong></p>
             <p>- Khi đặt vé máy bay hoặc vé tàu hỏa, quý khách có 15 phút giữ chỗ tạm thời để hoàn tất xác nhận thanh toán.</p>
@@ -364,14 +364,14 @@ var modalData = {
         `
     },
     privacy: {
-        title: 'Chính Sách Bảo Mật Thông Tin - VietTravel Hub',
+        title: 'Chính Sách Bảo Mật Thông Tin - TobiGo',
         body: `
             <p><strong>1. Mục đích thu thập dữ liệu cá nhân:</strong></p>
             <p>- Dữ liệu khách hàng (Họ tên, Email, Số điện thoại, Thông tin chuyến đi) được thu thập chỉ nhằm mục đích xuất vé điện tử, liên hệ hỗ trợ hành trình và thông báo giờ khởi hành.</p>
             
             <p><strong>2. Cam kết bảo mật tuyệt đối:</strong></p>
             <p>- Mật khẩu thành viên được mã hóa an toàn theo tiêu chuẩn BCrypt một chiều.</p>
-            <p>- VietTravel Hub cam kết không bán, không thương mại hóa dữ liệu cá nhân cho bất kỳ bên thứ ba nào ngoại trừ các cơ quan chức năng hoặc đối tác vận tải trực tiếp khi xuất vé theo quy định pháp luật.</p>
+            <p>- TobiGo cam kết không bán, không thương mại hóa dữ liệu cá nhân cho bất kỳ bên thứ ba nào ngoại trừ các cơ quan chức năng hoặc đối tác vận tải trực tiếp khi xuất vé theo quy định pháp luật.</p>
             
             <p><strong>3. Quyền chỉnh sửa và xóa thông tin:</strong></p>
             <p>- Khách hàng có toàn quyền cập nhật thông tin cá nhân hoặc yêu cầu khóa tài khoản bất cứ lúc nào thông qua trang Quản lý tài khoản.</p>
@@ -383,11 +383,11 @@ function openTermsModal(type) {
     var data = modalData[type] || modalData.terms;
     document.getElementById('modalTitle').innerText = data.title;
     document.getElementById('modalBody').innerHTML = data.body;
-    document.getElementById('termsModalOverlay').classList.add('active');
+    document.getElementById('termsModalOverlay').showModal();
 }
 
 function closeTermsModal() {
-    document.getElementById('termsModalOverlay').classList.remove('active');
+    document.getElementById('termsModalOverlay').close();
 }
 
 function closeTermsModalOnBackdrop(e) {
@@ -396,11 +396,6 @@ function closeTermsModalOnBackdrop(e) {
     }
 }
 
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeTermsModal();
-    }
-});
 </script>
 
 </body>

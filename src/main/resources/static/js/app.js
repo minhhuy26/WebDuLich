@@ -4,6 +4,16 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initSearchTabs();
+  document.querySelectorAll('form').forEach(form => {
+    const outbound = form.elements.departureDate;
+    const inbound = form.elements.returnDate;
+    if (!outbound || !inbound || inbound.type !== 'date') return;
+    function limitReturnDate() {
+      inbound.min = outbound.value;
+    }
+    outbound.addEventListener('change', limitReturnDate);
+    limitReturnDate();
+  });
   initCountdownTimers();
   initSeatMapSelector();
   initFormProtection();
@@ -12,6 +22,17 @@ document.addEventListener('DOMContentLoaded', () => {
   initCatalogPlaceComboboxes();
   initCatalogToolbar();
   initBookingVisualSeatMap();
+  const journey = document.getElementById('catalogJourney');
+  if (journey) {
+    const group = document.getElementById('catalogReturn');
+    function toggleDate() {
+      group.hidden = journey.value !== 'true';
+      group.querySelector('input').required = !group.hidden;
+      group.querySelector('input').disabled = group.hidden;
+    }
+    journey.addEventListener('change', toggleDate);
+    toggleDate();
+  }
 });
 
 /**
@@ -81,43 +102,19 @@ function initSearchTabs() {
  * 2. Live Countdown Timer for Booking Hold
  */
 function initCountdownTimers() {
-  const timerElements = document.querySelectorAll('[data-countdown-target]');
-  if (!timerElements.length) return;
-
-  timerElements.forEach(el => {
-    const targetIso = el.getAttribute('data-countdown-target');
-    if (!targetIso) return;
-
-    const targetTime = new Date(targetIso).getTime();
-
+  document.querySelectorAll('[data-countdown-target]').forEach(display => {
+    const deadline = Number(display.dataset.countdownTarget);
+    const payment = document.getElementById('simulatePayment');
     function update() {
-      const now = new Date().getTime();
-      const diff = targetTime - now;
-
-      if (diff <= 0) {
-        el.innerHTML = '<span style="color: var(--danger); font-weight: 800;">Hết thời gian giữ chỗ! Vui lòng đặt lại.</span>';
-        el.classList.add('urgent');
-        return;
-      }
-
-      const minutes = Math.floor(diff / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-      const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-      const displaySpan = el.querySelector('.timer-display');
-      if (displaySpan) {
-        displaySpan.textContent = formatted;
-      } else {
-        el.textContent = formatted;
-      }
-
-      if (minutes < 3) {
-        el.classList.add('urgent');
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      display.textContent = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
+      if (remaining > 0) window.setTimeout(update, 500);
+      else if (payment) {
+        payment.disabled = true;
+        payment.textContent = 'Đã hết hạn giữ chỗ';
       }
     }
-
     update();
-    setInterval(update, 1000);
   });
 }
 
@@ -846,10 +843,13 @@ function initCatalogToolbar() {
   if (!container) return;
 
   const items = Array.from(container.querySelectorAll('.ticket-result-item'));
-  if (!items.length) return;
-
   const sortSelect = document.getElementById('catalogSortSelect');
   const carrierSelect = document.getElementById('catalogCarrierSelect');
+  const requestedCarrier = new URLSearchParams(window.location.search).get('carrier');
+  if (carrierSelect && Array.from(carrierSelect.options).some(option => option.value === requestedCarrier)) {
+    carrierSelect.value = requestedCarrier;
+  }
+  if (!items.length) return;
   const timeRangeSelect = document.getElementById('catalogTimeRangeSelect');
   const resetBtn = document.getElementById('catalogResetFiltersBtn');
   const clearSubFilterBtn = document.getElementById('catalogClearSubFilterBtn');
@@ -982,178 +982,42 @@ function initCatalogToolbar() {
  * 9. Interactive Visual Seat Map for Booking Form
  */
 function initBookingVisualSeatMap() {
-  const section = document.getElementById('visualSeatMapSection');
-  if (!section) return;
+  const pricesNode = document.getElementById('seatPrices');
+  if (!pricesNode) return;
+  const prices = JSON.parse(pricesNode.textContent);
+  const cards = [...document.querySelectorAll('.passenger-input-card')];
+  const buttons = [...document.querySelectorAll('.inventory-seat')];
 
-  const grid = document.getElementById('dynamicSeatGrid');
-  if (!grid) return;
-
-  const transportType = section.getAttribute('data-transport-type') || 'AIR';
-  const baseSeat = section.getAttribute('data-base-seat') || (transportType === 'AIR' ? '12A' : 'Toa 2 - Ghế 15');
-  const paxCards = Array.from(document.querySelectorAll('.passenger-input-card'));
-  const paxInputs = Array.from(document.querySelectorAll('.pax-seat-input'));
-  const selectingLabel = document.getElementById('currentSelectingPaxLabel');
-
-  let activePaxIdx = 0;
-
-  // Pre-occupied seat patterns
-  const occupiedAirSeats = new Set(['11B', '11E', '13C', '14D', '15A', '15F', '10C', '10D']);
-  const occupiedTrainSeats = new Set(['03', '07', '10', '18', '21']);
-
-  function updateActivePaxUI() {
-    if (selectingLabel) {
-      selectingLabel.textContent = `Hành khách #${activePaxIdx + 1}`;
-    }
-    paxCards.forEach((card, idx) => {
-      if (idx === activePaxIdx) {
-        card.style.borderColor = 'var(--primary)';
-        card.style.boxShadow = '0 0 0 2px rgba(0, 98, 210, 0.2)';
-        card.style.background = '#ffffff';
-      } else {
-        card.style.borderColor = 'var(--border)';
-        card.style.boxShadow = 'none';
-        card.style.background = 'var(--surface-alt)';
-      }
-    });
-  }
-
-  // Setup click listener for passenger cards
-  paxCards.forEach((card, idx) => {
-    card.addEventListener('click', (e) => {
-      // Don't intercept input focus
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-      activePaxIdx = idx;
-      updateActivePaxUI();
-    });
-
-    const selectBtn = card.querySelector('.btn-select-pax-for-seat');
-    if (selectBtn) {
-      selectBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        activePaxIdx = idx;
-        updateActivePaxUI();
-        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  function update() {
+    let total = 0;
+    let complete = true;
+    cards.forEach(card => {
+      const type = card.querySelector('.pax-type-select').value;
+      card.querySelectorAll('.leg-seat').forEach(select => {
+        const id = select.selectedOptions[0]?.dataset.id;
+        if (prices[id]) total += prices[id][type];
+        else complete = false;
+        const taken = cards.filter(other => other !== card)
+          .map(other => other.querySelector('.leg-seat[data-leg="' + select.dataset.leg + '"]').value);
+        for (const option of select.options) option.disabled = !!option.value && taken.includes(option.value);
+        select.setCustomValidity(select.value && taken.includes(select.value) ? 'Ghế đã được chọn cho hành khách khác.' : '');
       });
+    });
+    for (const button of buttons) {
+      const selected = cards.some(card => card.querySelector('.leg-seat[data-leg="' + button.dataset.leg + '"]').value === button.dataset.seat);
+      button.classList.toggle('btn-primary', selected);
+      button.setAttribute('aria-pressed', String(selected));
     }
-  });
-
-  function renderGrid() {
-    grid.innerHTML = '';
-    const currentAssignments = paxInputs.map(inp => (inp.value || '').trim());
-
-    if (transportType === 'AIR') {
-      // Parse base row
-      let baseRow = 12;
-      const m = baseSeat.match(/^(\d+)/);
-      if (m) baseRow = parseInt(m[1], 10);
-      const startRow = Math.max(1, baseRow - 1);
-      const endRow = startRow + 4; // 5 rows = 30 seats
-
-      const cols = ['A', 'B', 'C', 'D', 'E', 'F'];
-
-      for (let r = startRow; r <= endRow; r++) {
-        for (let c of cols) {
-          const seatCode = `${String(r).padStart(2, '0')}${c}`;
-          const isAisle = (c === 'C' || c === 'D');
-          const isWindow = (c === 'A' || c === 'F');
-          const typeNote = isWindow ? 'Cửa sổ' : (isAisle ? 'Lối đi' : 'Giữa');
-
-          const assignedPaxIdx = currentAssignments.indexOf(seatCode);
-          const isOccupied = assignedPaxIdx === -1 && occupiedAirSeats.has(seatCode);
-
-          const seatCard = document.createElement('div');
-          seatCard.className = 'seat-card';
-          seatCard.setAttribute('data-seat-code', seatCode);
-
-          if (assignedPaxIdx !== -1) {
-            seatCard.classList.add('selected');
-            seatCard.innerHTML = `
-              <div class="seat-number" style="color: var(--accent);">${seatCode}</div>
-              <div class="seat-type-tag">${typeNote}</div>
-              <div class="seat-status-tag" style="background: #ffedd5; color: #c2410c; font-weight: 700;">Khách #${assignedPaxIdx + 1}</div>
-            `;
-          } else if (isOccupied) {
-            seatCard.classList.add('occupied');
-            seatCard.innerHTML = `
-              <div class="seat-number">${seatCode}</div>
-              <div class="seat-type-tag">${typeNote}</div>
-              <div class="seat-status-tag occupied">Đã bán</div>
-            `;
-          } else {
-            seatCard.innerHTML = `
-              <div class="seat-number">${seatCode}</div>
-              <div class="seat-type-tag">${typeNote}</div>
-              <div class="seat-status-tag available">Trống</div>
-            `;
-            seatCard.addEventListener('click', () => selectSeatForCurrentPax(seatCode));
-          }
-
-          grid.appendChild(seatCard);
-        }
-      }
-    } else {
-      // TRAIN SEAT GRID
-      let prefix = 'Toa 2 - Ghế ';
-      if (baseSeat.includes('Toa') || baseSeat.includes('Ghế') || baseSeat.includes('Giường')) {
-        const pm = baseSeat.match(/^(.*?-\s*(?:Ghế|Giường)\s*)/i);
-        if (pm) prefix = pm[1];
-      }
-
-      for (let i = 1; i <= 24; i++) {
-        const numStr = String(i).padStart(2, '0');
-        const seatCode = `${prefix}${numStr}`;
-        const typeNote = i % 2 === 1 ? 'Cửa sổ' : 'Lối đi';
-
-        const assignedPaxIdx = currentAssignments.indexOf(seatCode);
-        const isOccupied = assignedPaxIdx === -1 && occupiedTrainSeats.has(numStr);
-
-        const seatCard = document.createElement('div');
-        seatCard.className = 'seat-card';
-        seatCard.setAttribute('data-seat-code', seatCode);
-
-        if (assignedPaxIdx !== -1) {
-          seatCard.classList.add('selected');
-          seatCard.innerHTML = `
-            <div class="seat-number" style="color: var(--accent);">${numStr}</div>
-            <div class="seat-type-tag">${typeNote}</div>
-            <div class="seat-status-tag" style="background: #ffedd5; color: #c2410c; font-weight: 700;">Khách #${assignedPaxIdx + 1}</div>
-          `;
-        } else if (isOccupied) {
-          seatCard.classList.add('occupied');
-          seatCard.innerHTML = `
-            <div class="seat-number">${numStr}</div>
-            <div class="seat-type-tag">${typeNote}</div>
-            <div class="seat-status-tag occupied">Đã bán</div>
-          `;
-        } else {
-          seatCard.innerHTML = `
-            <div class="seat-number">${numStr}</div>
-            <div class="seat-type-tag">${typeNote}</div>
-            <div class="seat-status-tag available">Trống</div>
-          `;
-          seatCard.addEventListener('click', () => selectSeatForCurrentPax(seatCode));
-        }
-
-        grid.appendChild(seatCard);
-      }
-    }
+    document.getElementById('dynamicTotalAmount').textContent = complete ? total.toLocaleString('vi-VN') + ' đ' : 'Vui lòng chọn đủ ghế';
   }
 
-  function selectSeatForCurrentPax(seatCode) {
-    if (paxInputs[activePaxIdx]) {
-      paxInputs[activePaxIdx].value = seatCode;
-    }
-
-    // Advance to next pax if multiple passengers
-    if (paxInputs.length > 1) {
-      activePaxIdx = (activePaxIdx + 1) % paxInputs.length;
-    }
-
-    updateActivePaxUI();
-    renderGrid();
-  }
-
-  // Initial render
-  updateActivePaxUI();
-  renderGrid();
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const index = button.closest('section').querySelector('.seat-passenger').value;
+    const select = cards[index].querySelector('.leg-seat[data-leg="' + button.dataset.leg + '"]');
+    const option = [...select.options].find(item => item.value === button.dataset.seat);
+    if (option && !option.disabled) select.value = option.value;
+    update();
+  }));
+  cards.forEach(card => card.addEventListener('change', update));
+  update();
 }

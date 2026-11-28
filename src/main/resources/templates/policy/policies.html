@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chính Sách &amp; Hướng Dẫn Nghiệp Vụ - VietTravel Hub</title>
+    <title>Chính Sách &amp; Hướng Dẫn Nghiệp Vụ - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -36,7 +36,7 @@
         <div style="display: grid; gap: 24px;">
 
             <!-- POLICY 1: GIỮ CHỖ 15 PHÚT -->
-            <div class="card" style="padding: 28px; border-left: 4px solid var(--primary);">
+            <div id="giu-cho" class="card" style="padding: 28px; border-left: 4px solid var(--primary);">
                 <div style="display: flex; align-items: flex-start; gap: 16px;">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--primary-subtle); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -49,7 +49,7 @@
                             Sau khi hoàn tất bước điền thông tin hành khách, hệ thống sẽ tự động khóa ghế (trạng thái <span class="badge badge-warning">HELD</span>) trong đúng <strong>15 phút</strong>. Trong thời gian này, giá vé không thay đổi và ghế của bạn không bị người khác mua đè.
                         </p>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0;">
-                            <li>Quý khách có thể quét mã QR VNPAY, thanh toán thẻ ATM / Thẻ quốc tế hoặc chuyển khoản 24/7.</li>
+                            <li id="thanh-toan">Chọn một phương thức và nhấn “Mô phỏng thanh toán” để phát hành vé điện tử cho đơn đặt chỗ.</li>
                             <li>Nếu sau 15 phút chưa hoàn tất thanh toán, hệ thống sẽ tự động giải phóng chỗ về kho khả dụng cho hành khách khác.</li>
                         </ul>
                     </div>
@@ -57,7 +57,7 @@
             </div>
 
             <!-- POLICY 2: VÉ MÁY BAY -->
-            <div class="card" style="padding: 28px; border-left: 4px solid #0284c7;">
+            <div id="hang-khong" class="card" style="padding: 28px; border-left: 4px solid #0284c7;">
                 <div style="display: flex; align-items: flex-start; gap: 16px;">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
@@ -74,14 +74,14 @@
                             <li><strong>Người lớn:</strong> 100% giá cơ bản + Phí dịch vụ.</li>
                             <li><strong>Trẻ em (2 - 12 tuổi):</strong> Giảm 25% giá vé cơ bản (thu 75% + Phí dịch vụ).</li>
                             <li><strong>Em bé (dưới 2 tuổi):</strong> Giảm 90% giá vé cơ bản (thu 10%, miễn phí soi chiếu).</li>
-                            <li><strong>Thẩm định CCCD / Hộ chiếu:</strong> Bắt buộc số CCCD 12 số hoặc Hộ chiếu chuẩn quốc tế đối với hành khách người lớn.</li>
+                            <li id="giay-to"><strong>Thẩm định CCCD / Hộ chiếu:</strong> Bắt buộc số CCCD 12 số hoặc Hộ chiếu chuẩn quốc tế đối với hành khách người lớn.</li>
                         </ul>
                     </div>
                 </div>
             </div>
 
             <!-- POLICY 3: VÉ TÀU HỎA -->
-            <div class="card" style="padding: 28px; border-left: 4px solid var(--train-accent);">
+            <div id="duong-sat" class="card" style="padding: 28px; border-left: 4px solid var(--train-accent);">
                 <div style="display: flex; align-items: flex-start; gap: 16px;">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--train-subtle); color: var(--train-accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
@@ -101,7 +101,7 @@
             </div>
 
             <!-- POLICY 4: HOÀN HỦY VÉ -->
-            <div class="card" style="padding: 28px; border-left: 4px solid var(--accent);">
+            <div id="hoan-huy" class="card" style="padding: 28px; border-left: 4px solid var(--accent);">
                 <div style="display: flex; align-items: flex-start; gap: 16px;">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -135,6 +135,15 @@
                 </div>
             </div>
 
+            <section id="hanh-ly" class="card" style="padding: 28px">
+                <h2>Hành lý xách tay và ký gửi</h2>
+                <p>Xem mức hành lý hiển thị trên vé máy bay khi chọn chuyến. Kiểm tra với hãng vận chuyển về kích thước kiện xách tay, hành lý ký gửi và phí mua thêm trước khi khởi hành.</p>
+            </section>
+            <section id="du-lieu" class="card" style="padding: 28px">
+                <h2>Thông tin cá nhân dùng khi đặt vé</h2>
+                <p>TobiGo lưu thông tin liên hệ của người đặt và thông tin hành khách để quản lý đặt chỗ, kiểm tra giấy tờ và gửi vé. Giữ riêng mã đặt chỗ và thông tin tra cứu của bạn.</p>
+                <p>Khi đăng ký bản tin, địa chỉ email được lưu vào danh sách nhận tin.</p>
+            </section>
         </div>
 
         <div style="text-align: center; margin-top: 36px;">

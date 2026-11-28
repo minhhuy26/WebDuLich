@@ -20,6 +20,16 @@ public class PassengerDto {
 
     private BigDecimal extraFee = BigDecimal.ZERO;
 
+    private String returnSeatNumber;
+
+    public String getReturnSeatNumber() {
+        return returnSeatNumber;
+    }
+
+    public void setReturnSeatNumber(String returnSeatNumber) {
+        this.returnSeatNumber = returnSeatNumber;
+    }
+
     public PassengerDto() {
     }
 

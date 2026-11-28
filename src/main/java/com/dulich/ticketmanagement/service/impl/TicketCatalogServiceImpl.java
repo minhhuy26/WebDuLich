@@ -2,7 +2,6 @@ package com.dulich.ticketmanagement.service.impl;
 
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
 import com.dulich.ticketmanagement.entity.Ticket;
-import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.TicketRepository;
@@ -54,21 +53,40 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
         List<Ticket> results = ticketRepository.searchAvailableTickets(
                 type, depTerms[0], depTerms[1], arrTerms[0], arrTerms[1], start, end);
 
+        String seatClass = searchDto.getSeatClass();
+        results = matchingClass(results, seatClass);
+
+        if (searchDto.isRoundTrip()) {
+            if (searchDto.getReturnDate() == null ||
+                    (searchDto.getDepartureDate() != null && searchDto.getReturnDate().isBefore(searchDto.getDepartureDate()))) {
+                throw new com.dulich.ticketmanagement.exception.BusinessException("Vui lòng chọn ngày về từ ngày đi trở đi.");
+            }
+            LocalDateTime endOfReturnDay = searchDto.getReturnDate().plusDays(1).atStartOfDay();
+            return results.stream().filter(t -> t.getArrivalTime().isBefore(endOfReturnDay)).toList();
+        }
+
         // 2. Nếu không có vé trong ngày đó, nới rộng tìm kiếm các chuyến gần nhất (trong vòng 3 tháng tới)
         if (results.isEmpty() && (depTerms[0] != null || arrTerms[0] != null)) {
             results = ticketRepository.searchAvailableTickets(
                     type, depTerms[0], depTerms[1], arrTerms[0], arrTerms[1],
                     LocalDateTime.now(), LocalDateTime.now().plusMonths(3));
+            results = matchingClass(results, seatClass);
         }
 
         // 3. Nếu vẫn không thấy, trả về toàn bộ vé khả dụng phù hợp loại phương tiện để người dùng có lựa chọn
         if (results.isEmpty()) {
-            results = (type != null)
-                    ? ticketRepository.findByTransportTypeAndStatus(type, TicketStatus.AVAILABLE)
-                    : ticketRepository.findByStatusOrderByDepartureTimeAsc(TicketStatus.AVAILABLE);
+            results = matchingClass(ticketRepository.findAvailableSeats(type), seatClass);
         }
 
         return results;
+    }
+
+    private List<Ticket> matchingClass(List<Ticket> tickets, String seatClass) {
+        if (seatClass == null || seatClass.isBlank()) return tickets;
+        String requested = seatClass.trim();
+        return tickets.stream()
+                .filter(t -> t.getSeatClass() != null && requested.equalsIgnoreCase(t.getSeatClass().trim()))
+                .toList();
     }
 
     private String[] resolveSearchTerms(String term, TransportType type) {
@@ -195,7 +213,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
 
     @Override
     public List<Ticket> getAvailableTicketsByType(TransportType transportType) {
-        return ticketRepository.findByTransportTypeAndStatus(transportType, TicketStatus.AVAILABLE);
+        return ticketRepository.findAvailableSeats(transportType);
     }
 
     @Override

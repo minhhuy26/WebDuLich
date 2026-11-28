@@ -39,7 +39,8 @@ public class TicketCatalogController {
             }
         }
 
-        List<Ticket> tickets = ticketCatalogService.searchTickets(searchDto);
+        List<Ticket> tickets = com.dulich.ticketmanagement.service.TripInventory.availableFares(
+                ticketCatalogService.searchTickets(searchDto), searchDto.getPassengers());
         model.addAttribute("tickets", tickets);
         model.addAttribute("transportTypes", TransportType.values());
         model.addAttribute("currentType", searchDto.getTransportType());

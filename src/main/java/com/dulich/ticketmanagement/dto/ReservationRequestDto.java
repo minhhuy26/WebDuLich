@@ -14,6 +14,7 @@ import java.util.List;
 
 public class ReservationRequestDto {
 
+    @NotNull(message = "Vui lòng chọn chuyến đi")
     private Long ticketId; // ID của vé/chuyến đã chọn từ kho
 
     @NotNull(message = "Loại phương tiện không được để trống")
@@ -37,6 +38,8 @@ public class ReservationRequestDto {
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate returnDate;
 
+    private Long returnTicketId;
+
     private boolean roundTrip = false;
 
     @NotBlank(message = "Họ và tên người đặt không được để trống")
@@ -56,6 +59,14 @@ public class ReservationRequestDto {
     private List<PassengerDto> passengers = new ArrayList<>();
 
     public ReservationRequestDto() {
+    }
+
+    public Long getReturnTicketId() {
+        return returnTicketId;
+    }
+
+    public void setReturnTicketId(Long returnTicketId) {
+        this.returnTicketId = returnTicketId;
     }
 
     public Long getTicketId() {

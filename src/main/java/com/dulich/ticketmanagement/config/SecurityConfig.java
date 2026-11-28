@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/appointments", "/consultations").permitAll()
 
                 // 5. Đăng ký & Đăng nhập
-                .requestMatchers("/login", "/register").permitAll()
+                .requestMatchers("/login", "/register", "/newsletter").permitAll()
 
                 // 6. Quản lý lịch hẹn tư vấn cho Nhân viên điều hành & Admin
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/appointments", "/consultations").hasAnyAuthority("ROLE_OPERATOR", "ROLE_AGENT", "ROLE_ADMIN")

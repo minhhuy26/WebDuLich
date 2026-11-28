@@ -2,6 +2,8 @@ package com.dulich.ticketmanagement.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,6 +24,7 @@ public class GlobalExceptionHandler {
     public ModelAndView handleBusinessException(BusinessException ex) {
         log.warn("Nghiệp vụ không hợp lệ: {}", ex.getMessage());
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.BAD_REQUEST);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 400);
         mav.addObject("error", "Lỗi nghiệp vụ đặt vé");
@@ -29,10 +32,23 @@ public class GlobalExceptionHandler {
         return mav;
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    public ModelAndView handleAccessDeniedException(AccessDeniedException ex) {
+        log.warn("Từ chối truy cập (403): {}", ex.getMessage());
+        ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.FORBIDDEN);
+        mav.addObject("timestamp", LocalDateTime.now());
+        mav.addObject("status", 403);
+        mav.addObject("error", "Không có quyền truy cập");
+        mav.addObject("message", "Bạn không có quyền thực hiện thao tác hoặc truy cập tài nguyên này.");
+        return mav;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ModelAndView handleNotFoundException(ResourceNotFoundException ex) {
         log.warn("Không tìm thấy tài nguyên: {}", ex.getMessage());
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.NOT_FOUND);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 404);
         mav.addObject("error", "Không tìm thấy dữ liệu");
@@ -44,6 +60,7 @@ public class GlobalExceptionHandler {
     public ModelAndView handleNoResourceFound(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
         log.warn("Đường dẫn không tồn tại (404): {}", ex.getResourcePath());
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.NOT_FOUND);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 404);
         mav.addObject("error", "Đường dẫn không tồn tại");
@@ -55,6 +72,7 @@ public class GlobalExceptionHandler {
     public ModelAndView handleDateTimeParseException(java.time.format.DateTimeParseException ex) {
         log.warn("Định dạng ngày tháng không hợp lệ: {}", ex.getMessage());
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.BAD_REQUEST);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 400);
         mav.addObject("error", "Định dạng ngày không hợp lệ");
@@ -66,6 +84,7 @@ public class GlobalExceptionHandler {
     public ModelAndView handleNoSuchElementException(java.util.NoSuchElementException ex) {
         log.warn("Không tìm thấy phần tử yêu cầu: {}", ex.getMessage());
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.NOT_FOUND);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 404);
         mav.addObject("error", "Không tìm thấy dữ liệu");
@@ -89,6 +108,7 @@ public class GlobalExceptionHandler {
         }
 
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.UNPROCESSABLE_ENTITY);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 422);
         mav.addObject("error", "Dữ liệu không hợp lệ");
@@ -101,6 +121,7 @@ public class GlobalExceptionHandler {
     public ModelAndView handleGenericException(Exception ex) {
         log.error("Lỗi hệ thống: ", ex);
         ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         mav.addObject("timestamp", LocalDateTime.now());
         mav.addObject("status", 500);
         mav.addObject("error", "Lỗi hệ thống");

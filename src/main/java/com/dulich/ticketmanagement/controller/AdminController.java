@@ -138,15 +138,28 @@ public class AdminController {
                                @RequestParam("depDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate depDate,
                                @RequestParam("depHour") int depHour,
                                @RequestParam("depMinute") int depMinute,
+                               @RequestParam(value = "durationHours", defaultValue = "3") int durationHours,
                                RedirectAttributes redirectAttributes) {
         try {
-            ticket.setDepartureTime(depDate.atTime(depHour, depMinute));
-            ticket.setArrivalTime(ticket.getDepartureTime().plusHours(3));
-            ticket.setRouteInfo(ticket.getDeparturePlace() + " ➔ " + ticket.getArrivalPlace());
-            ticket.setStatus(TicketStatus.AVAILABLE);
+            if (depHour < 0 || depHour > 23 || depMinute < 0 || depMinute > 59) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Giờ hoặc phút khởi hành không hợp lệ!");
+                return "redirect:/admin/tickets";
+            }
+            if (durationHours < 1 || durationHours > 72) {
+                durationHours = 3;
+            }
             BigDecimal base = ticket.getBasePrice() != null ? ticket.getBasePrice() : BigDecimal.ZERO;
             BigDecimal service = ticket.getServiceFee() != null ? ticket.getServiceFee() : BigDecimal.ZERO;
             BigDecimal extra = ticket.getExtraFee() != null ? ticket.getExtraFee() : BigDecimal.ZERO;
+            if (base.compareTo(BigDecimal.ZERO) < 0 || service.compareTo(BigDecimal.ZERO) < 0 || extra.compareTo(BigDecimal.ZERO) < 0) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Giá vé và phụ phí không được âm!");
+                return "redirect:/admin/tickets";
+            }
+
+            ticket.setDepartureTime(depDate.atTime(depHour, depMinute));
+            ticket.setArrivalTime(ticket.getDepartureTime().plusHours(durationHours));
+            ticket.setRouteInfo(ticket.getDeparturePlace() + " ➔ " + ticket.getArrivalPlace());
+            ticket.setStatus(TicketStatus.AVAILABLE);
             ticket.setBasePrice(base);
             ticket.setServiceFee(service);
             ticket.setExtraFee(extra);
@@ -201,16 +214,52 @@ public class AdminController {
                              @RequestParam("role") UserRole role,
                              RedirectAttributes redirectAttributes) {
         try {
-            if (userRepository.existsByUsername(username)) {
+            String cleanUsername = username != null ? username.trim() : "";
+            String cleanEmail = email != null ? email.trim() : "";
+            if (cleanUsername.isEmpty() || cleanEmail.isEmpty()) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Tên đăng nhập và email không được để trống!");
+                return "redirect:/admin/users";
+            }
+            if (rawPassword == null || rawPassword.trim().length() < 6) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu phải có độ dài từ 6 ký tự trở lên!");
+                return "redirect:/admin/users";
+            }
+            if (userRepository.existsByUsername(cleanUsername)) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Tên đăng nhập đã tồn tại!");
                 return "redirect:/admin/users";
             }
-            User user = new User(username, passwordEncoder.encode(rawPassword), fullName, email, phone, role);
+            if (userRepository.existsByEmail(cleanEmail)) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Email này đã được sử dụng cho tài khoản khác!");
+                return "redirect:/admin/users";
+            }
+            User user = new User(cleanUsername, passwordEncoder.encode(rawPassword), fullName.trim(), cleanEmail, phone != null ? phone.trim() : null, role);
             userRepository.save(user);
             redirectAttributes.addFlashAttribute("successMessage", "Tạo tài khoản mới thành công!");
         } catch (Exception ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/users/{id}/toggle-status")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public String toggleUserStatus(@PathVariable("id") Long id,
+                                   org.springframework.security.core.Authentication auth,
+                                   RedirectAttributes redirectAttributes) {
+        User target = userRepository.findById(id).orElse(null);
+        if (target == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy tài khoản!");
+            return "redirect:/admin/users";
+        }
+        if (auth != null && target.getUsername().equals(auth.getName())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không thể tự khóa tài khoản quản trị đang đăng nhập!");
+            return "redirect:/admin/users";
+        }
+        boolean nextStatus = !Boolean.TRUE.equals(target.getStatus());
+        target.setStatus(nextStatus);
+        userRepository.save(target);
+        redirectAttributes.addFlashAttribute("successMessage",
+                (nextStatus ? "Đã mở khóa" : "Đã khóa") + " tài khoản " + target.getUsername() + "!");
         return "redirect:/admin/users";
     }
 }

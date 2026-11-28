@@ -5,16 +5,35 @@
 </head>
 <body>
 
-    <!-- COMPREHENSIVE ENTERPRISE FOOTER FRAGMENT -->
+    <!-- TobiGo FOOTER FRAGMENT WITH FLOATING NEWSLETTER -->
     <footer th:fragment="app-footer" class="app-footer">
         
+        <!-- TobiGo FLOATING NEWSLETTER CARD -->
+        <div id="newsletter" class="app-container golobe-newsletter-wrap">
+            <div class="golobe-newsletter-card">
+                <div class="golobe-newsletter-content">
+                    <div class="golobe-newsletter-title">Đăng Ký Nhận Bản Tin</div>
+                    <p class="golobe-newsletter-sub">
+                        <strong>TobiGo Travel:</strong> Nhận ngay các ưu đãi giảm giá vé máy bay, vé tàu hỏa và cẩm nang du lịch độc quyền sớm nhất mỗi tuần!
+                    </p>
+                    <p th:if="${newsletterMessage}" th:text="${newsletterMessage}" role="status"></p>
+                </div>
+                <form class="golobe-newsletter-form" method="post" th:action="@{/newsletter}">
+                    <input name="email" maxlength="254" aria-label="Email nhận bản tin" type="email" class="golobe-newsletter-input" placeholder="Nhập địa chỉ email của bạn..." required />
+                    <button type="submit" class="btn btn-cta" style="height: 46px; padding: 0 24px; font-weight: 700;">
+                        Đăng Ký
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <!-- TRUST BADGES BAR -->
-        <div class="footer-trust-bar">
+        <div class="footer-trust-bar" style="padding-top: 80px;">
             <div class="app-container">
                 <div class="footer-trust-grid">
                     <div class="trust-item">
                         <div class="trust-icon">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         </div>
                         <div>
                             <strong>Vé Chính Hãng 100%</strong>
@@ -23,25 +42,25 @@
                     </div>
                     <div class="trust-item">
                         <div class="trust-icon">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         </div>
                         <div>
                             <strong>Giữ Chỗ Linh Hoạt</strong>
-                            <span>Tạm giữ chỗ máy bay 15 phút, vé tàu 10 phút</span>
+                            <span>Tạm giữ chỗ vé máy bay và vé tàu trong 15 phút</span>
                         </div>
                     </div>
                     <div class="trust-item">
                         <div class="trust-icon">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                         </div>
                         <div>
-                            <strong>Thanh Toán An Toàn</strong>
-                            <span>Bảo mật chuẩn quốc tế PCI-DSS &amp; mã hóa SSL</span>
+                            <strong>Thanh toán mô phỏng</strong>
+                            <span>Xuất vé điện tử kèm mã QR cho từng hành khách</span>
                         </div>
                     </div>
                     <div class="trust-item">
                         <div class="trust-icon">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                         </div>
                         <div>
                             <strong>Hỗ Trợ Tận Tâm 24/7</strong>
@@ -56,25 +75,25 @@
         <div class="footer-main">
             <div class="app-container">
                 <div class="footer-grid">
-                    <!-- COL 1: BRAND & CONTACT -->
+                    <!-- COL 1: TobiGo BRAND & CONTACT -->
                     <div class="footer-col brand-col">
                         <a href="/" class="footer-brand">
                             <div class="brand-icon">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
                             </div>
-                            <span>VietTravel Hub</span>
+                            <span>TobiGo</span>
                         </a>
                         <p class="footer-desc">
-                            Hệ thống công nghệ đặt vé máy bay nội địa và vé tàu hỏa Bắc - Nam trực tuyến hàng đầu Việt Nam. Tối ưu hóa trải nghiệm di chuyển với thông tin minh bạch, giữ chỗ tự động và chăm sóc tận tâm.
+                            Nền tảng công nghệ đặt vé du lịch và dịch vụ lữ hành thông minh. Giúp bạn dễ dàng so sánh giá vé máy bay và vé tàu hỏa, giữ chỗ tức thì và nhận vé điện tử an toàn.
                         </p>
                         
                         <!-- HOTLINE BOX -->
                         <div class="footer-hotline-card">
                             <div class="hotline-icon-badge">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                             </div>
                             <div>
-                                <small>Tổng đài CSKH &amp; Hỗ trợ 24/7</small>
+                                <small>Tổng đài CSKH 24/7</small>
                                 <strong>1900 6868</strong>
                             </div>
                         </div>
@@ -82,15 +101,11 @@
                         <ul class="footer-contact-list">
                             <li>
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                                <span>Email hỗ trợ: <strong>support@viettravelhub.vn</strong></span>
+                                <span>Email: <strong>support@golobe.vn</strong></span>
                             </li>
                             <li>
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                <span>Trụ sở TP.HCM: 68 Nguyễn Huệ, Phường Bến Nghé, Quận 1</span>
-                            </li>
-                            <li>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                <span>Văn phòng Hà Nội: 88 Cầu Giấy, Q. Cầu Giấy, TP. Hà Nội</span>
+                                <span>Trụ sở chính: 68 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</span>
                             </li>
                         </ul>
                     </div>
@@ -99,63 +114,57 @@
                     <div class="footer-col">
                         <h4 class="footer-heading">Dịch Vụ Đặt Vé</h4>
                         <ul class="footer-links">
-                            <li><a href="/catalog?type=AIR">Vé máy bay Vietnam Airlines</a></li>
-                            <li><a href="/catalog?type=AIR">Vé máy bay Vietjet Air</a></li>
-                            <li><a href="/catalog?type=AIR">Vé máy bay Bamboo Airways</a></li>
+                            <li><a href="/catalog?type=AIR&amp;carrier=Vietnam%20Airlines">Vé máy bay Vietnam Airlines</a></li>
+                            <li><a href="/catalog?type=AIR&amp;carrier=Vietjet">Vé máy bay Vietjet Air</a></li>
+                            <li><a href="/catalog?type=AIR&amp;carrier=Bamboo">Vé máy bay Bamboo Airways</a></li>
                             <li><a href="/catalog?type=TRAIN">Vé tàu hỏa Thống Nhất (SE1, SE3, SE5)</a></li>
                             <li><a href="/catalog?type=AIR">Tra cứu lịch bay &amp; Giá cơ bản</a></li>
                             <li><a href="/catalog?type=TRAIN">Sơ đồ chọn chỗ &amp; Ga dừng tuyến</a></li>
                             <li><a href="/appointments/schedule">Đặt lịch hẹn tư vấn du lịch</a></li>
-                            <li><a href="/my-bookings/lookup">Tra cứu &amp; Quản lý đơn vé đã đặt</a></li>
+                            <li><a href="/my-bookings/lookup">Tra cứu &amp; Quản lý đơn vé</a></li>
                         </ul>
                     </div>
 
                     <!-- COL 3: POLICIES & GUIDES -->
                     <div class="footer-col">
-                        <h4 class="footer-heading">Chính Sách &amp; Tiện Ích</h4>
+                        <h4 class="footer-heading">Chính Sách &amp; Hỗ Trợ</h4>
                         <ul class="footer-links">
-                            <li><a href="/policies">Hướng dẫn đặt chỗ &amp; Nhận mã PNR</a></li>
-                            <li><a href="/policies">Quy định đổi vé &amp; Hoàn hủy minh bạch</a></li>
-                            <li><a href="/policies">Tiêu chuẩn hành lý miễn cước</a></li>
-                            <li><a href="/policies">Giấy tờ tùy thân hợp lệ khi đi lại</a></li>
-                            <li><a href="/policies">Ưu đãi học sinh, sinh viên &amp; người cao tuổi</a></li>
-                            <li><a href="/policies">Chính sách bảo mật &amp; Quyền riêng tư</a></li>
-                            <li><a href="/policies">Điều khoản dịch vụ VietTravel Hub</a></li>
+                            <li><a href="/policies#giu-cho">Giữ chỗ 15 phút</a></li>
+                            <li><a href="/policies#hoan-huy">Phí hủy vé và hoàn tiền</a></li>
+                            <li><a href="/policies#hanh-ly">Hành lý xách tay và ký gửi</a></li>
+                            <li><a href="/policies#giay-to">Giấy tờ khi đặt vé máy bay</a></li>
+                            <li><a href="/policies#duong-sat">Ưu đãi vé tàu cho sinh viên và người cao tuổi</a></li>
+                            <li><a href="/policies#du-lieu">Thông tin cá nhân dùng khi đặt vé</a></li>
+                            <li><a href="/policies#thanh-toan">Thanh toán mô phỏng và nhận vé</a></li>
                         </ul>
                     </div>
 
                     <!-- COL 4: PARTNERS & SECURE PAYMENTS -->
                     <div class="footer-col">
                         <h4 class="footer-heading">Đối Tác &amp; Thanh Toán</h4>
-                        <p style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; line-height: 1.5;">
-                            Đối tác vận tải hàng không &amp; đường sắt chính thức:
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+                            Hợp tác cùng các hãng vận tải hàng đầu:
                         </p>
                         
-                        <div class="footer-partner-badges">
-                            <span class="partner-badge">Vietnam Airlines</span>
-                            <span class="partner-badge">Vietjet Air</span>
-                            <span class="partner-badge">Bamboo Airways</span>
-                            <span class="partner-badge">Đường Sắt Việt Nam (VNR)</span>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                            <span class="badge badge-primary">Vietnam Airlines</span>
+                            <span class="badge badge-primary">Vietjet Air</span>
+                            <span class="badge badge-primary">Bamboo Airways</span>
+                            <span class="badge" style="background: var(--train-subtle); color: var(--train-accent); border: 1px solid var(--train-border);">Đường Sắt VN</span>
                         </div>
 
-                        <h4 class="footer-heading" style="margin-top: 22px;">Phương Thức Thanh Toán</h4>
-                        <div class="footer-payment-methods">
-                            <div class="pay-chip" title="VNPAY-QR Quét mã tức thì">VNPAY-QR</div>
-                            <div class="pay-chip" title="Thẻ ATM / Internet Banking">ATM / Napas</div>
-                            <div class="pay-chip" title="Thẻ Quốc tế Visa">Visa</div>
-                            <div class="pay-chip" title="Thẻ Quốc tế MasterCard">Mastercard</div>
-                            <div class="pay-chip" title="Chuyển khoản 24/7">Bank Transfer</div>
+                        <h4 class="footer-heading" style="margin-top: 18px;">Cổng Thanh Toán</h4>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;">
+                            <span class="badge badge-neutral">VNPAY-QR</span>
+                            <span class="badge badge-neutral">ATM / Napas</span>
+                            <span class="badge badge-neutral">Visa</span>
+                            <span class="badge badge-neutral">Mastercard</span>
+                            <span class="badge badge-neutral">VietQR 24/7</span>
                         </div>
 
-                        <div class="footer-cert-badges">
-                            <div class="cert-item">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-                                <span>Mã hóa SSL 256-bit chuẩn quốc tế</span>
-                            </div>
-                            <div class="cert-item">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-                                <span>Đã đăng ký với Bộ Công Thương</span>
-                            </div>
+                        <div style="font-size: 12px; color: var(--success); display: flex; align-items: center; gap: 6px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                            <span>Mã hóa SSL 256-bit bảo mật giao dịch</span>
                         </div>
                     </div>
                 </div>
@@ -166,12 +175,11 @@
         <div class="footer-bottom">
             <div class="app-container footer-bottom-inner">
                 <div>
-                    <div>VietTravel Hub &copy; 2026. Bản quyền thuộc về Công ty Cổ phần Công nghệ Du lịch VietTravel Hub.</div>
-                    <small style="opacity: 0.75; display: block; margin-top: 3px;">Giấy phép kinh doanh dịch vụ đặt vé trực tuyến &amp; đại lý vận tải số 010896868 do Sở KH&amp;ĐT TP. Hà Nội cấp.</small>
+                    <div>TobiGo Travel &copy; 2026. All rights reserved. Nền tảng đặt vé du lịch trực tuyến.</div>
                 </div>
                 
-                <div style="font-size: 12px; color: #64748b;">
-                    Đồng hành cùng mọi hành trình an toàn &bull; Tiết kiệm &bull; Tin cậy
+                <div style="font-size: 12px; color: var(--text-muted);">
+                    Hành trình an toàn &bull; Giá vé minh bạch &bull; Dịch vụ tận tâm
                 </div>
             </div>
         </div>

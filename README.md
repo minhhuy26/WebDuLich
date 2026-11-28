@@ -76,6 +76,17 @@ Mở **SQL Server Management Studio (SSMS)** và chạy file:
 .\mvnw.cmd spring-boot:run
 ```
 
+### Lịch mẫu để báo cáo khứ hồi
+
+Trên cơ sở dữ liệu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script có thể chạy lại trong cùng ngày và giữ nguyên các đơn, vé và ghế đã bán. Hai hành trình mẫu có tối đa 5 ghế mỗi chiều.
+
+| Phương tiện | Chiều đi, sau ngày chạy 2 ngày | Chiều về, sau ngày chạy 5 ngày |
+| --- | --- | --- |
+| Máy bay | VN320 Hà Nội → TP. Hồ Chí Minh, 09:00 | VN321 TP. Hồ Chí Minh → Hà Nội, 16:00 |
+| Tàu hỏa | SE7 Hà Nội → Đà Nẵng, 08:00 | SE8 Đà Nẵng → Hà Nội, 14:00 |
+
+Tại trang chủ chọn **Khứ hồi**, nhập ngày đi và ngày về, chọn chuyến cho từng chiều rồi chọn ghế cho từng khách. Sau khi giữ chỗ, nút **Mô phỏng thanh toán** phát hành vé điện tử trong cùng đơn. Khách vãng lai dùng mã đơn và số điện thoại để tra cứu.
+
 ### Bước 4: Truy cập ứng dụng
 - Trang chủ người dùng: [http://localhost:8080](http://localhost:8080)
 - Tra cứu danh mục vé Máy Bay & Tàu Hỏa: [http://localhost:8080/catalog](http://localhost:8080/catalog)

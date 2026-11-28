@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chọn chuyến về - TobiGo</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: app-navbar('catalog')}"></header>
+<main class="app-container" style="padding-block:32px">
+    <h1>Chọn chuyến về</h1>
+    <p>Chiều đi · <strong th:text="${outbound.routeInfo}"></strong> · <span th:text="${#temporals.format(outbound.departureTime, 'dd/MM/yyyy HH:mm')}"></span></p>
+    <form method="get" th:action="@{/reservations/return}" class="card">
+        <input type="hidden" name="ticketId" th:value="${outbound.id}">
+        <input type="hidden" name="passengers" th:value="${passengers}">
+        <label>Ngày về <input class="form-control" type="date" name="returnDate" required th:min="${outbound.arrivalTime.toLocalDate()}" th:value="${returnDate}"></label>
+        <button class="btn btn-secondary">Tìm chuyến về</button>
+    </form>
+    <p th:if="${choices.empty}" class="alert alert-info">Chưa có chuyến về phù hợp trong ngày này. Bạn có thể đổi ngày về.</p>
+    <article th:each="t : ${choices}" class="card">
+        <h2 th:text="${t.routeInfo}"></h2>
+        <p th:text="${t.vehicleCode + ' · ' + #temporals.format(t.departureTime, 'dd/MM/yyyy HH:mm') + ' · ' + t.seatClassDisplayName}"></p>
+        <p th:text="${#numbers.formatInteger(@ticketStrategyFactory.adultFare(t), 1, 'POINT') + ' đ / người lớn · Đã gồm phí'}"></p>
+        <p>Đến <span th:text="${#temporals.format(t.arrivalTime, 'HH:mm dd/MM/yyyy')}"></span> · <span th:text="${t.durationLabel}"></span></p>
+        <a class="btn btn-primary" th:href="@{/reservations/book(ticketId=${outbound.id},returnTicketId=${t.id},returnDate=${returnDate},passengers=${passengers})}">Chọn chuyến về</a>
+    </article>
+</main>
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
+</body>
+</html>

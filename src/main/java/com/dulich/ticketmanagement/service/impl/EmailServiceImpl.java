@@ -10,6 +10,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import jakarta.mail.internet.MimeMessage;
 
@@ -31,6 +32,10 @@ public class EmailServiceImpl implements EmailService {
         this.mailSender = mailSender;
     }
 
+    private String esc(String value) {
+        return value == null ? "" : HtmlUtils.htmlEscape(value);
+    }
+
     @Override
     @Async
     public void sendReservationHeldEmail(Reservation reservation) {
@@ -39,17 +44,19 @@ public class EmailServiceImpl implements EmailService {
         }
         String subject = "【VietTravel Hub】Xác nhận giữ chỗ thành công mã: " + reservation.getBookingCode();
         String content = "<div style='font-family: Arial, sans-serif; max-width: 600px; line-height: 1.6; color: #333;'>" +
-                "<h2 style='color: #0f2942;'>Kính chào Quý khách " + reservation.getCustomerName() + "!</h2>" +
+                "<h2 style='color: #0f2942;'>Kính chào Quý khách " + esc(reservation.getCustomerName()) + "!</h2>" +
                 "<p>Quý khách vừa thực hiện giữ chỗ thành công trên hệ thống <b>VietTravel Hub</b>:</p>" +
                 "<div style='background: #f1f5f9; padding: 16px; border-radius: 8px; margin: 16px 0;'>" +
-                "<p style='margin: 4px 0;'>Mã đơn đặt chỗ: <b style='color: #0062d2; font-size: 16px;'>" + reservation.getBookingCode() + "</b></p>" +
-                "<p style='margin: 4px 0;'>Hành trình: <b>" + reservation.getDeparturePlace() + " ➔ " + reservation.getArrivalPlace() + "</b></p>" +
-                "<p style='margin: 4px 0;'>Phương tiện: <b>" + reservation.getTransportType().getFullName() + "</b></p>" +
+                "<p style='margin: 4px 0;'>Mã đơn đặt chỗ: <b style='color: #0062d2; font-size: 16px;'>" + esc(reservation.getBookingCode()) + "</b></p>" +
+                "<p>Chiều đi: " + esc(reservation.getDeparturePlace()) + " ➔ " + esc(reservation.getArrivalPlace()) + "</p>" +
+                (Boolean.TRUE.equals(reservation.getIsRoundTrip()) ? "<p>Chiều về: " + esc(reservation.getArrivalPlace())
+                        + " ➔ " + esc(reservation.getDeparturePlace()) + " · " + reservation.getReturnDate() + "</p>" : "") +
+                "<p style='margin: 4px 0;'>Phương tiện: <b>" + esc(reservation.getTransportType().getFullName()) + "</b></p>" +
                 "<p style='margin: 4px 0;'>Số lượng hành khách: <b>" + reservation.getPassengerCount() + " khách</b></p>" +
                 "<p style='margin: 4px 0;'>Tổng tiền thanh toán: <b style='color: #d9531e; font-size: 16px;'>" + String.format("%,.0f", reservation.getTotalAmount()) + " VNĐ</b></p>" +
                 "</div>" +
                 "<p style='color: #b45309; font-weight: bold;'>⚠️ Thời hạn giữ chỗ: 15 phút (đến lúc " + reservation.getHoldExpiresAt() + ").</p>" +
-                "<p>Vui lòng hoàn tất thanh toán trước khi thời hạn kết thúc để vé và mã QR Code được phát hành chính thức.</p>" +
+                "<p>Vui lòng hoàn tất thanh toán mô phỏng trước khi thời hạn kết thúc để vé và mã QR Code được phát hành chính thức.</p>" +
                 "<p>Trân trọng,<br><b>Đội ngũ VietTravel Hub</b></p>" +
                 "</div>";
         sendHtmlEmail(reservation.getCustomerEmail(), subject, content);
@@ -61,12 +68,14 @@ public class EmailServiceImpl implements EmailService {
         if (reservation == null || reservation.getCustomerEmail() == null || reservation.getCustomerEmail().isBlank()) {
             return;
         }
-        String subject = "【VietTravel Hub】Vé điện tử chính thức mã: " + reservation.getBookingCode();
+        String subject = "【VietTravel Hub】Vé điện tử mô phỏng mã: " + reservation.getBookingCode();
         String content = "<div style='font-family: Arial, sans-serif; max-width: 600px; line-height: 1.6; color: #333;'>" +
-                "<h2 style='color: #059669;'>Chúc mừng Quý khách " + reservation.getCustomerName() + "!</h2>" +
-                "<p>Đơn đặt vé <b>" + reservation.getBookingCode() + "</b> đã được thanh toán thành công và vé điện tử chính thức đã được kích hoạt.</p>" +
+                "<h2 style='color: #059669;'>Chúc mừng Quý khách " + esc(reservation.getCustomerName()) + "!</h2>" +
+                "<p>Đơn đặt vé <b>" + esc(reservation.getBookingCode()) + "</b> đã được thanh toán thành công và vé điện tử chính thức đã được kích hoạt.</p>" +
                 "<div style='background: #f8fafc; padding: 16px; border: 1px solid #cbd5e1; border-radius: 8px; margin: 16px 0;'>" +
-                "<p style='margin: 4px 0;'>Hành trình: <b>" + reservation.getDeparturePlace() + " ➔ " + reservation.getArrivalPlace() + "</b></p>" +
+                "<p>Chiều đi: " + esc(reservation.getDeparturePlace()) + " ➔ " + esc(reservation.getArrivalPlace()) + "</p>" +
+                (Boolean.TRUE.equals(reservation.getIsRoundTrip()) ? "<p>Chiều về: " + esc(reservation.getArrivalPlace())
+                        + " ➔ " + esc(reservation.getDeparturePlace()) + " · " + reservation.getReturnDate() + "</p>" : "") +
                 "<p style='margin: 4px 0;'>Ngày khởi hành: <b>" + reservation.getDepartureDate() + "</b></p>" +
                 "<p style='margin: 4px 0;'>Trạng thái: <b style='color: #059669;'>ĐÃ XÁC NHẬN & PHÁT HÀNH VÉ</b></p>" +
                 "</div>" +
@@ -85,9 +94,9 @@ public class EmailServiceImpl implements EmailService {
         }
         String subject = "【VietTravel Hub】Thông báo hủy đơn vé: " + reservation.getBookingCode();
         String content = "<div style='font-family: Arial, sans-serif; max-width: 600px; line-height: 1.6; color: #333;'>" +
-                "<h2 style='color: #dc2626;'>Kính gửi Quý khách " + reservation.getCustomerName() + ",</h2>" +
-                "<p>Đơn đặt vé <b>" + reservation.getBookingCode() + "</b> (" + reservation.getDeparturePlace() + " ➔ " + reservation.getArrivalPlace() + ") đã được hủy trên hệ thống.</p>" +
-                "<p>Lý do: " + (reservation.getCancelReason() != null ? reservation.getCancelReason() : "Theo yêu cầu của khách hàng hoặc hết hạn giữ chỗ") + ".</p>" +
+                "<h2 style='color: #dc2626;'>Kính gửi Quý khách " + esc(reservation.getCustomerName()) + ",</h2>" +
+                "<p>Đơn đặt vé <b>" + esc(reservation.getBookingCode()) + "</b> (" + esc(reservation.getDeparturePlace()) + " ➔ " + esc(reservation.getArrivalPlace()) + ") đã được hủy trên hệ thống.</p>" +
+                "<p>Lý do: " + (reservation.getCancelReason() != null ? esc(reservation.getCancelReason()) : "Theo yêu cầu của khách hàng hoặc hết hạn giữ chỗ") + ".</p>" +
                 "<p>Nếu cần hỗ trợ thêm thông tin, vui lòng liên hệ hotline VietTravel Hub.</p>" +
                 "<p>Trân trọng,<br><b>Đội ngũ VietTravel Hub</b></p>" +
                 "</div>";
@@ -102,14 +111,16 @@ public class EmailServiceImpl implements EmailService {
         }
         String subject = "【VietTravel Hub】Xác nhận đăng ký lịch hẹn tư vấn đơn vé: " + reservation.getBookingCode();
         String content = "<div style='font-family: Arial, sans-serif; max-width: 600px; line-height: 1.6; color: #333;'>" +
-                "<h2 style='color: #0062d2;'>Kính chào Quý khách " + reservation.getCustomerName() + "!</h2>" +
+                "<h2 style='color: #0062d2;'>Kính chào Quý khách " + esc(reservation.getCustomerName()) + "!</h2>" +
                 "<p>Hệ thống <b>VietTravel Hub</b> đã tiếp nhận yêu cầu đặt lịch hẹn tư vấn cho chuyến đi của Quý khách:</p>" +
                 "<div style='background: #f0fdf4; padding: 16px; border: 1px solid #bbf7d0; border-radius: 8px; margin: 16px 0;'>" +
-                "<p style='margin: 4px 0;'>Mã đơn vé liên quan: <b style='color: #15803d; font-size: 16px;'>" + reservation.getBookingCode() + "</b></p>" +
-                "<p style='margin: 4px 0;'>Hành trình: <b>" + reservation.getDeparturePlace() + " ➔ " + reservation.getArrivalPlace() + "</b></p>" +
+                "<p style='margin: 4px 0;'>Mã đơn vé liên quan: <b style='color: #15803d; font-size: 16px;'>" + esc(reservation.getBookingCode()) + "</b></p>" +
+                "<p>Chiều đi: " + esc(reservation.getDeparturePlace()) + " ➔ " + esc(reservation.getArrivalPlace()) + "</p>" +
+                (Boolean.TRUE.equals(reservation.getIsRoundTrip()) ? "<p>Chiều về: " + esc(reservation.getArrivalPlace())
+                        + " ➔ " + esc(reservation.getDeparturePlace()) + " · " + reservation.getReturnDate() + "</p>" : "") +
                 "<p style='margin: 4px 0;'>Thời gian hẹn tư vấn: <b>" + reservation.getConsultationDate() + "</b></p>" +
-                "<p style='margin: 4px 0;'>Số điện thoại liên hệ: <b>" + reservation.getCustomerPhone() + "</b></p>" +
-                "<p style='margin: 4px 0;'>Ghi chú yêu cầu: <i>" + (reservation.getConsultationNotes() != null ? reservation.getConsultationNotes() : "Tư vấn chuyến đi") + "</i></p>" +
+                "<p style='margin: 4px 0;'>Số điện thoại liên hệ: <b>" + esc(reservation.getCustomerPhone()) + "</b></p>" +
+                "<p style='margin: 4px 0;'>Ghi chú yêu cầu: <i>" + (reservation.getConsultationNotes() != null ? esc(reservation.getConsultationNotes()) : "Tư vấn chuyến đi") + "</i></p>" +
                 "</div>" +
                 "<p>Chuyên viên điều hành của chúng tôi sẽ liên hệ lại với Quý khách trước giờ hẹn.</p>" +
                 "<p>Trân trọng cảm ơn Quý khách,<br><b>Phòng Điều Hành Dịch Vụ - VietTravel Hub</b></p>" +

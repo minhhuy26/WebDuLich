@@ -2,7 +2,6 @@ package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
 import com.dulich.ticketmanagement.entity.Ticket;
-import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.repository.TicketRepository;
 import com.dulich.ticketmanagement.service.impl.TicketCatalogServiceImpl;
@@ -92,7 +91,7 @@ class TicketCatalogServiceTest {
 
         when(ticketRepository.searchAvailableTickets(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(ticketRepository.findByTransportTypeAndStatus(TransportType.TRAIN, TicketStatus.AVAILABLE))
+        when(ticketRepository.findAvailableSeats(TransportType.TRAIN))
                 .thenReturn(List.of(fallback));
 
         List<Ticket> results = ticketCatalogService.searchTickets(dto);

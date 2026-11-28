@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VietTravel Hub - Đặt Vé Máy Bay &amp; Vé Tàu Hỏa Trực Tuyến</title>
+    <title>TobiGo - Đặt Vé Máy Bay &amp; Vé Tàu Hỏa Trực Tuyến</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -15,27 +15,28 @@
     <!-- NAVBAR -->
     <header th:replace="~{fragments/header :: app-navbar('home')}"></header>
 
-    <!-- HERO BANNER -->
+    <!-- TobiGo HERO BANNER -->
     <section class="hero-banner">
         <div class="app-container hero-content">
-            <h1 class="hero-title">Khám Phá Mọi Hành Trình Cùng VietTravel Hub</h1>
-            <p class="hero-subtitle">Cổng công nghệ đặt vé máy bay nội địa &amp; vé tàu hỏa Thống Nhất trực quan, giữ chỗ 15 phút không lo tăng giá, xuất vé điện tử kèm mã QR Code tức thì.</p>
+
+            <h1 class="hero-title">Khám phá Việt Nam cùng TobiGo</h1>
+            <p class="hero-subtitle">Tìm vé máy bay và tàu hỏa, giữ chỗ trong 15 phút và nhận vé điện tử qua email.</p>
         </div>
     </section>
 
-    <!-- SEARCH WIDGET CARD (FLOATING OVER HERO) -->
+    <!-- TobiGo FLOATING SEARCH COCKPIT CARD -->
     <div class="app-container">
-        <div class="search-widget-card" style="margin-top: -64px; position: relative; z-index: 20;">
+        <div class="search-widget-card">
             
             <!-- 2 TABS SWITCHER: FLIGHT & TRAIN -->
             <div class="search-tabs">
                 <button type="button" class="search-tab-btn active" data-tab="flight">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
-                    <span>Vé Máy Bay Nội Địa</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                    <span>Vé máy bay</span>
                 </button>
                 <button type="button" class="search-tab-btn train-tab" data-tab="train">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
-                    <span>Vé Tàu Hỏa Thống Nhất</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
+                    <span>Vé tàu hỏa</span>
                 </button>
             </div>
 
@@ -45,19 +46,19 @@
                     <input type="hidden" name="type" value="AIR" />
 
                     <!-- TRIP TYPE -->
-                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 14px; font-size: 14px; font-weight: 600;">
+                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 16px; font-size: 14px; font-weight: 600;">
                         <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--primary);" onchange="toggleFlightReturnDate(false)" />
+                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(false)" />
                             <span>Một chiều</span>
                         </label>
                         <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--primary);" onchange="toggleFlightReturnDate(true)" />
+                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(true)" />
                             <span>Khứ hồi</span>
                         </label>
                     </div>
 
                     <!-- INPUT FIELDS GRID -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 140px; gap: 14px; align-items: flex-end;">
+                    <div class="golobe-search-grid">
                         <div>
                             <label class="form-label" style="display: flex; align-items: center; gap: 6px;">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
@@ -123,9 +124,11 @@
                             </select>
                         </div>
 
+                        <div th:replace="~{fragments/seat_class :: picker('airSeatClass', 'AIR', null)}"></div>
                         <div>
-                            <button type="submit" class="btn btn-cta" style="width: 100%; height: 42px; font-weight: 700;">
-                                Tìm Chuyến ➔
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 700;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                Tìm Chuyến
                             </button>
                         </div>
                     </div>
@@ -138,7 +141,7 @@
                     <input type="hidden" name="type" value="TRAIN" />
 
                     <!-- TRIP TYPE -->
-                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 14px; font-size: 14px; font-weight: 600;">
+                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 16px; font-size: 14px; font-weight: 600;">
                         <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
                             <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--train-accent);" onchange="toggleTrainReturnDate(false)" />
                             <span>Một chiều</span>
@@ -149,7 +152,7 @@
                         </label>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 140px; gap: 14px; align-items: flex-end;">
+                    <div class="golobe-search-grid">
                         <div>
                             <label class="form-label" style="display: flex; align-items: center; gap: 6px;">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/></svg>
@@ -202,9 +205,11 @@
                             </select>
                         </div>
 
+                        <div th:replace="~{fragments/seat_class :: picker('trainSeatClass', 'TRAIN', null)}"></div>
                         <div>
-                            <button type="submit" class="btn btn-cta" style="width: 100%; height: 42px; font-weight: 700; background-color: var(--train-accent); border-color: var(--train-accent);">
-                                Tìm Vé Tàu ➔
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 700;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                Tìm Vé Tàu
                             </button>
                         </div>
                     </div>
@@ -239,7 +244,7 @@
         <div class="app-container">
 
             <!-- PARTNERS LOGO STRIP -->
-            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 20px 28px; border: 1px solid var(--border-subtle); margin-bottom: 48px; box-shadow: var(--shadow-xs);">
+            <div style="background: var(--surface); border-radius: var(--radius-lg); padding: 18px 28px; border: 1px solid var(--border-subtle); margin-bottom: 48px; box-shadow: var(--shadow-xs);">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
                     <div style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
                         Đối tác vận tải chính thức:
@@ -253,165 +258,228 @@
                 </div>
             </div>
 
-            <!-- SECTION 1: FEATURED DESTINATIONS / POPULAR ROUTES -->
+            <!-- SECTION 1: TobiGo "PLAN YOUR PERFECT TRIP" (DESTINATION CARDS) -->
             <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
                 <div>
-                    <span class="badge badge-primary" style="margin-bottom: 8px;">Tuyến Đường Hàng Đầu</span>
-                    <h2 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin: 0;">
-                        Các Chặng Bay &amp; Tuyến Tàu Được Yêu Thích Nhất
+
+                    <h2 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin: 0;">
+                        Điểm đến nổi bật
                     </h2>
+                    <p style="font-size: 14px; color: var(--text-muted); margin: 4px 0 0 0;">Tìm kiếm vé máy bay và vé tàu hỏa đến các điểm đến thịnh hành nhất Việt Nam</p>
                 </div>
                 <a href="/catalog" class="btn btn-outline btn-sm">
                     Xem tất cả vé khả dụng ➔
                 </a>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-bottom: 56px;">
+            <!-- TobiGo DESTINATION GRID (8 CARDS) -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 18px; margin-bottom: 56px;">
                 
-                <!-- ROUTE 1: ĐÀ NẴNG (FLIGHT) -->
-                <div class="route-card">
-                    <div style="height: 180px; position: relative; overflow: hidden;">
-                        <img th:src="@{/images/destinations/danang.jpg}" alt="Đà Nẵng" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease;" />
-                        <span class="badge badge-primary" style="position: absolute; top: 12px; left: 12px;">✈️ Chuyến Bay Nội Bài - Đà Nẵng</span>
+                <!-- DEST 1: HÀ NỘI -->
+                <a th:href="@{/catalog(arrivalPlace='Hà Nội')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/hanoi.jpg}" alt="Hà Nội" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Hà Nội, Việt Nam</div>
+                        <div class="golobe-dest-sub">Chuyến bay &bull; Tàu hỏa</div>
+                        <div class="golobe-dest-price">từ 980,000 đ</div>
                     </div>
-                    <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <h3 style="font-size: 17px; font-weight: 750; margin: 0 0 6px 0;">Hà Nội (HAN) ➔ Đà Nẵng (DAD)</h3>
-                            <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 14px 0;">Thời gian bay chỉ 1h20p. Vé Vietnam Airlines &amp; Vietjet linh hoạt khung giờ.</p>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-                            <div>
-                                <small style="font-size: 11px; color: var(--text-muted);">Giá chỉ từ</small>
-                                <div style="font-size: 18px; font-weight: 800; color: var(--accent); font-family: var(--font-mono);">980,000 đ</div>
-                            </div>
-                            <a th:href="@{/catalog(type='AIR', arrivalPlace='Đà Nẵng')}" class="btn btn-primary btn-sm">Đặt vé</a>
-                        </div>
-                    </div>
-                </div>
+                </a>
 
-                <!-- ROUTE 2: ĐÈO HẢI VÂN - SE1 (TRAIN) -->
-                <div class="route-card">
-                    <div style="height: 180px; position: relative; overflow: hidden;">
-                        <img th:src="@{/images/destinations/haivan-train.jpg}" alt="Đèo Hải Vân" style="width: 100%; height: 100%; object-fit: cover;" />
-                        <span class="badge" style="position: absolute; top: 12px; left: 12px; background: var(--train-subtle); color: var(--train-accent); border: 1px solid var(--train-border);">🚆 Tàu Thống Nhất SE1</span>
+                <!-- DEST 2: SÀI GÒN -->
+                <a th:href="@{/catalog(arrivalPlace='Sài Gòn')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/saigon.jpg}" alt="TP. Hồ Chí Minh" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">TP. Hồ Chí Minh</div>
+                        <div class="golobe-dest-sub">Chuyến bay &bull; Tàu hỏa</div>
+                        <div class="golobe-dest-price">từ 1,250,000 đ</div>
                     </div>
-                    <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <h3 style="font-size: 17px; font-weight: 750; margin: 0 0 6px 0;">Ga Hà Nội ➔ Ga Đà Nẵng</h3>
-                            <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 14px 0;">Chiêm ngưỡng cung đường đèo Hải Vân ngoạn mục. Toa giường nằm cao cấp điều hòa.</p>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-                            <div>
-                                <small style="font-size: 11px; color: var(--text-muted);">Giá chỉ từ</small>
-                                <div style="font-size: 18px; font-weight: 800; color: var(--accent); font-family: var(--font-mono);">580,000 đ</div>
-                            </div>
-                            <a th:href="@{/catalog(type='TRAIN', arrivalPlace='Đà Nẵng')}" class="btn btn-primary btn-sm" style="background: var(--train-accent); border-color: var(--train-accent);">Đặt vé</a>
-                        </div>
-                    </div>
-                </div>
+                </a>
 
-                <!-- ROUTE 3: PHÚ QUỐC (FLIGHT) -->
-                <div class="route-card">
-                    <div style="height: 180px; position: relative; overflow: hidden;">
-                        <img th:src="@{/images/destinations/phuquoc.jpg}" alt="Phú Quốc" style="width: 100%; height: 100%; object-fit: cover;" />
-                        <span class="badge badge-primary" style="position: absolute; top: 12px; left: 12px;">✈️ Vé Bay Đảo Ngọc</span>
+                <!-- DEST 3: ĐÀ NẴNG -->
+                <a th:href="@{/catalog(arrivalPlace='Đà Nẵng')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/danang.jpg}" alt="Đà Nẵng" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Đà Nẵng</div>
+                        <div class="golobe-dest-sub">Chuyến bay &bull; Tàu SE1</div>
+                        <div class="golobe-dest-price">từ 580,000 đ</div>
                     </div>
-                    <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <h3 style="font-size: 17px; font-weight: 750; margin: 0 0 6px 0;">Hà Nội (HAN) ➔ Phú Quốc (PQC)</h3>
-                            <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 14px 0;">Bay thẳng Bamboo Airways Embraer 190 êm ái, hành lý 20kg miễn cước.</p>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-                            <div>
-                                <small style="font-size: 11px; color: var(--text-muted);">Giá chỉ từ</small>
-                                <div style="font-size: 18px; font-weight: 800; color: var(--accent); font-family: var(--font-mono);">1,850,000 đ</div>
-                            </div>
-                            <a th:href="@{/catalog(type='AIR', arrivalPlace='Phú Quốc')}" class="btn btn-primary btn-sm">Đặt vé</a>
-                        </div>
-                    </div>
-                </div>
+                </a>
 
-                <!-- ROUTE 4: SÀI GÒN - BẮC NAM (TRAIN) -->
-                <div class="route-card">
-                    <div style="height: 180px; position: relative; overflow: hidden;">
-                        <img th:src="@{/images/destinations/saigon.jpg}" alt="TP. Hồ Chí Minh" style="width: 100%; height: 100%; object-fit: cover;" />
-                        <span class="badge" style="position: absolute; top: 12px; left: 12px; background: var(--train-subtle); color: var(--train-accent); border: 1px solid var(--train-border);">🚆 Tuyến Xuyên Việt SE3</span>
+                <!-- DEST 4: NHA TRANG -->
+                <a th:href="@{/catalog(arrivalPlace='Nha Trang')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/nhatrang.jpg}" alt="Nha Trang" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Nha Trang, Khánh Hòa</div>
+                        <div class="golobe-dest-sub">Chuyến bay &bull; Tàu hỏa</div>
+                        <div class="golobe-dest-price">từ 720,000 đ</div>
                     </div>
-                    <div style="padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <h3 style="font-size: 17px; font-weight: 750; margin: 0 0 6px 0;">Ga Hà Nội ➔ Ga Sài Gòn</h3>
-                            <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 14px 0;">Trải nghiệm trọn vẹn hành trình đất nước. Toa giường nằm VIP 4 người sang trọng.</p>
-                        </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-                            <div>
-                                <small style="font-size: 11px; color: var(--text-muted);">Giá chỉ từ</small>
-                                <div style="font-size: 18px; font-weight: 800; color: var(--accent); font-family: var(--font-mono);">1,350,000 đ</div>
-                            </div>
-                            <a th:href="@{/catalog(type='TRAIN', arrivalPlace='Sài Gòn')}" class="btn btn-primary btn-sm" style="background: var(--train-accent); border-color: var(--train-accent);">Đặt vé</a>
-                        </div>
+                </a>
+
+                <!-- DEST 5: PHÚ QUỐC -->
+                <a th:href="@{/catalog(type='AIR', arrivalPlace='Phú Quốc')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/phuquoc.jpg}" alt="Phú Quốc" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Đảo Ngọc Phú Quốc</div>
+                        <div class="golobe-dest-sub">Chuyến bay thẳng</div>
+                        <div class="golobe-dest-price">từ 1,850,000 đ</div>
                     </div>
-                </div>
+                </a>
+
+                <!-- DEST 6: HUẾ -->
+                <a th:href="@{/catalog(arrivalPlace='Huế')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/hue.jpg}" alt="Huế" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Cố Đô Huế</div>
+                        <div class="golobe-dest-sub">Chuyến bay &bull; Tàu hỏa</div>
+                        <div class="golobe-dest-price">từ 650,000 đ</div>
+                    </div>
+                </a>
+
+                <!-- DEST 7: ĐÈO HẢI VÂN -->
+                <a th:href="@{/catalog(type='TRAIN', arrivalPlace='Đà Nẵng')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/haivan-train.jpg}" alt="Cung Đường Hải Vân" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Tàu Di Sản Hải Vân</div>
+                        <div class="golobe-dest-sub">Tàu ngắm cảnh thiên nhiên</div>
+                        <div class="golobe-dest-price">từ 450,000 đ</div>
+                    </div>
+                </a>
+
+                <!-- DEST 8: XUYÊN VIỆT BẮC NAM -->
+                <a th:href="@{/catalog(type='TRAIN')}" class="golobe-dest-card">
+                    <img th:src="@{/images/destinations/saigon.jpg}" alt="Đường Sắt Thống Nhất" class="golobe-dest-img" />
+                    <div class="golobe-dest-info">
+                        <div class="golobe-dest-name">Tuyến Tàu Thống Nhất</div>
+                        <div class="golobe-dest-sub">Toa Giường nằm VIP</div>
+                        <div class="golobe-dest-price">từ 1,350,000 đ</div>
+                    </div>
+                </a>
 
             </div>
 
-            <!-- SECTION 2: WHY CHOOSE US (VALUE PILLARS) -->
-            <div style="text-align: center; max-width: 680px; margin: 0 auto 36px auto;">
-                <span class="badge badge-primary" style="margin-bottom: 8px;">Ưu Điểm Vượt Trội</span>
-                <h2 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin-bottom: 10px;">
-                    Trải Nghiệm Đặt Vé Du Lịch Chuẩn Mực &amp; Tin Cậy
-                </h2>
-                <p style="font-size: 14.5px; color: var(--text-muted); margin: 0;">
-                    Tối ưu hóa hành trình du lịch với công nghệ đặt giữ chỗ chuẩn xác, chính sách giá công khai và dịch vụ hỗ trợ chu đáo.
-                </p>
-            </div>
+            <!-- SECTION 2: TobiGo "FALL INTO TRAVEL" DUO PROMO BANNERS -->
+            <div style="margin-bottom: 56px;">
+                <div style="margin-bottom: 24px;">
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 56px;">
-                <div class="card card-hover" style="text-align: center; padding: 32px 20px; border-radius: var(--radius-lg);">
-                    <div style="width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--primary-subtle); color: var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    </div>
-                    <h3 style="font-size: 17px; font-weight: 750; margin-bottom: 8px;">Giữ Chỗ 15 Phút Miễn Phí</h3>
-                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin: 0;">Khóa giá và giữ chỗ ngay lập tức không sợ tăng giá, giúp bạn thong thả xác nhận kế hoạch và thanh toán.</p>
+                    <h2 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin: 0;">
+                        Chọn cách di chuyển
+                    </h2>
                 </div>
 
-                <div class="card card-hover" style="text-align: center; padding: 32px 20px; border-radius: var(--radius-lg);">
-                    <div style="width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <div class="golobe-duo-grid">
+                    <!-- PROMO 1: FLIGHTS -->
+                    <div class="golobe-promo-card" th:style="'background-image: url(' + @{/images/banners/bamboo-flight.png} + ');'">
+                        <div class="golobe-promo-content">
+                            <h3 class="golobe-promo-title">Chuyến bay nội địa</h3>
+                            <p class="golobe-promo-desc">
+                                Tìm kiếm và đặt vé máy bay nội địa từ Vietnam Airlines, Vietjet Air và Bamboo Airways với giá tốt nhất, bay đúng giờ và giữ chỗ 15 phút.
+                            </p>
+                            <a th:href="@{/catalog(type='AIR')}" class="btn btn-primary btn-lg" style="font-weight: 700;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                                <span>Xem Vé Máy Bay ➔</span>
+                            </a>
+                        </div>
                     </div>
-                    <h3 style="font-size: 17px; font-weight: 750; margin-bottom: 8px;">Hoàn Đổi Vé Minh Bạch</h3>
-                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin: 0;">Quy định hoàn hủy và đổi chuyến được tính tự động theo mốc giờ khởi hành, đảm bảo minh bạch 100%.</p>
-                </div>
 
-                <div class="card card-hover" style="text-align: center; padding: 32px 20px; border-radius: var(--radius-lg);">
-                    <div style="width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--train-subtle); color: var(--train-accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <!-- PROMO 2: TRAINS -->
+                    <div class="golobe-promo-card" th:style="'background-image: url(' + @{/images/banners/coastal-train.png} + ');'">
+                        <div class="golobe-promo-content">
+                            <h3 class="golobe-promo-title">Tàu hỏa</h3>
+                            <p class="golobe-promo-desc">
+                                Trải nghiệm hành trình đường sắt Bắc - Nam thong thả chiêm ngưỡng non sông gấm vóc qua vịnh Lăng Cô, đèo Hải Vân và các ga di sản lịch sử.
+                            </p>
+                            <a th:href="@{/catalog(type='TRAIN')}" class="btn btn-primary btn-lg" style="font-weight: 700;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/></svg>
+                                <span>Xem Vé Tàu Hỏa ➔</span>
+                            </a>
+                        </div>
                     </div>
-                    <h3 style="font-size: 17px; font-weight: 750; margin-bottom: 8px;">Ưu Đãi Đối Tượng Hấp Dẫn</h3>
-                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin: 0;">Giảm giá từ 10% đến 25% cho Trẻ em, Học sinh / Sinh viên và Người cao tuổi theo đúng chính sách ngành.</p>
-                </div>
-
-                <div class="card card-hover" style="text-align: center; padding: 32px 20px; border-radius: var(--radius-lg);">
-                    <div style="width: 56px; height: 56px; border-radius: var(--radius-md); background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    </div>
-                    <h3 style="font-size: 17px; font-weight: 750; margin-bottom: 8px;">Hẹn Tư Vấn Trực Tiếp</h3>
-                    <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; margin: 0;">Đăng ký lịch hẹn tư vấn miễn phí với chuyên viên điều phối để xếp vé đoàn, xuất hóa đơn VAT và phục vụ theo yêu cầu.</p>
                 </div>
             </div>
 
-            <!-- CONSULTATION CALL-TO-ACTION BANNER -->
-            <div class="card" style="background: linear-gradient(135deg, rgba(15, 41, 66, 0.88) 0%, rgba(15, 41, 66, 0.72) 100%), url('/images/banners/consultation-banner.jpg') center/cover no-repeat; color: #ffffff; padding: 44px; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); border: none;">
+            <!-- SECTION 3: TobiGo TESTIMONIALS / CUSTOMER REVIEWS -->
+            <div style="margin-bottom: 56px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+
+                        <h2 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin: 0;">
+                            Khách hàng chia sẻ
+                        </h2>
+                    </div>
+                    <div style="font-size: 14px; color: var(--text-muted); font-weight: 600;">
+                        ★ 4.9/5 từ hơn 50,000+ lượt đặt vé
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px;">
+                    
+                    <!-- REVIEW 1 -->
+                    <div class="golobe-review-card">
+                        <div>
+                            <div class="golobe-review-stars">★ ★ ★ ★ ★</div>
+                            <p class="golobe-review-quote">
+                                “Tính năng tạm giữ chỗ 15 phút rất tuyệt vời! Tôi có đủ thời gian để hỏi ý kiến gia đình và chọn chỗ ngồi ưng ý mà không lo giá vé bị nhảy như các trang khác.”
+                            </p>
+                        </div>
+                        <div class="golobe-review-user">
+                            <div class="golobe-review-avatar">TA</div>
+                            <div class="golobe-review-info">
+                                <strong>Trần Văn An</strong>
+                                <span>Chặng bay Hà Nội (HAN) ➔ Sài Gòn (SGN)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REVIEW 2 -->
+                    <div class="golobe-review-card">
+                        <div>
+                            <div class="golobe-review-stars">★ ★ ★ ★ ★</div>
+                            <p class="golobe-review-quote">
+                                “Đặt vé tàu SE1 qua đèo Hải Vân cực kỳ dễ dàng. Mã QR Code vé điện tử lưu ngay về điện thoại, đến ga chỉ việc quét mã để vào tàu mà không cần xếp hàng đổi vé giấy.”
+                            </p>
+                        </div>
+                        <div class="golobe-review-user">
+                            <div class="golobe-review-avatar" style="background: #fed7aa; color: #9a3412;">ML</div>
+                            <div class="golobe-review-info">
+                                <strong>Mai Linh</strong>
+                                <span>Chặng tàu Ga Hà Nội ➔ Ga Đà Nẵng</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REVIEW 3 -->
+                    <div class="golobe-review-card">
+                        <div>
+                            <div class="golobe-review-stars">★ ★ ★ ★ ★</div>
+                            <p class="golobe-review-quote">
+                                “Dịch vụ hẹn tư vấn trực tiếp với chuyên viên rất chu đáo. Đoàn cơ quan chúng tôi 25 người được hỗ trợ xuất hóa đơn và sắp xếp toa nằm liền kề cực kỳ chuyên nghiệp.”
+                            </p>
+                        </div>
+                        <div class="golobe-review-user">
+                            <div class="golobe-review-avatar" style="background: #bbf7d0; color: #166534;">HQ</div>
+                            <div class="golobe-review-info">
+                                <strong>Hoàng Quốc Quân</strong>
+                                <span>Khách hàng doanh nghiệp &bull; Đặt vé đoàn</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SECTION 4: CONSULTATION CALL-TO-ACTION BANNER -->
+            <div class="card" style="background: linear-gradient(135deg, rgba(17, 34, 17, 0.92) 0%, rgba(17, 34, 17, 0.78) 100%), url('/images/banners/consultation-banner.jpg') center/cover no-repeat; color: #ffffff; padding: clamp(18px, 4vw, 44px); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); border: none; margin-bottom: 24px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
                     <div style="max-width: 640px;">
                         <h2 style="font-size: 26px; font-weight: 800; color: #ffffff; margin-bottom: 10px;">
                             Cần Tư Vấn Đặt Vé Cho Đoàn Hoặc Doanh Nghiệp?
                         </h2>
                         <p style="font-size: 14.5px; color: rgba(255, 255, 255, 0.92); line-height: 1.6; margin: 0;">
-                            Chọn ngày giờ phù hợp, chuyên viên của VietTravel Hub sẽ liên hệ hỗ trợ sắp xếp lộ trình tối ưu, chính sách giá vé đoàn và ưu tiên giữ chỗ riêng.
+                            Chọn ngày giờ phù hợp, chuyên viên của TobiGo Travel sẽ liên hệ hỗ trợ sắp xếp lộ trình tối ưu, chính sách giá vé đoàn và ưu tiên giữ chỗ riêng.
                         </p>
                     </div>
-                    <a href="/appointments/schedule" class="btn btn-cta btn-lg" style="padding: 14px 30px; font-size: 15px;">
-                        Đặt Lịch Hẹn Tư Vấn Ngay ➔
+                    <a href="/appointments/schedule" class="btn btn-primary btn-lg" style="padding: 14px 30px; font-size: 15px; font-weight: 700;">
+                        Đặt lịch tư vấn
                     </a>
                 </div>
             </div>
@@ -425,12 +493,16 @@
     <script>
         function toggleFlightReturnDate(isRound) {
             const grp = document.getElementById('flightReturnGroup');
-            if (grp) grp.style.display = isRound ? 'block' : 'none';
+            grp.style.display = isRound ? 'block' : 'none';
+            grp.querySelector('input').required = isRound;
+            grp.querySelector('input').disabled = !isRound;
         }
 
         function toggleTrainReturnDate(isRound) {
             const grp = document.getElementById('trainReturnGroup');
-            if (grp) grp.style.display = isRound ? 'block' : 'none';
+            grp.style.display = isRound ? 'block' : 'none';
+            grp.querySelector('input').required = isRound;
+            grp.querySelector('input').disabled = !isRound;
         }
     </script>
 

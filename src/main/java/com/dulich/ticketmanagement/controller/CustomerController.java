@@ -44,12 +44,7 @@ public class CustomerController {
 
         if (currentUser != null) {
             reservations = reservationRepository.findByUserIdOrderByCreatedAtDesc(currentUser.getId());
-            if (reservations.isEmpty() && currentUser.getPhone() != null) {
-                reservations = reservationRepository.findByCustomerPhoneOrderByCreatedAtDesc(currentUser.getPhone());
-            }
-            if (currentUser.getPhone() != null) {
-                appointments = reservationRepository.findByHasConsultationTrueAndCustomerPhoneOrderByCreatedAtDesc(currentUser.getPhone());
-            }
+            appointments = reservations.stream().filter(r -> Boolean.TRUE.equals(r.getHasConsultation())).toList();
 
             for (Reservation r : reservations) {
                 if (r.getStatus() == ReservationStatus.CONFIRMED) {
@@ -72,35 +67,25 @@ public class CustomerController {
     }
 
     @GetMapping("/lookup")
-    public String showLookupForm(@RequestParam(value = "code", required = false) String code,
-                                 @RequestParam(value = "phone", required = false) String phone,
-                                 Model model) {
-        if (code != null && !code.trim().isEmpty()) {
-            if (phone != null && !phone.trim().isEmpty()) {
-                return "redirect:/reservations/" + code.trim().toUpperCase() + "?phone=" + phone.trim();
-            }
-            model.addAttribute("code", code.trim().toUpperCase());
-        }
-        if (phone != null && !phone.trim().isEmpty()) {
-            List<Reservation> list = reservationRepository.findByCustomerPhoneOrderByCreatedAtDesc(phone.trim());
-            model.addAttribute("phone", phone.trim());
-            model.addAttribute("foundReservations", list);
-        }
+    public String showLookupForm(@RequestParam(required = false) String code, Model model) {
+        model.addAttribute("code", code);
         return "customer/guest_lookup";
     }
 
     @PostMapping("/lookup")
-    public String handleLookupPost(@RequestParam(value = "code", required = false) String code,
-                                   @RequestParam(value = "phone", required = false) String phone) {
-        if (code != null && !code.trim().isEmpty()) {
-            if (phone != null && !phone.trim().isEmpty()) {
-                return "redirect:/reservations/" + code.trim().toUpperCase() + "?phone=" + phone.trim();
-            }
-            return "redirect:/reservations/" + code.trim().toUpperCase();
+    public String handleLookupPost(@RequestParam(defaultValue = "") String code,
+                                   @RequestParam(defaultValue = "") String phone,
+                                   jakarta.servlet.http.HttpSession session, Model model) {
+        String number = phone.replaceAll("[^0-9]", "");
+        var reservation = reservationRepository.findByBookingCode(code.trim().toUpperCase(java.util.Locale.ROOT))
+                .filter(r -> !number.isEmpty() && number.equals(r.getCustomerPhone().replaceAll("[^0-9]", "")));
+        if (reservation.isEmpty()) {
+            model.addAttribute("errorMessage", "Mã đặt chỗ hoặc số điện thoại chưa đúng.");
+            model.addAttribute("phone", phone);
+            return showLookupForm(code, model);
         }
-        if (phone != null && !phone.trim().isEmpty()) {
-            return "redirect:/my-bookings/lookup?phone=" + phone.trim();
-        }
-        return "redirect:/my-bookings/lookup";
+        String bookingCode = reservation.get().getBookingCode();
+        session.setAttribute("AUTH_BOOKING_" + bookingCode, true);
+        return "redirect:/reservations/" + bookingCode;
     }
 }

@@ -3,23 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tra Cứu Vé &amp; Lịch Trình - VietTravel Hub</title>
+    <title>Tra Cứu Vé &amp; Lịch Trình - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 
     <!-- NAVBAR -->
-    <header th:replace="~{fragments/header :: app-navbar('catalog')}"></header>
+    <header th:replace="~{fragments/header :: app-navbar(${currentType?.name() == 'AIR' ? 'flights' : (currentType?.name() == 'TRAIN' ? 'trains' : 'catalog')})}"></header>
 
     <div class="app-container" style="padding-top: 32px; padding-bottom: 70px;">
 
         <!-- BREADCRUMB -->
         <nav style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-            <a href="/" style="color: var(--primary); text-decoration: none;">Trang chủ</a> / 
+            <a href="/" style="color: var(--text-primary); text-decoration: none; font-weight: 600;">TobiGo</a> / 
             <span>Tra cứu vé</span> / 
             <strong th:text="${currentType != null ? currentType.fullName : 'Tất cả phương tiện'}">Vé Máy Bay &amp; Tàu Hỏa</strong>
         </nav>
@@ -27,7 +27,7 @@
         <!-- TITLE & TAB BAR -->
         <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
             <div>
-                <h1 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">
+                <h1 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">
                     Danh Mục Vé &amp; Lịch Trình Khả Dụng
                 </h1>
                 <p style="color: var(--text-muted); margin: 0; font-size: 14px;">
@@ -37,25 +37,33 @@
             
             <!-- 2 TABS CHUYỂN ĐỔI PHƯƠNG TIỆN -->
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <a th:href="@{/catalog}" class="btn btn-sm" th:classappend="${currentType == null} ? 'btn-primary' : 'btn-outline'">
+                <a th:href="@{/catalog}" class="btn btn-sm" th:classappend="${currentType == null} ? 'btn-primary' : 'btn-secondary'">
                     Tất Cả Chuyến
                 </a>
-                <a th:href="@{/catalog(type='AIR')}" class="btn btn-sm" th:classappend="${currentType != null and currentType.name() == 'AIR'} ? 'btn-primary' : 'btn-outline'">
+                <a th:href="@{/catalog(type='AIR')}" class="btn btn-sm" th:classappend="${currentType != null and currentType.name() == 'AIR'} ? 'btn-primary' : 'btn-secondary'">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right: 4px; vertical-align: -2px;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
                     Vé Máy Bay
                 </a>
-                <a th:href="@{/catalog(type='TRAIN')}" class="btn btn-sm" th:classappend="${currentType != null and currentType.name() == 'TRAIN'} ? 'btn-primary' : 'btn-outline'">
+                <a th:href="@{/catalog(type='TRAIN')}" class="btn btn-sm" th:classappend="${currentType != null and currentType.name() == 'TRAIN'} ? 'btn-primary' : 'btn-secondary'">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right: 4px; vertical-align: -2px;"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/></svg>
                     Vé Tàu Hỏa
                 </a>
             </div>
         </div>
 
-        <!-- SEARCH BAR FILTER -->
+        <!-- SEARCH BAR FILTER (TobiGo STYLE) -->
         <div class="card catalog-filter-card">
-            <form method="get" th:action="@{/catalog}" th:object="${searchDto}" class="catalog-filter-form">
+            <form id="catalogSearchForm" method="get" th:action="@{/catalog}" th:object="${searchDto}" class="catalog-filter-form">
                 <input type="hidden" name="type" th:value="${currentType != null ? currentType.name() : ''}" />
 
+                <div class="catalog-journey">
+                    <label class="form-label" for="catalogJourney">Hành trình</label>
+                    <select class="form-select catalog-control" id="catalogJourney" name="roundTrip">
+                        <option value="false">Một chiều</option>
+                        <option value="true" th:selected="${searchDto.roundTrip}">Khứ hồi</option>
+                    </select>
+
+                </div>
                 <div class="catalog-route-pair">
                     <div class="place-combobox" data-place-combobox="departure">
                         <label class="form-label" for="departurePlaceInput">Điểm khởi hành</label>
@@ -138,11 +146,15 @@
                     </div>
                 </div>
 
-                <div>
+                <div class="catalog-departure-date">
                     <label class="form-label" for="departureDateInput">Ngày khởi hành</label>
                     <input type="date" id="departureDateInput" name="departureDate" class="form-control catalog-control" th:value="*{departureDate}" />
                 </div>
-                <div>
+                <div id="catalogReturn" th:hidden="${!searchDto.roundTrip}">
+                    <label class="form-label" for="catalogReturnDate">Ngày về</label>
+                    <input class="form-control catalog-control" id="catalogReturnDate" type="date" name="returnDate" th:value="${searchDto.returnDate}" th:required="${searchDto.roundTrip}" />
+                </div>
+                <div class="catalog-passengers">
                     <label class="form-label" for="passengersSelect">Số hành khách</label>
                     <select id="passengersSelect" name="passengers" class="form-select catalog-control">
                         <option value="1" th:selected="*{passengers == 1}">1 khách</option>
@@ -152,7 +164,8 @@
                         <option value="5" th:selected="*{passengers == 5}">5 khách</option>
                     </select>
                 </div>
-                <div>
+                <div th:replace="~{fragments/seat_class :: picker('catalogSeatClass', ${currentType?.name()}, ${searchDto.seatClass})}"></div>
+                <div class="catalog-submit">
                     <button type="submit" class="btn btn-primary catalog-submit-btn">
                         Lọc Chuyến
                     </button>
@@ -166,7 +179,7 @@
             <div style="flex: 1;">
                 Chưa có chuyến khớp hoàn toàn với bộ lọc đã chọn. Dưới đây là <strong>các chuyến khả dụng hiện có</strong> để quý khách tham khảo.
             </div>
-            <a th:href="@{/catalog(type=${currentType != null ? currentType.name() : ''})}" class="btn btn-outline btn-sm">Xóa bộ lọc</a>
+            <a th:href="@{/catalog(type=${currentType != null ? currentType.name() : ''})}" class="btn btn-secondary btn-sm">Xóa bộ lọc</a>
         </div>
 
         <!-- FILTER & SORT TOOLBAR -->
@@ -174,7 +187,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 13.5px; color: var(--text-muted);">Tìm thấy:</span>
-                    <strong id="catalogVisibleCount" style="color: var(--primary); font-size: 16px; font-family: var(--font-mono);" th:text="${#lists.size(tickets)}">10</strong>
+                    <strong id="catalogVisibleCount" style="color: var(--dark-charcoal); font-size: 16px; font-family: var(--font-mono);" th:text="${#lists.size(tickets)}">10</strong>
                     <span style="font-size: 13.5px; color: var(--text-muted);">chuyến khả dụng</span>
                 </div>
 
@@ -193,7 +206,7 @@
                     <!-- CARRIER FILTER -->
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <label for="catalogCarrierSelect" style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;">Hãng:</label>
-                        <select id="catalogCarrierSelect" class="form-select form-select-sm" style="font-size: 12.5px; padding: 5px 10px; width: auto; border-radius: var(--radius-sm);">
+                        <select form="catalogSearchForm" name="carrier" id="catalogCarrierSelect" class="form-select form-select-sm" style="font-size: 12.5px; padding: 5px 10px; width: auto; border-radius: var(--radius-sm);">
                             <option value="ALL">Tất cả hãng</option>
                             <option value="Vietnam Airlines">Vietnam Airlines</option>
                             <option value="Vietjet">Vietjet Air</option>
@@ -215,7 +228,7 @@
                     </div>
 
                     <!-- RESET BTN -->
-                    <button type="button" id="catalogResetFiltersBtn" class="btn btn-outline btn-sm" style="font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);">
+                    <button type="button" id="catalogResetFiltersBtn" class="btn btn-secondary btn-sm" style="font-size: 12px; padding: 5px 12px; border-radius: var(--radius-sm);">
                         Đặt lại
                     </button>
                 </div>
@@ -238,60 +251,99 @@
             <button type="button" id="catalogClearSubFilterBtn" class="btn btn-primary btn-sm">Xem lại tất cả kết quả</button>
         </div>
 
-        <div th:if="${not #lists.isEmpty(tickets)}" id="catalogCardsContainer" style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- TobiGo BOARDING PASS TICKET RESULT CARDS -->
+        <div th:if="${not #lists.isEmpty(tickets)}" id="catalogCardsContainer" style="display: flex; flex-direction: column; gap: 18px;">
             <div th:each="t : ${tickets}" class="card card-hover ticket-result-item" 
-                 th:data-price="${t.basePrice}"
+                 th:with="adultFare=${@ticketStrategyFactory.adultFare(t)}"
+                 th:data-price="${adultFare}"
                  th:data-time="${#temporals.format(t.departureTime, 'yyyyMMddHHmm')}"
                  th:data-hour="${t.departureTime.hour}"
                  th:data-carrier="${t.vehicleName}"
                  th:data-code="${t.vehicleCode}"
                  th:data-type="${t.transportType.name()}"
-                 th:style="'padding: 22px; border-left: 4px solid ' + (${t.transportType.name() == 'AIR'} ? '#0062d2' : '#9a3412') + ';'">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                 style="padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm);">
+                
+                <div class="ticket-row">
                     
-                    <!-- VEHICLE & ROUTE -->
-                    <div style="min-width: 280px; flex: 1.2;">
+                    <!-- 1. CARRIER INFO & BADGES -->
+                    <div class="ticket-carrier">
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-                            <span class="badge" th:classappend="${t.transportType.name() == 'AIR'} ? 'badge-primary' : 'badge-orange'" 
-                                  th:text="${t.vehicleCode}">VN210</span>
-                            <span style="font-size: 14.5px; font-weight: 750; color: var(--text-primary);" th:text="${t.vehicleName}">Vietnam Airlines</span>
-                            <span class="badge badge-neutral" style="font-size: 11px;" th:text="${t.seatClassDisplayName}">Phổ Thông</span>
+                            <!-- AIRLINE / TRAIN LOGO CONTAINER -->
+                            <div style="width: 44px; height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--surface-alt); display: flex; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0;">
+                                <svg th:if="${t.transportType.name() == 'AIR'}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--dark-charcoal);"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                                <svg th:if="${t.transportType.name() == 'TRAIN'}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--train-accent);"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
+                            </div>
+                            <div>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <span style="font-size: 15px; font-weight: 750; color: var(--text-primary);" th:text="${t.vehicleName}">Vietnam Airlines</span>
+                                    <span class="badge badge-primary" style="font-size: 11px; padding: 2px 7px;" th:text="${t.vehicleCode}">VN210</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- ROUTE & SEAT -->
-                        <div style="font-size: 17px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-                            <span th:text="${t.departurePlace}">Hà Nội (HAN)</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: var(--primary);"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                            <span th:text="${t.arrivalPlace}">TP. Hồ Chí Minh (SGN)</span>
-                        </div>
-
-                        <div style="font-size: 13px; color: var(--text-muted); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap;">
-                            <span>Chỗ ngồi: <strong style="color: var(--accent); font-family: var(--font-mono);" th:text="${t.seatNumber}">12A</strong></span>
-                            <span>Trạng thái: <strong style="color: var(--success);">Còn chỗ</strong></span>
-                            <span th:if="${t.transportType.name() == 'AIR'}">Hành lý 20kg miễn cước</span>
-                            <span th:if="${t.transportType.name() == 'TRAIN'}">Toa điều hòa &bull; Bảo hiểm đường sắt</span>
+                        <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap;">
+                            <span class="badge badge-neutral" th:text="${t.seatClassDisplayName}">Phổ Thông</span>
+                            <span>Chỗ: <strong style="color: var(--dark-charcoal); font-family: var(--font-mono);" th:text="${t.seatNumber}">12A</strong></span>
+                            <span th:if="${t.transportType.name() == 'AIR'}">Hành lý 20kg</span>
+                            <span th:if="${t.transportType.name() == 'TRAIN'}">Bảo hiểm đường sắt</span>
                         </div>
                     </div>
 
-                    <!-- TIME & DURATION -->
-                    <div style="text-align: center; min-width: 170px;">
-                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Giờ khởi hành:</div>
-                        <div style="font-size: 17px; font-weight: 800; color: var(--text-primary); font-family: var(--font-mono);" 
-                             th:text="${#temporals.format(t.departureTime, 'HH:mm - dd/MM/yyyy')}">
-                            08:30 - 13/11/2026
+                    <!-- 2. TobiGo ROUTE TIMELINE (DEPARTURE ── PLANE ── ARRIVAL) -->
+                    <div class="ticket-route">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 6px;">
+                            <!-- DEPARTURE -->
+                            <div style="text-align: left;">
+                                <div style="font-size: 18px; font-weight: 800; color: var(--dark-charcoal); font-family: var(--font-mono);"
+                                     th:text="${#temporals.format(t.departureTime, 'HH:mm')}">
+                                    08:30
+                                </div>
+                                <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);" th:text="${t.departurePlace}">
+                                    Hà Nội (HAN)
+                                </div>
+                            </div>
+
+                            <!-- TIMELINE LINE & ICON -->
+                            <div class="ticket-duration">
+                                <span th:text="${t.durationLabel}"></span>
+                                <div class="ticket-route-line" aria-hidden="true">
+                                    <svg th:if="${t.transportType.name() == 'AIR'}" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+                                        <svg th:if="${t.transportType.name() == 'TRAIN'}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/></svg>
+                                </div>
+                            </div>
+
+                            <!-- ARRIVAL -->
+                            <div style="text-align: right;">
+                                <div style="font-size: 18px; font-weight: 800; color: var(--dark-charcoal); font-family: var(--font-mono);"
+                                     th:text="${#temporals.format(t.arrivalTime, 'HH:mm')}">
+                                    10:45
+                                </div>
+                                <small th:if="${!t.arrivalTime.toLocalDate().equals(t.departureTime.toLocalDate())}"
+                                       th:text="${#temporals.format(t.arrivalTime, 'dd/MM/yyyy')}"></small>
+                                <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);" th:text="${t.arrivalPlace}">
+                                    Sài Gòn (SGN)
+                                </div>
+                            </div>
                         </div>
-                        <div style="font-size: 12px; color: var(--success); margin-top: 4px;">Khởi hành đúng giờ</div>
+
+                        <div style="text-align: center; font-size: 12px; color: var(--text-muted);">
+                            Ngày đi: <strong th:text="${#temporals.format(t.departureTime, 'dd/MM/yyyy')}">13/11/2026</strong>
+                        </div>
                     </div>
 
-                    <!-- PRICE & CTA -->
-                    <div style="text-align: right; min-width: 190px;">
-                        <div style="font-size: 11.5px; color: var(--text-muted);">Giá vé cơ bản từ:</div>
-                        <div style="font-size: 22px; font-weight: 900; color: var(--accent); margin: 2px 0 10px 0; font-family: var(--font-mono);">
-                            <span th:text="${#numbers.formatDecimal(t.basePrice, 0, 'COMMA', 0, 'POINT')}">1,500,000</span> đ
+                    <!-- 3. PRICE & TobiGo MINT CTA -->
+                    <div class="ticket-price">
+                        <div style="font-size: 12px; color: var(--text-muted);">Người lớn · Đã gồm phí</div>
+                        <div style="font-size: 24px; font-weight: 900; color: var(--dark-charcoal); margin: 2px 0 10px 0; font-family: var(--font-mono);">
+                            <span th:text="${#numbers.formatInteger(adultFare, 1, 'POINT')}">1,500,000</span> đ
+                            <span style="font-size: 12px; font-weight: 500; color: var(--text-muted); font-family: var(--font-body);">/ khách</span>
                         </div>
-                        <a th:href="@{/reservations/book(ticketId=${t.id}, passengers=${searchDto.passengers})}" class="btn btn-primary btn-sm" style="font-weight: 700;">
-                            Chọn Chuyến &amp; Giữ Chỗ ➔
-                        </a>
+                        <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                            <a th:if="${searchDto.roundTrip}" th:href="@{/reservations/return(ticketId=${t.id}, passengers=${searchDto.passengers}, returnDate=${searchDto.returnDate})}" class="btn btn-primary btn-sm">Chọn chiều đi ➔</a>
+                            <a th:unless="${searchDto.roundTrip}" th:href="@{/reservations/book(ticketId=${t.id}, passengers=${searchDto.passengers})}" class="btn btn-primary btn-sm" style="font-weight: 700; padding: 9px 18px;">
+                                Chọn Vé ➔
+                            </a>
+                        </div>
                     </div>
 
                 </div>

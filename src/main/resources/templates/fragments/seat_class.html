@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body>
+<div th:fragment="picker(id, type, selected)" class="catalog-seat-class">
+    <label class="form-label" th:for="${id}">Hạng vé</label>
+    <select class="form-select catalog-control" name="seatClass" th:id="${id}">
+        <option value="">Tất cả hạng</option>
+        <optgroup label="Máy bay" th:if="${type == null or type == 'AIR'}">
+            <option value="ECONOMY" th:selected="${selected == 'ECONOMY'}">Phổ thông</option>
+            <option value="BUSINESS" th:selected="${selected == 'BUSINESS'}">Thương gia</option>
+            <option value="FIRST" th:selected="${selected == 'FIRST'}">Hạng nhất</option>
+        </optgroup>
+        <optgroup label="Tàu hỏa" th:if="${type == null or type == 'TRAIN'}">
+            <option value="SOFT_SEAT" th:selected="${selected == 'SOFT_SEAT'}">Ghế mềm</option>
+            <option value="HARD_SEAT" th:selected="${selected == 'HARD_SEAT'}">Ghế cứng</option>
+            <option value="SLEEPER_4" th:selected="${selected == 'SLEEPER_4'}">Giường khoang 4</option>
+            <option value="SLEEPER_6" th:selected="${selected == 'SLEEPER_6'}">Giường khoang 6</option>
+        </optgroup>
+    </select>
+</div>
+</body>
+</html>

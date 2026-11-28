@@ -57,10 +57,6 @@ public class PaymentController {
                 if (reservation.getUser() != null && reservation.getUser().getId().equals(currentUser.getId())) {
                     return true;
                 }
-                if (currentUser.getPhone() != null && !currentUser.getPhone().isBlank()
-                        && currentUser.getPhone().trim().equals(reservation.getCustomerPhone().trim())) {
-                    return true;
-                }
             }
         }
 
@@ -111,7 +107,7 @@ public class PaymentController {
             TransDetail detail = paymentService.processPayment(paymentRequest);
             session.setAttribute("AUTH_BOOKING_" + paymentRequest.getBookingCode(), true);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Thanh toán thành công qua " + detail.getPaymentMethod().getDisplayName() +
+                    "Mô phỏng thanh toán thành công qua " + detail.getPaymentMethod().getDisplayName() +
                     "! Mã giao dịch: " + detail.getPaymentCode() + ". Vé điện tử và mã QR Code đã được kích hoạt thành công!");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

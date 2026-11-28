@@ -32,8 +32,8 @@ public class PaymentServiceImpl implements PaymentService {
         Reservation reservation = reservationService.confirmAndIssue(
                 dto.getBookingCode(),
                 dto.getPaymentMethod(),
-                "VNPAY-" + System.currentTimeMillis() % 10000000,
-                dto.getNote() != null ? dto.getNote() : "Giao dịch thanh toán trực tuyến"
+                "SIM-" + java.util.UUID.randomUUID(),
+                dto.getNote() != null ? dto.getNote() : "Giao dịch mô phỏng"
         );
 
         return transDetailRepository.findByReservationIdOrderByTransactionTimeDesc(reservation.getId())

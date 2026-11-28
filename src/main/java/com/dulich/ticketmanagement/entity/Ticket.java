@@ -246,6 +246,14 @@ public class Ticket {
         this.passengerType = passengerType;
     }
 
+    public String getDurationLabel() {
+        long minutes = java.time.Duration.between(departureTime, arrivalTime).toMinutes();
+        long hours = minutes / 60;
+        long remainder = minutes % 60;
+        if (hours == 0) return remainder + " phút";
+        return remainder == 0 ? hours + " giờ" : hours + " giờ " + remainder + " phút";
+    }
+
     public BigDecimal getBasePrice() {
         return basePrice;
     }

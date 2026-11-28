@@ -18,7 +18,7 @@ import com.dulich.ticketmanagement.repository.TransDetailRepository;
 import com.dulich.ticketmanagement.service.EmailService;
 import com.dulich.ticketmanagement.service.QrCodeService;
 import com.dulich.ticketmanagement.service.ReservationService;
-import com.dulich.ticketmanagement.service.TicketCatalogService;
+import com.dulich.ticketmanagement.service.TripInventory;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategy;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategyFactory;
 import org.slf4j.Logger;
@@ -47,7 +47,6 @@ public class ReservationServiceImpl implements ReservationService {
     private final TicketStrategyFactory strategyFactory;
     private final QrCodeService qrCodeService;
     private final EmailService emailService;
-    private final TicketCatalogService ticketCatalogService;
 
     @Autowired
     public ReservationServiceImpl(ReservationRepository reservationRepository,
@@ -55,20 +54,25 @@ public class ReservationServiceImpl implements ReservationService {
                                   TransDetailRepository transDetailRepository,
                                   TicketStrategyFactory strategyFactory,
                                   QrCodeService qrCodeService,
-                                  EmailService emailService,
-                                  TicketCatalogService ticketCatalogService) {
+                                  EmailService emailService) {
         this.reservationRepository = reservationRepository;
         this.ticketRepository = ticketRepository;
         this.transDetailRepository = transDetailRepository;
         this.strategyFactory = strategyFactory;
         this.qrCodeService = qrCodeService;
         this.emailService = emailService;
-        this.ticketCatalogService = ticketCatalogService;
     }
 
     @Override
     public Reservation createHoldReservation(ReservationRequestDto dto, User currentUser) {
-        TicketStrategy strategy = strategyFactory.getStrategy(dto.getTransportType());
+        TripInventory.checkPartySize(dto.getPassengers().size());
+        Ticket outbound = loadFare(dto.getTicketId());
+        Ticket inbound = dto.getReturnTicketId() == null ? null : loadFare(dto.getReturnTicketId());
+        if (dto.isRoundTrip() != (inbound != null) ||
+                (inbound != null && !TripInventory.isReturn(outbound, inbound, dto.getReturnDate()))) {
+            throw new BusinessException("Vui lòng chọn chuyến về đúng tuyến, đúng ngày và sau khi chuyến đi đến nơi.");
+        }
+        TicketStrategy strategy = strategyFactory.getStrategy(outbound.getTransportType());
 
         Reservation reservation = new Reservation();
         String datePrefix = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
@@ -79,102 +83,24 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setCustomerName(dto.getCustomerName().trim());
         reservation.setCustomerPhone(dto.getCustomerPhone().trim());
         reservation.setCustomerEmail(dto.getCustomerEmail().trim());
-        reservation.setTransportType(dto.getTransportType());
-        reservation.setDeparturePlace(dto.getDeparturePlace().trim());
-        reservation.setArrivalPlace(dto.getArrivalPlace().trim());
-        reservation.setDepartureDate(dto.getDepartureDate().atTime(8, 0));
-        if (dto.getReturnDate() != null) {
-            reservation.setReturnDate(dto.getReturnDate().atTime(17, 0));
-        }
-        reservation.setIsRoundTrip(dto.isRoundTrip());
+        reservation.setTransportType(outbound.getTransportType());
+        reservation.setDeparturePlace(outbound.getDeparturePlace());
+        reservation.setArrivalPlace(outbound.getArrivalPlace());
+        reservation.setDepartureDate(outbound.getDepartureTime());
+        reservation.setReturnDate(inbound == null ? null : inbound.getDepartureTime());
+        reservation.setIsRoundTrip(inbound != null);
         reservation.setPassengerCount(dto.getPassengers().size());
         reservation.setStatus(ReservationStatus.CREATED);
         reservation.setHoldExpiresAt(LocalDateTime.now().plusMinutes(15));
 
-        // Tạo danh sách tickets cho từng hành khách
         List<Ticket> tickets = new ArrayList<>();
-        BigDecimal totalAmount = BigDecimal.ZERO;
-
-        // Lấy thông tin vé mẫu từ kho nếu có
-        Ticket baseSampleTicket = null;
-        if (dto.getTicketId() != null) {
-            baseSampleTicket = ticketRepository.findById(dto.getTicketId()).orElse(null);
+        holdLeg(outbound, dto.getPassengers(), false, strategy, tickets);
+        if (inbound != null) {
+            holdLeg(inbound, dto.getPassengers(), true, strategy, tickets);
         }
-
-        if (baseSampleTicket != null && baseSampleTicket.getStatus() != TicketStatus.AVAILABLE) {
-            throw new BusinessException("Chuyến đi hoặc chỗ ngồi này hiện không còn khả dụng (đang được giữ chỗ hoặc đã bán)! Vui lòng chọn chuyến khác.");
-        }
-
-        for (int i = 0; i < dto.getPassengers().size(); i++) {
-            PassengerDto p = dto.getPassengers().get(i);
-            Ticket t;
-            if (i == 0 && baseSampleTicket != null) {
-                // Khóa vé mẫu được chọn trong kho
-                t = baseSampleTicket;
-            } else {
-                t = new Ticket();
-            }
-
-            t.setReservation(reservation);
-            t.setTransportType(dto.getTransportType());
-            t.setVehicleCode(dto.getVehicleCode());
-            t.setVehicleName(dto.getVehicleName() != null ? dto.getVehicleName() : dto.getVehicleCode());
-            t.setRouteInfo(dto.getDeparturePlace() + " ➔ " + dto.getArrivalPlace());
-            t.setDeparturePlace(dto.getDeparturePlace());
-            t.setArrivalPlace(dto.getArrivalPlace());
-            t.setDepartureTime(reservation.getDepartureDate());
-            t.setArrivalTime(reservation.getDepartureDate().plusHours(3));
-
-            String baseSeatStr = (baseSampleTicket != null && baseSampleTicket.getSeatNumber() != null)
-                    ? baseSampleTicket.getSeatNumber() : "12A";
-            String seat = (p.getSeatNumber() != null && !p.getSeatNumber().trim().isEmpty())
-                    ? p.getSeatNumber().trim()
-                    : ticketCatalogService.generateConsecutiveSeat(baseSeatStr, i, dto.getTransportType());
-            t.setSeatNumber(seat);
-            t.setSeatClass(dto.getSeatClass());
-            t.setPassengerName(p.getFullName().trim());
-            t.setIdCard(p.getIdCard() != null ? p.getIdCard().trim() : null);
-            t.setPassengerType(p.getPassengerType());
-
-            BigDecimal basePrice = (baseSampleTicket != null && baseSampleTicket.getBasePrice() != null)
-                    ? baseSampleTicket.getBasePrice() : new BigDecimal("500000");
-            t.setBasePrice(basePrice);
-            t.setExtraFee(p.getExtraFee() != null ? p.getExtraFee() : BigDecimal.ZERO);
-
-            // Tính giá bằng Strategy Pattern đa hình
-            BigDecimal finalPrice = strategy.calculatePrice(t, p.getPassengerType(), t.getExtraFee());
-            t.setFinalPrice(finalPrice);
-            t.setStatus(TicketStatus.HELD);
-
-            tickets.add(t);
-            totalAmount = totalAmount.add(finalPrice);
-        }
-
-        // 1.1. Chặn trùng lặp vị trí ghế giữa các hành khách trong cùng một đơn
-        java.util.Set<String> chosenSeats = new java.util.HashSet<>();
-        for (Ticket t : tickets) {
-            String seatUpper = t.getSeatNumber().trim().toUpperCase();
-            if (!chosenSeats.add(seatUpper)) {
-                throw new BusinessException("Trùng lặp vị trí ghế (" + t.getSeatNumber() + ") giữa các hành khách trong cùng đơn! Vui lòng chọn ghế riêng biệt.");
-            }
-        }
-
-        // 1.2. Chặn xung đột với các ghế đã có người đặt trước trên chuyến đi
-        List<String> occupiedSeats = ticketCatalogService.getOccupiedSeats(dto.getVehicleCode());
-        if (occupiedSeats != null && !occupiedSeats.isEmpty()) {
-            for (Ticket t : tickets) {
-                if (occupiedSeats.contains(t.getSeatNumber().trim())) {
-                    if (baseSampleTicket == null || !t.getSeatNumber().trim().equalsIgnoreCase(baseSampleTicket.getSeatNumber().trim())) {
-                        throw new BusinessException("Vị trí ghế " + t.getSeatNumber() + " trên chuyến " + dto.getVehicleCode() + " đã có hành khách khác đặt! Vui lòng chọn vị trí ghế khác.");
-                    }
-                }
-            }
-        }
-
-        // Thẩm định bằng Strategy Pattern
         strategy.validateReservation(reservation, tickets);
-
-        reservation.setTotalAmount(totalAmount);
+        reservation.setTotalAmount(tickets.stream().map(Ticket::getFinalPrice).reduce(BigDecimal.ZERO, BigDecimal::add));
+        tickets.forEach(ticket -> ticket.setReservation(reservation));
         reservation.setTickets(tickets);
 
         Reservation saved = reservationRepository.save(reservation);
@@ -187,6 +113,40 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         return saved;
+    }
+
+    private Ticket loadFare(Long id) {
+        if (id == null) throw new BusinessException("Vui lòng chọn chuyến.");
+        Ticket ticket = ticketRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("Chuyến đã chọn không còn trong kho."));
+        if (ticket.getDepartureTime() == null || !ticket.getDepartureTime().isAfter(LocalDateTime.now())) {
+            throw new BusinessException("Chuyến đã khởi hành. Vui lòng chọn chuyến khác.");
+        }
+        return ticket;
+    }
+
+    private void holdLeg(Ticket fare, List<PassengerDto> passengers, boolean returning,
+                         TicketStrategy strategy, List<Ticket> tickets) {
+        List<Ticket> seats = TripInventory.seats(fare,
+                ticketRepository.findByVehicleAndDepartureTime(fare.getVehicleCode(), fare.getDepartureTime()));
+        for (PassengerDto passenger : passengers) {
+            String number = returning ? passenger.getReturnSeatNumber() : passenger.getSeatNumber();
+            Ticket seat = seats.stream().filter(t -> t.getSeatNumber().equalsIgnoreCase(number)).findFirst()
+                    .orElseThrow(() -> new BusinessException("Vui lòng chọn ghế từ kho của từng chặng."));
+            if (tickets.contains(seat)) {
+                throw new BusinessException("Trùng lặp vị trí ghế " + number + " trong cùng chặng.");
+            }
+            if (seat.getStatus() != TicketStatus.AVAILABLE ||
+                    ticketRepository.claimSeat(seat.getId(), TicketStatus.AVAILABLE, TicketStatus.HELD) != 1) {
+                throw new BusinessException("Ghế " + number + " vừa được giữ hoặc đã bán. Vui lòng chọn lại.");
+            }
+            seat.setStatus(TicketStatus.HELD);
+            seat.setPassengerName(passenger.getFullName().trim());
+            seat.setIdCard(passenger.getIdCard());
+            seat.setPassengerType(passenger.getPassengerType());
+            seat.setFinalPrice(strategy.calculatePrice(seat, passenger.getPassengerType(), seat.getExtraFee()));
+            tickets.add(seat);
+        }
     }
 
     @Override
@@ -212,21 +172,19 @@ public class ReservationServiceImpl implements ReservationService {
             throw new BusinessException("Đơn đặt vé ở trạng thái '" + reservation.getStatus().getDisplayName() + "' không thể thanh toán!");
         }
 
-        if (LocalDateTime.now().isAfter(reservation.getHoldExpiresAt())) {
-            reservation.setStatus(ReservationStatus.EXPIRED);
-            reservationRepository.save(reservation);
+        if (!LocalDateTime.now().isBefore(reservation.getHoldExpiresAt())) {
             throw new BusinessException("Đơn đặt vé đã quá hạn giữ chỗ (15 phút)! Vui lòng tiến hành đặt vé mới.");
         }
 
         // 1. Cập nhật trạng thái đơn sang CONFIRMED
-        reservation.setStatus(ReservationStatus.CONFIRMED);
+        transition(reservation, ReservationStatus.CONFIRMED);
 
         // 2. Phát hành mã vé điện tử & sinh ảnh QR Code cho từng vé
         String dateSuffix = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
         int idx = 1;
         for (Ticket ticket : reservation.getTickets()) {
             ticket.setStatus(TicketStatus.ISSUED);
-            String ticketCode = "ETK-" + reservation.getTransportType().name() + "-" + dateSuffix + "-" + String.format("%03d", idx++);
+            String ticketCode = "ETK-" + reservation.getTransportType().name() + "-" + reservation.getBookingCode() + "-" + String.format("%03d", idx++);
             ticket.setTicketCode(ticketCode);
 
             // Tạo chuỗi mã hóa QR Code quét được
@@ -284,19 +242,11 @@ public class ReservationServiceImpl implements ReservationService {
             log.info("Hủy đơn vé {}: Phí hủy áp dụng theo Strategy = {} VNĐ, Số tiền hoàn trả = {} VNĐ", bookingCode, fee, refundAmount);
         }
 
-        reservation.setStatus(ReservationStatus.CANCELLED);
+        transition(reservation, ReservationStatus.CANCELLED);
         reservation.setCancelReason(reason != null ? reason : "Khách hàng yêu cầu hủy đơn");
 
         // Nhả lại trạng thái vé trong kho và xóa thông tin vé điện tử/hành khách
-        for (Ticket ticket : reservation.getTickets()) {
-            ticket.setStatus(TicketStatus.AVAILABLE);
-            ticket.setReservation(null);
-            ticket.setPassengerName(null);
-            ticket.setIdCard(null);
-            ticket.setTicketCode(null);
-            ticket.setQrCodeData(null);
-            ticketRepository.save(ticket);
-        }
+        releaseTicketsToInventory(reservation);
 
         // 2.1. Ghi nhận giao dịch hoàn tiền vào bảng trans_details nếu đơn trước đó đã thanh toán
         if (wasConfirmed && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
@@ -350,16 +300,11 @@ public class ReservationServiceImpl implements ReservationService {
         LocalDateTime now = LocalDateTime.now();
         List<Reservation> expiredList = reservationRepository.findExpiredReservations(ReservationStatus.CREATED, now);
         for (Reservation res : expiredList) {
-            res.setStatus(ReservationStatus.EXPIRED);
-            for (Ticket t : res.getTickets()) {
-                t.setStatus(TicketStatus.AVAILABLE);
-                t.setReservation(null);
-                t.setPassengerName(null);
-                t.setIdCard(null);
-                t.setTicketCode(null);
-                t.setQrCodeData(null);
-                ticketRepository.save(t);
+            if (reservationRepository.transition(res.getId(), ReservationStatus.CREATED, ReservationStatus.EXPIRED) == 0) {
+                continue;
             }
+            res.setStatus(ReservationStatus.EXPIRED);
+            releaseTicketsToInventory(res);
             reservationRepository.save(res);
             log.info("Tự động giải phóng đơn giữ chỗ quá hạn 15 phút: {}", res.getBookingCode());
             try {
@@ -367,6 +312,30 @@ public class ReservationServiceImpl implements ReservationService {
             } catch (Exception ex) {
                 log.warn("Lỗi gửi email thông báo hủy đơn quá hạn: {}", ex.getMessage());
             }
+        }
+    }
+
+    private void transition(Reservation reservation, ReservationStatus next) {
+        if (reservationRepository.transition(reservation.getId(), reservation.getStatus(), next) != 1) {
+            throw new BusinessException("Trạng thái đơn vừa thay đổi. Vui lòng tải lại chi tiết đơn.");
+        }
+        reservation.setStatus(next);
+    }
+
+    private void releaseTicketsToInventory(Reservation reservation) {
+        if (reservation.getTickets() == null) {
+            return;
+        }
+        for (Ticket ticket : reservation.getTickets()) {
+            ticket.setStatus(TicketStatus.AVAILABLE);
+            ticket.setReservation(null);
+            ticket.setPassengerName(null);
+            ticket.setIdCard(null);
+            ticket.setPassengerType(com.dulich.ticketmanagement.entity.enums.PassengerType.ADULT);
+            ticket.setFinalPrice(ticket.getBasePrice().add(ticket.getServiceFee()).add(ticket.getExtraFee()));
+            ticket.setTicketCode(null);
+            ticket.setQrCodeData(null);
+            ticketRepository.save(ticket);
         }
     }
 }

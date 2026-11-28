@@ -16,6 +16,11 @@ import java.util.Optional;
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE Reservation r SET r.status = :next WHERE r.id = :id AND r.status = :expected")
+    int transition(@Param("id") Long id, @Param("expected") ReservationStatus expected,
+                   @Param("next") ReservationStatus next);
+
     Optional<Reservation> findByBookingCode(String bookingCode);
 
     @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.tickets WHERE r.bookingCode = :code")

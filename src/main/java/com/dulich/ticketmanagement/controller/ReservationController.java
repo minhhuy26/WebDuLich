@@ -7,11 +7,18 @@ import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
+import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.repository.UserRepository;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import com.dulich.ticketmanagement.service.ReservationService;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
+import com.dulich.ticketmanagement.service.TripInventory;
+import com.dulich.ticketmanagement.service.strategy.TicketStrategyFactory;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.math.BigDecimal;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,18 +49,20 @@ public class ReservationController {
     private final UserRepository userRepository;
     private final com.dulich.ticketmanagement.service.QrCodeService qrCodeService;
     private final AppointmentService appointmentService;
+    private final TicketStrategyFactory strategies;
 
     @Autowired
     public ReservationController(ReservationService reservationService,
                                  TicketCatalogService ticketCatalogService,
                                  UserRepository userRepository,
                                  com.dulich.ticketmanagement.service.QrCodeService qrCodeService,
-                                 AppointmentService appointmentService) {
+                                 AppointmentService appointmentService, TicketStrategyFactory strategies) {
         this.reservationService = reservationService;
         this.ticketCatalogService = ticketCatalogService;
         this.userRepository = userRepository;
         this.qrCodeService = qrCodeService;
         this.appointmentService = appointmentService;
+        this.strategies = strategies;
     }
 
     private User getCurrentUser() {
@@ -79,11 +88,6 @@ public class ReservationController {
                 if (reservation.getUser() != null && reservation.getUser().getId().equals(currentUser.getId())) {
                     return true;
                 }
-                // Hoặc số điện thoại tài khoản khớp với SĐT trong đơn
-                if (currentUser.getPhone() != null && !currentUser.getPhone().isBlank()
-                        && currentUser.getPhone().trim().equals(reservation.getCustomerPhone().trim())) {
-                    return true;
-                }
             }
         }
 
@@ -106,14 +110,36 @@ public class ReservationController {
     }
 
     // 1. HIỂN THỊ FORM ĐẶT VÉ (GET)
+    @GetMapping("/return")
+    public String chooseReturn(@RequestParam Long ticketId, @RequestParam LocalDate returnDate,
+                               @RequestParam(defaultValue = "1") int passengers, Model model) {
+        TripInventory.checkPartySize(passengers);
+        Ticket outbound = ticketCatalogService.getTicketById(ticketId);
+        List<Ticket> choices = ticketCatalogService.getAvailableTicketsByType(outbound.getTransportType()).stream()
+                .filter(t -> TripInventory.isReturn(outbound, t, returnDate))
+                .sorted(java.util.Comparator.comparing(Ticket::getDepartureTime))
+                .toList();
+        model.addAttribute("outbound", outbound);
+        model.addAttribute("choices", TripInventory.availableFares(choices, passengers));
+        model.addAttribute("returnDate", returnDate);
+        model.addAttribute("passengers", passengers);
+        return "reservation/return_trip";
+    }
+
     @GetMapping("/book")
     public String showBookingForm(@RequestParam("ticketId") Long ticketId,
                                   @RequestParam(value = "passengers", defaultValue = "1") int passengerCount,
+                                  @RequestParam(required = false) Long returnTicketId,
+                                  @RequestParam(required = false) LocalDate returnDate,
                                   Model model) {
+        TripInventory.checkPartySize(passengerCount);
         Ticket ticket = ticketCatalogService.getTicketById(ticketId);
 
         ReservationRequestDto requestDto = new ReservationRequestDto();
         requestDto.setTicketId(ticket.getId());
+        requestDto.setRoundTrip(returnTicketId != null);
+        requestDto.setReturnTicketId(returnTicketId);
+        requestDto.setReturnDate(returnDate);
         requestDto.setTransportType(ticket.getTransportType());
         requestDto.setVehicleCode(ticket.getVehicleCode());
         requestDto.setVehicleName(ticket.getVehicleName());
@@ -136,16 +162,60 @@ public class ReservationController {
                 p.setFullName(currentUser.getFullName());
             }
             p.setPassengerType(PassengerType.ADULT);
-            String allocatedSeat = ticketCatalogService.generateConsecutiveSeat(ticket.getSeatNumber(), i, ticket.getTransportType());
-            p.setSeatNumber(allocatedSeat);
             pList.add(p);
         }
         requestDto.setPassengers(pList);
 
-        model.addAttribute("ticket", ticket);
-        model.addAttribute("bookingRequest", requestDto);
-        model.addAttribute("passengerTypes", PassengerType.values());
+        return renderForm(requestDto, model, true);
+    }
 
+    private String renderForm(ReservationRequestDto request, Model model, boolean initial) {
+        Ticket outbound = ticketCatalogService.getTicketById(request.getTicketId());
+        List<Ticket> fares = new ArrayList<>();
+        fares.add(outbound);
+        if (request.getReturnTicketId() != null) {
+            Ticket inbound = ticketCatalogService.getTicketById(request.getReturnTicketId());
+            if (!TripInventory.isReturn(outbound, inbound, request.getReturnDate())) {
+                throw new BusinessException("Chuyến về không phù hợp với chiều đi hoặc ngày về.");
+            }
+            fares.add(inbound);
+        }
+        List<List<Ticket>> legs = new ArrayList<>();
+        Map<Long, Map<PassengerType, BigDecimal>> prices = new LinkedHashMap<>();
+        boolean enoughSeats = true;
+        for (Ticket fare : fares) {
+            List<Ticket> seats = TripInventory.seats(fare,
+                    ticketCatalogService.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime()));
+            List<Ticket> available = TripInventory.available(seats);
+            boolean returning = !legs.isEmpty();
+            legs.add(seats);
+            enoughSeats &= available.size() >= request.getPassengers().size();
+            var strategy = strategies.getStrategy(fare.getTransportType());
+            for (Ticket seat : available) {
+                Map<PassengerType, BigDecimal> amounts = new java.util.EnumMap<>(PassengerType.class);
+                for (PassengerType type : PassengerType.values()) {
+                    amounts.put(type, strategy.calculatePrice(seat, type, seat.getExtraFee()));
+                }
+                prices.put(seat.getId(), amounts);
+            }
+            if (initial) {
+                for (int i = 0; i < Math.min(request.getPassengers().size(), available.size()); i++) {
+                    String number = available.get(i).getSeatNumber();
+                    PassengerDto passenger = request.getPassengers().get(i);
+                    if (returning) passenger.setReturnSeatNumber(number);
+                    else passenger.setSeatNumber(number);
+                }
+            }
+        }
+        model.addAttribute("ticket", outbound);
+        model.addAttribute("fares", fares);
+        model.addAttribute("legs", legs);
+        model.addAttribute("seatPrices", prices);
+        model.addAttribute("enoughSeats", enoughSeats);
+        model.addAttribute("bookingRequest", request);
+        model.addAttribute("passengerTypes", outbound.getTransportType() == TransportType.AIR
+                ? List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT)
+                : List.of(PassengerType.values()));
         return "reservation/booking_form";
     }
 
@@ -156,11 +226,9 @@ public class ReservationController {
                                 HttpSession session,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        if (bookingRequest.getTicketId() == null) throw new BusinessException("Vui lòng chọn chuyến đi.");
         if (bindingResult.hasErrors()) {
-            Ticket ticket = ticketCatalogService.getTicketById(bookingRequest.getTicketId());
-            model.addAttribute("ticket", ticket);
-            model.addAttribute("passengerTypes", PassengerType.values());
-            return "reservation/booking_form";
+            return renderForm(bookingRequest, model, false);
         }
 
         try {
@@ -176,11 +244,8 @@ public class ReservationController {
             // PRG Pattern: Trả về HTTP 303 Redirect sang endpoint GET chi tiết
             return "redirect:/reservations/" + reservation.getBookingCode();
         } catch (BusinessException ex) {
-            Ticket ticket = ticketCatalogService.getTicketById(bookingRequest.getTicketId());
-            model.addAttribute("ticket", ticket);
-            model.addAttribute("passengerTypes", PassengerType.values());
             model.addAttribute("errorMessage", ex.getMessage());
-            return "reservation/booking_form";
+            return renderForm(bookingRequest, model, false);
         }
     }
 
@@ -220,6 +285,7 @@ public class ReservationController {
         }
 
         model.addAttribute("reservation", reservation);
+        model.addAttribute("expiresAtMillis", reservation.getHoldExpiresAt() == null ? 0L : reservation.getHoldExpiresAt().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
         model.addAttribute("now", LocalDateTime.now());
         model.addAttribute("paymentMethods", PaymentMethod.values());
 
@@ -261,9 +327,25 @@ public class ReservationController {
     // 5. ĐĂNG KÝ HẸN TƯ VẤN CHO CHUYẾN ĐI (CHỈ XUẤT HIỆN SAU KHI ĐẶT VÉ XONG)
     @PostMapping("/{code}/consultation")
     public String bookConsultationForReservation(@PathVariable("code") String bookingCode,
+                                                 @RequestParam(value = "phone", required = false) String phone,
                                                  @RequestParam("consultationDate") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime consultationDate,
                                                  @RequestParam(value = "notes", required = false) String notes,
+                                                 HttpSession session,
                                                  RedirectAttributes redirectAttributes) {
+        Reservation reservation;
+        try {
+            reservation = reservationService.getByBookingCode(bookingCode);
+        } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/my-bookings/lookup";
+        }
+
+        if (!isAuthorizedToViewOrModify(reservation, phone, session)) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Quý khách không có quyền đăng ký lịch hẹn tư vấn cho đơn đặt vé này!");
+            return "redirect:/my-bookings/lookup?code=" + bookingCode;
+        }
+
         try {
             appointmentService.scheduleConsultation(bookingCode, consultationDate, notes);
             redirectAttributes.addFlashAttribute("successMessage",

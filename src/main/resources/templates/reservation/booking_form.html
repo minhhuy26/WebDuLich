@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đặt Chỗ &amp; Giữ Vé - VietTravel Hub</title>
+    <title>Đặt Chỗ &amp; Giữ Vé - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -19,23 +19,27 @@
 
         <!-- BREADCRUMB -->
         <nav style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-            <a href="/" style="color: var(--primary); text-decoration: none;">Trang chủ</a> / 
-            <a th:href="@{/catalog(type=${ticket.transportType})}" style="color: var(--primary); text-decoration: none;">Tra cứu vé</a> / 
+            <a href="/" style="color: var(--text-primary); text-decoration: none; font-weight: 600;">TobiGo</a> / 
+            <a th:href="@{/catalog(type=${ticket.transportType})}" style="color: var(--text-primary); text-decoration: none;">Tra cứu vé</a> / 
             <strong>Xác nhận đặt chỗ</strong>
         </nav>
 
-        <h1 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin-bottom: 20px;">
+        <h1 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin-bottom: 20px;">
             Thông Tin Đặt Chỗ &amp; Hành Khách
         </h1>
 
         <!-- ALERT NOTICES -->
         <div th:if="${errorMessage}" class="alert alert-danger" style="margin-bottom: 20px;" th:text="${errorMessage}"></div>
 
-        <div style="display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: flex-start;">
+        <div class="booking-layout">
             
             <!-- LEFT COLUMN: FORM -->
             <form method="post" th:action="@{/reservations/book}" th:object="${bookingRequest}">
                 <input type="hidden" th:field="*{ticketId}" />
+                <input type="hidden" th:field="*{returnTicketId}" />
+                <input type="hidden" name="roundTrip" th:value="*{roundTrip}" />
+                <input type="hidden" th:field="*{returnDate}" />
+                <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" th:each="err : ${#fields.allErrors()}" th:text="${err}"></div>
                 <input type="hidden" th:field="*{transportType}" />
                 <input type="hidden" th:field="*{vehicleCode}" />
                 <input type="hidden" th:field="*{vehicleName}" />
@@ -47,7 +51,7 @@
                 <!-- SECTION 1: CUSTOMER INFO -->
                 <div class="card" style="margin-bottom: 24px;">
                     <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                        <span style="background: var(--primary); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">1</span>
+                        <span style="background: var(--primary-mint); color: var(--dark-charcoal); width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">1</span>
                         Thông Tin Người Đặt Chỗ (Liên Hệ)
                     </h2>
                     
@@ -74,25 +78,19 @@
                 <!-- SECTION 2: PASSENGER LIST -->
                 <div class="card" style="margin-bottom: 24px;">
                     <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                        <span style="background: var(--primary); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">2</span>
+                        <span style="background: var(--primary-mint); color: var(--dark-charcoal); width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">2</span>
                         Danh Sách Hành Khách &amp; Thẩm Định Giấy Tờ
                     </h2>
 
                     <div th:each="p, stat : *{passengers}" 
                          class="passenger-input-card"
                          th:data-pax-index="${stat.index}"
-                         style="padding: 16px; background: var(--surface-alt); border-radius: var(--radius-md); margin-bottom: 16px; border: 1.5px solid var(--border); transition: border-color 0.2s;">
+                         style="padding: 16px; background: var(--surface-alt); border-radius: var(--radius-md); margin-bottom: 16px; border: 1.5px solid var(--border-subtle); transition: border-color 0.2s;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                            <div style="font-weight: 700; font-size: 14px; color: var(--primary);" 
+                            <div style="font-weight: 700; font-size: 14px; color: var(--dark-charcoal);" 
                                  th:text="'Hành khách #' + ${stat.count}">
                                 Hành khách #1
                             </div>
-                            <button type="button" class="btn-select-pax-for-seat btn btn-outline btn-sm" 
-                                    th:data-pax-index="${stat.index}"
-                                    th:data-pax-title="'Hành khách #' + ${stat.count}"
-                                    style="font-size: 11.5px; padding: 3px 10px; border-radius: 20px;">
-                                &#128073; Chọn chỗ trên sơ đồ
-                            </button>
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
@@ -102,7 +100,7 @@
                             </div>
                             <div>
                                 <label class="form-label">Đối tượng hành khách</label>
-                                <select th:field="*{passengers[__${stat.index}__].passengerType}" class="form-select">
+                                <select th:field="*{passengers[__${stat.index}__].passengerType}" class="form-select pax-type-select">
                                     <option th:each="pt : ${passengerTypes}" th:value="${pt}" th:text="${pt.displayName}"></option>
                                 </select>
                             </div>
@@ -111,125 +109,61 @@
                                 <input type="text" th:field="*{passengers[__${stat.index}__].idCard}" class="form-control" placeholder="12 chữ số hoặc hộ chiếu" />
                             </div>
                             <div>
-                                <label class="form-label">Vị trí chỗ ngồi</label>
-                                <input type="text" th:field="*{passengers[__${stat.index}__].seatNumber}" 
-                                       class="form-control pax-seat-input" 
-                                       th:id="'paxSeatInput_' + ${stat.index}"
-                                       th:data-pax-index="${stat.index}"
-                                       readonly 
-                                       style="font-family: var(--font-mono); font-weight: 700; color: var(--accent); background: #ffffff;" />
+                                <label>Ghế chiều đi
+                                    <select class="form-select leg-seat" data-leg="0" required th:field="*{passengers[__${stat.index}__].seatNumber}">
+                                        <option value="">Chọn ghế</option>
+                                        <option th:each="s : ${legs[0]}" th:if="${s.status.name() == 'AVAILABLE'}" th:value="${s.seatNumber}" th:data-id="${s.id}" th:text="${s.seatNumber}"></option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div th:if="${bookingRequest.roundTrip}">
+                                <label>Ghế chiều về
+                                    <select class="form-select leg-seat" data-leg="1" required th:field="*{passengers[__${stat.index}__].returnSeatNumber}">
+                                        <option value="">Chọn ghế</option>
+                                        <option th:each="s : ${legs[1]}" th:if="${s.status.name() == 'AVAILABLE'}" th:value="${s.seatNumber}" th:data-id="${s.id}" th:text="${s.seatNumber}"></option>
+                                    </select>
+                                </label>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- SECTION 3: VISUAL INTERACTIVE SEAT MAP -->
-                <div class="card" style="margin-bottom: 24px;" id="visualSeatMapSection"
-                     th:data-transport-type="${ticket.transportType.name()}"
-                     th:data-base-seat="${ticket.seatNumber}">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-                        <h2 style="font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
-                            <span style="background: var(--primary); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">3</span>
-                            Sơ Đồ Chọn Chỗ Ngồi Trực Quan
-                        </h2>
-                        <div style="font-size: 13px; color: var(--text-secondary); background: #f1f5f9; padding: 4px 14px; border-radius: 20px; border: 1px solid var(--border);">
-                            Đang gán ghế cho: <strong id="currentSelectingPaxLabel" style="color: var(--accent); font-weight: 800;">Hành khách #1</strong>
-                        </div>
+                <section class="card" th:each="seats, leg : ${legs}">
+                    <h2 th:text="${leg.first ? 'Sơ đồ ghế chiều đi' : 'Sơ đồ ghế chiều về'}"></h2>
+                    <label>Chọn ghế cho
+                        <select class="form-select seat-passenger">
+                            <option th:each="p, i : *{passengers}" th:value="${i.index}" th:text="|Hành khách ${i.count}|"></option>
+                        </select>
+                    </label>
+                    <div class="seat-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+                        <button th:each="s : ${seats}" type="button" class="btn btn-outline inventory-seat"
+                                th:data-leg="${leg.index}" th:data-seat="${s.seatNumber}" th:disabled="${s.status.name() != 'AVAILABLE'}"
+                                th:text="|${s.seatNumber} · ${s.status.displayName}|"></button>
                     </div>
+                </section>
 
-                    <!-- SEAT MAP LEGEND -->
-                    <div style="display: flex; gap: 18px; align-items: center; margin-bottom: 18px; font-size: 12.5px; flex-wrap: wrap; background: var(--surface-alt); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <div style="width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #86efac; background: #ffffff;"></div>
-                            <span>Còn trống (nhấp để chọn)</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <div style="width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid var(--accent); background: #fff7ed;"></div>
-                            <span>Đang chọn trong đơn</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <div style="width: 16px; height: 16px; border-radius: 3px; border: 1.5px solid #cbd5e1; background: #f1f5f9;"></div>
-                            <span>Đã có khách khác đặt</span>
-                        </div>
-                    </div>
-
-                    <!-- CARRIAGE / CABIN BODY -->
-                    <div class="carriage-body" style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px;">
-                        <div class="carriage-head-mark" style="margin-bottom: 14px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); text-align: center;">
-                            <span th:if="${ticket.transportType.name() == 'AIR'}">&#9992; BUỒNG LÁI PHI CÔNG / ĐẦU MÁY BAY &#9992;</span>
-                            <span th:if="${ticket.transportType.name() == 'TRAIN'}">&#128646; ĐẦU TOA XE &bull; HƯỚNG CHẠY ĐOÀN TÀU &#128646;</span>
-                        </div>
-                        
-                        <div style="text-align: center; margin-bottom: 16px;">
-                            <span class="badge" th:classappend="${ticket.transportType.name() == 'AIR'} ? 'badge-primary' : 'badge-orange'" 
-                                  th:text="${ticket.vehicleName + ' (' + ticket.vehicleCode + ')'}">Vietnam Airlines</span>
-                            <span class="badge badge-neutral" th:text="${ticket.seatClassDisplayName}">Phổ Thông</span>
-                        </div>
-
-                        <!-- SEAT GRID CONTAINER (RENDERED & MANAGED BY JS) -->
-                        <div id="dynamicSeatGrid" class="seat-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 10px;">
-                            <!-- Sẽ được khởi tạo mượt mà qua initBookingVisualSeatMap() -->
-                        </div>
-                    </div>
-
-                    <div style="margin-top: 14px; font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.5;">
-                        * Quý khách có thể nhấp chọn từng hành khách ở Mục 2, sau đó nhấp vào vị trí ghế mong muốn trên sơ đồ để thay đổi.
-                    </div>
-                </div>
-
+                <p class="alert alert-danger" th:unless="${enoughSeats}">Hạng vé đã chọn không đủ ghế cho số hành khách này. Vui lòng chọn chuyến hoặc hạng vé khác.</p>
                 <!-- SUBMIT CTA -->
                 <div style="display: flex; justify-content: flex-end; gap: 12px;">
-                    <a th:href="@{/catalog(type=${ticket.transportType})}" class="btn btn-outline">Quay lại</a>
-                    <button type="submit" class="btn btn-primary" style="padding: 12px 28px; font-weight: 700; font-size: 15px;">
+                    <a th:href="@{/catalog(type=${ticket.transportType})}" class="btn btn-secondary">Quay lại</a>
+                    <button type="submit" th:disabled="${!enoughSeats}" class="btn btn-primary" style="padding: 12px 28px; font-weight: 700; font-size: 15px;">
                         Xác Nhận Giữ Chỗ (15 Phút) ➔
                     </button>
                 </div>
             </form>
 
             <!-- RIGHT COLUMN: TRIP SUMMARY CARD -->
-            <div class="card" style="position: sticky; top: 88px; background: var(--surface);">
-                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-                    Tóm Tắt Chuyến Đi
-                </h3>
-                
-                <div style="margin-bottom: 14px;">
-                    <span class="badge badge-primary" th:text="${ticket.transportType.shortName}">Máy bay</span>
-                    <strong style="margin-left: 6px; font-size: 14px;" th:text="${ticket.vehicleName}">Vietnam Airlines</strong>
-                </div>
-
-                <div style="font-size: 15px; font-weight: 800; color: var(--primary); margin-bottom: 8px;" th:text="${ticket.routeInfo}">
-                    Hà Nội ➔ Sài Gòn
-                </div>
-
-                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
-                    <div>Khởi hành: <strong th:text="${#temporals.format(ticket.departureTime, 'dd/MM/yyyy HH:mm')}">12/11/2026 08:30</strong></div>
-                    <div>Hạng vé: <strong th:text="${ticket.seatClassDisplayName}">Phổ Thông</strong></div>
-                    <div>Vị trí ghế: <strong style="color: var(--accent);" th:text="${ticket.seatNumber}">12A</strong></div>
-                </div>
-
-                <div style="background: var(--surface-alt); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 12px; color: var(--text-muted); line-height: 1.5; display: flex; align-items: flex-start; gap: 8px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <div>
-                        <strong style="color: var(--text-primary);">Giữ chỗ an toàn 15 phút:</strong> Đơn giữ chỗ sẽ khóa ghế và giá vé cố định. Sau khi bấm xác nhận, quý khách sẽ có 15 phút để hoàn tất thanh toán.
-                    </div>
-                </div>
-
-                <div style="border-top: 1px dashed var(--border); padding-top: 12px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
-                        <span>Giá vé cơ bản:</span>
-                        <strong th:text="${#numbers.formatDecimal(ticket.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</strong>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
-                        <span>Thuế &amp; Phí dịch vụ:</span>
-                        <strong th:text="${#numbers.formatDecimal(ticket.serviceFee, 0, 'COMMA', 0, 'POINT') + ' đ'}">120,000 đ</strong>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: var(--accent); margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px;">
-                        <span>Tạm tính (<span th:text="${#lists.size(bookingRequest.passengers)}">1</span> khách):</span>
-                        <span th:text="${#numbers.formatDecimal((ticket.basePrice + ticket.serviceFee) * #lists.size(bookingRequest.passengers), 0, 'COMMA', 0, 'POINT') + ' đ'}">1,620,000 đ</span>
-                    </div>
-                </div>
-            </div>
-
+            <aside class="card" id="bookingSummaryCard">
+                <h2>Tóm tắt hành trình</h2>
+                <section th:each="fare, leg : ${fares}">
+                    <h3 th:text="${leg.first ? 'Chiều đi' : 'Chiều về'}"></h3>
+                    <strong th:text="${fare.routeInfo}"></strong>
+                    <p th:text="${fare.vehicleCode + ' · ' + #temporals.format(fare.departureTime, 'dd/MM/yyyy HH:mm') + ' · ' + fare.seatClassDisplayName}"></p>
+                </section>
+                <p>Tổng tiền cho <span th:text="${bookingRequest.passengers.size()}"></span> khách</p>
+                <strong id="dynamicTotalAmount" aria-live="polite"></strong>
+                <script type="application/json" id="seatPrices" th:inline="javascript">/*[[${seatPrices}]]*/ {}</script>
+            </aside>
         </div>
 
     </div>
