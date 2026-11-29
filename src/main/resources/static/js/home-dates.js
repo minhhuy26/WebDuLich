@@ -2,20 +2,23 @@
 for (const form of document.querySelectorAll('form[data-travel-dates]')) {
   const outbound = form.elements.departureDate;
   const inbound = form.elements.returnDate;
-  const returnGroup = inbound.closest('fieldset');
-  const returnText = returnGroup.querySelector('.date-text');
+  const returnText = inbound.closest('.home-date').querySelector('.date-text');
+  returnText.required = inbound.required;
 
   function updateConstraints() {
-    const roundTrip = form.elements.roundTrip.value === 'true';
-    returnGroup.hidden = returnGroup.disabled = !roundTrip;
-    returnText.required = roundTrip;
-    inbound.min = outbound.value;
+    if (outbound) {
+      const returnGroup = inbound.closest('fieldset');
+      returnGroup.hidden = returnGroup.disabled = form.elements.roundTrip.value !== 'true';
+      inbound.min = outbound.value;
+    }
     if (inbound.value) {
-      returnText.setCustomValidity(inbound.validity.rangeUnderflow ? 'Ngày về phải từ ngày khởi hành trở đi.' : '');
+      returnText.setCustomValidity(inbound.validity.rangeUnderflow
+        ? 'Ngày về sớm nhất là ' + inbound.min.split('-').reverse().join('/') + '.'
+        : '');
     }
   }
 
-  for (const native of [outbound, inbound]) {
+  for (const native of form.querySelectorAll('.home-date input[type="date"]')) {
     const wrapper = native.closest('.home-date');
     const text = wrapper.querySelector('.date-text');
     const button = wrapper.querySelector('.date-picker-button');

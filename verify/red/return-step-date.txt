@@ -1,0 +1,1 @@
+FAIL before using the shared date field: Return step must display the same date in dd/mm/yyyy. Actual 2026-12-04, expected 04/12/2026 after selecting VN320 in the results.

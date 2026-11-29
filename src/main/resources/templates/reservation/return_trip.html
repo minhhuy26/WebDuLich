@@ -4,16 +4,18 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chọn chuyến về - TobiGo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/home-dates.js}" defer></script>
 </head>
 <body>
 <header th:replace="~{fragments/header :: app-navbar('catalog')}"></header>
 <main class="app-container" style="padding-block:32px">
     <h1>Chọn chuyến về</h1>
     <p>Chiều đi · <strong th:text="${outbound.routeInfo}"></strong> · <span th:text="${#temporals.format(outbound.departureTime, 'dd/MM/yyyy HH:mm')}"></span></p>
-    <form method="get" th:action="@{/reservations/return}" class="card">
+    <form method="get" th:action="@{/reservations/return}" class="card" data-travel-dates
+          th:with="minimumTravelDate=${outbound.arrivalTime.toLocalDate()}">
         <input type="hidden" name="ticketId" th:value="${outbound.id}">
         <input type="hidden" name="passengers" th:value="${passengers}">
-        <label>Ngày về <input class="form-control" type="date" name="returnDate" required th:min="${outbound.arrivalTime.toLocalDate()}" th:value="${returnDate}"></label>
+        <div th:replace="~{fragments/home_date :: field('returnTripDate', 'returnDate', 'Ngày về', ${returnDate})}"></div>
         <button class="btn btn-secondary">Tìm chuyến về</button>
     </form>
     <p th:if="${choices.empty}" class="alert alert-info">Chưa có chuyến về phù hợp trong ngày này. Bạn có thể đổi ngày về.</p>
