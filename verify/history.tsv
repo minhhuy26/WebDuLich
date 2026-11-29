@@ -1,0 +1,3 @@
+ts	id	event	commit	hash	note	result
+2026-11-29T13:18:36Z	home-date-order	add	abe710d	9f57eaf1299d2be8	Homepage flight and rail dates display DD/MM/YYYY and submit the same calendar date in ISO order.	unchecked
+2026-11-29T13:18:36Z	home-date-order	run	abe710d	9f57eaf1299d2be8	exit 0, 2.3 s	holds

@@ -48,11 +48,11 @@
                     <!-- TRIP TYPE -->
                     <div class="trip-type">
                         <label>
-                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(false)" />
+                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--dark-charcoal);" />
                             <span>Một chiều</span>
                         </label>
                         <label>
-                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(true)" />
+                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--dark-charcoal);" />
                             <span>Khứ hồi</span>
                         </label>
                     </div>
@@ -103,15 +103,11 @@
                             </select>
                         </div>
 
-                        <div>
-                            <label class="form-label">Ngày khởi hành</label>
-                            <input type="date" name="departureDate" class="form-control" />
-                        </div>
+                        <div th:replace="~{fragments/home_date :: field('flightDeparture', 'departureDate', 'Ngày khởi hành')}"></div>
 
-                        <div id="flightReturnGroup" style="display: none;">
-                            <label class="form-label">Ngày về</label>
-                            <input type="date" name="returnDate" class="form-control" />
-                        </div>
+                        <fieldset id="flightReturnGroup" class="return-date-field" hidden disabled>
+                            <div th:replace="~{fragments/home_date :: field('flightReturn', 'returnDate', 'Ngày về')}"></div>
+                        </fieldset>
 
                         <div class="passenger-field">
                             <label class="form-label">Số hành khách</label>
@@ -143,11 +139,11 @@
                     <!-- TRIP TYPE -->
                     <div class="trip-type">
                         <label>
-                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--train-accent);" onchange="toggleTrainReturnDate(false)" />
+                            <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--train-accent);" />
                             <span>Một chiều</span>
                         </label>
                         <label>
-                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--train-accent);" onchange="toggleTrainReturnDate(true)" />
+                            <input type="radio" name="roundTrip" value="true" style="accent-color: var(--train-accent);" />
                             <span>Khứ hồi</span>
                         </label>
                     </div>
@@ -184,15 +180,11 @@
                             </select>
                         </div>
 
-                        <div>
-                            <label class="form-label">Ngày khởi hành</label>
-                            <input type="date" name="departureDate" class="form-control" />
-                        </div>
+                        <div th:replace="~{fragments/home_date :: field('trainDeparture', 'departureDate', 'Ngày khởi hành')}"></div>
 
-                        <div id="trainReturnGroup" style="display: none;">
-                            <label class="form-label">Ngày về</label>
-                            <input type="date" name="returnDate" class="form-control" />
-                        </div>
+                        <fieldset id="trainReturnGroup" class="return-date-field" hidden disabled>
+                            <div th:replace="~{fragments/home_date :: field('trainReturn', 'returnDate', 'Ngày về')}"></div>
+                        </fieldset>
 
                         <div class="passenger-field">
                             <label class="form-label">Số hành khách</label>
@@ -502,21 +494,7 @@
     <!-- FOOTER -->
     <footer th:replace="~{fragments/footer :: app-footer}"></footer>
 
-    <script>
-        function toggleFlightReturnDate(isRound) {
-            const grp = document.getElementById('flightReturnGroup');
-            grp.style.display = isRound ? 'block' : 'none';
-            grp.querySelector('input').required = isRound;
-            grp.querySelector('input').disabled = !isRound;
-        }
-
-        function toggleTrainReturnDate(isRound) {
-            const grp = document.getElementById('trainReturnGroup');
-            grp.style.display = isRound ? 'block' : 'none';
-            grp.querySelector('input').required = isRound;
-            grp.querySelector('input').disabled = !isRound;
-        }
-    </script>
+    <script th:src="@{/js/home-dates.js}" defer></script>
 
 </body>
 </html>

@@ -1986,6 +1986,34 @@ main.main-content {
   .golobe-newsletter-input { flex: none; width: 100%; }
 }
 
+.return-date-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.home-date { position: relative; }
+.home-date [hidden], .return-date-field[hidden] { display: none; }
+.home-date .date-text { padding-right: 44px; }
+.date-picker-button, .home-date.enhanced input[type="date"] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  height: 100%;
+}
+.home-date.enhanced input[type="date"] { opacity: 0; padding: 0; }
+.date-picker-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.home-date.native-trigger input[type="date"] { z-index: 1; }
+.home-date.native-trigger:focus-within { outline: 2px solid currentColor; }
 .trip-type {
   display: flex;
   align-items: center;
