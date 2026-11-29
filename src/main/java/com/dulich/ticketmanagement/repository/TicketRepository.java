@@ -49,10 +49,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Object[]> findDistinctAvailableArrivalsWithType();
 
     @Query("SELECT t FROM Ticket t WHERE (:type IS NULL OR t.transportType = :type) " +
-           "AND (:departure IS NULL OR LOWER(t.departurePlace) LIKE LOWER(CONCAT('%', :departure, '%')) " +
-           "     OR (:departureAlt IS NOT NULL AND LOWER(t.departurePlace) LIKE LOWER(CONCAT('%', :departureAlt, '%')))) " +
-           "AND (:arrival IS NULL OR LOWER(t.arrivalPlace) LIKE LOWER(CONCAT('%', :arrival, '%')) " +
-           "     OR (:arrivalAlt IS NOT NULL AND LOWER(t.arrivalPlace) LIKE LOWER(CONCAT('%', :arrivalAlt, '%')))) " +
+           "AND (cast(:departure as String) IS NULL OR LOWER(t.departurePlace) LIKE LOWER(CONCAT('%', cast(:departure as String), '%')) " +
+           "     OR (cast(:departureAlt as String) IS NOT NULL AND LOWER(t.departurePlace) LIKE LOWER(CONCAT('%', cast(:departureAlt as String), '%')))) " +
+           "AND (cast(:arrival as String) IS NULL OR LOWER(t.arrivalPlace) LIKE LOWER(CONCAT('%', cast(:arrival as String), '%')) " +
+           "     OR (cast(:arrivalAlt as String) IS NOT NULL AND LOWER(t.arrivalPlace) LIKE LOWER(CONCAT('%', cast(:arrivalAlt as String), '%')))) " +
            "AND t.departureTime >= :startTime AND t.departureTime <= :endTime " +
            "AND " + AVAILABLE_SEAT + " ORDER BY t.departureTime ASC")
     List<Ticket> searchAvailableTickets(@Param("type") TransportType type,
