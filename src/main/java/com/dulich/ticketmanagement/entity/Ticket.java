@@ -56,7 +56,7 @@ public class Ticket {
     private LocalDateTime arrivalTime;
 
     @NotBlank
-    @Column(name = "so_ghe", nullable = false, length = 50, columnDefinition = "NVARCHAR(50)")
+    @Column(name = "so_ghe", nullable = false, length = 50)
     private String seatNumber;
 
     @NotBlank
@@ -93,7 +93,7 @@ public class Ticket {
     @Column(name = "ma_ve_dien_tu", length = 50)
     private String ticketCode;
 
-    @Column(name = "du_lieu_qr", columnDefinition = "NVARCHAR(MAX)")
+    @Column(name = "du_lieu_qr", length = 100000)
     private String qrCodeData;
 
     @NotNull

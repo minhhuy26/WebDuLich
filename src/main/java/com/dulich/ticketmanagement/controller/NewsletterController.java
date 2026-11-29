@@ -29,7 +29,7 @@ public class NewsletterController {
         Subscription subscription = new Subscription(email.strip().toLowerCase(Locale.ROOT));
         if (validator.validate(subscription).isEmpty()) {
             try {
-                jdbc.update("INSERT INTO dbo.DangKyBanTin (email) VALUES (?)", subscription.email());
+                jdbc.update("INSERT INTO DangKyBanTin (email) VALUES (?)", subscription.email());
             } catch (DuplicateKeyException alreadySubscribed) {
                 // Repeated submissions keep the original subscription.
             }
