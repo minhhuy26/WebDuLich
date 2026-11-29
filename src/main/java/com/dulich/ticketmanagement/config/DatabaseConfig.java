@@ -1,5 +1,6 @@
 package com.dulich.ticketmanagement.config;
 
+import com.dulich.ticketmanagement.repository.ReservationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -14,6 +15,11 @@ import java.sql.DatabaseMetaData;
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
+
+    @Bean
+    public CommandLineRunner reconcileCancelledConsultations(ReservationRepository reservations) {
+        return args -> reservations.cancelOpenConsultationsOnCancelledReservations();
+    }
 
     @Bean
     public CommandLineRunner databaseConnectionCheck(DataSource dataSource) {

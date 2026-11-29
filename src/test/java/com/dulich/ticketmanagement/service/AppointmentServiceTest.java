@@ -34,8 +34,21 @@ class AppointmentServiceTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
+
     @InjectMocks
     private AppointmentServiceImpl appointmentService;
+
+    @Test
+    void cannotScheduleConsultationOnCancelledReservation() {
+        Reservation cancelled = new Reservation();
+        cancelled.setStatus(ReservationStatus.CANCELLED);
+        when(reservationRepository.findByBookingCode("CANCELLED")).thenReturn(Optional.of(cancelled));
+        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
+                () -> appointmentService.scheduleConsultation("CANCELLED", LocalDateTime.now().plusDays(2), null));
+        verify(reservationRepository, never()).save(any());
+    }
 
     @Test
     @DisplayName("Đăng ký hẹn tư vấn sau khi đặt vé: Lưu thông tin tư vấn vào DonDatCho và trạng thái PENDING")

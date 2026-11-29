@@ -48,6 +48,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("SELECT COALESCE(SUM(r.totalAmount), 0) FROM Reservation r WHERE r.status = 'CONFIRMED'")
     java.math.BigDecimal calculateTotalRevenue();
 
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE Reservation r SET r.consultationStatus = 'CANCELLED' WHERE r.status = 'CANCELLED' " +
+           "AND r.hasConsultation = true AND r.consultationStatus IN ('PENDING', 'CONFIRMED')")
+    int cancelOpenConsultationsOnCancelledReservations();
+
     List<Reservation> findByHasConsultationTrueOrderByCreatedAtDesc();
 
     List<Reservation> findByHasConsultationTrueAndConsultationStatusOrderByCreatedAtDesc(AppointmentStatus status);
@@ -58,6 +64,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     long countByHasConsultationTrueAndConsultationStatus(AppointmentStatus status);
 
-    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.hasConsultation = true AND r.consultationDate >= :startDate AND r.consultationDate <= :endDate")
+    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.hasConsultation = true AND r.consultationStatus <> 'CANCELLED' AND r.consultationDate >= :startDate AND r.consultationDate <= :endDate")
     long countConsultationsOnDate(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
 }

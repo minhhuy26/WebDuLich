@@ -256,7 +256,7 @@
                     </div>
 
                     <!-- TRƯỜNG HỢP 2: CHƯA ĐĂNG KÝ -> HIỂN THỊ FORM ĐĂNG KÝ NHANH -->
-                    <div th:if="${!reservation.hasConsultation}">
+                    <div th:if="${!reservation.hasConsultation and reservation.status.name() != 'CANCELLED'}">
                         <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
                             Quý khách vừa tạo đơn đặt vé! Cần tư vấn thêm về suất ăn, hành lý ký gửi, chọn vị trí ngồi đẹp hoặc hóa đơn VAT cho đoàn? Hãy chọn giờ để chuyên viên liên hệ:
                         </p>

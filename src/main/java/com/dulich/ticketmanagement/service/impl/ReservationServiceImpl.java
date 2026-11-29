@@ -6,6 +6,7 @@ import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.TransDetail;
 import com.dulich.ticketmanagement.entity.User;
+import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
@@ -21,6 +22,8 @@ import com.dulich.ticketmanagement.service.ReservationService;
 import com.dulich.ticketmanagement.service.TripInventory;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategy;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategyFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +42,8 @@ import java.util.UUID;
 @Transactional(rollbackFor = Exception.class)
 public class ReservationServiceImpl implements ReservationService {
 
+    private final EntityManager entityManager;
+
     private static final Logger log = LoggerFactory.getLogger(ReservationServiceImpl.class);
 
     private final ReservationRepository reservationRepository;
@@ -54,7 +59,9 @@ public class ReservationServiceImpl implements ReservationService {
                                   TransDetailRepository transDetailRepository,
                                   TicketStrategyFactory strategyFactory,
                                   QrCodeService qrCodeService,
-                                  EmailService emailService) {
+                                  EmailService emailService,
+                                  EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.reservationRepository = reservationRepository;
         this.ticketRepository = ticketRepository;
         this.transDetailRepository = transDetailRepository;
@@ -223,6 +230,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public Reservation cancelReservation(String bookingCode, String reason) {
         Reservation reservation = getByBookingCode(bookingCode);
+        entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
 
         if (reservation.getStatus() == ReservationStatus.CANCELLED) {
             return reservation;
@@ -243,6 +251,10 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         transition(reservation, ReservationStatus.CANCELLED);
+        if (reservation.getConsultationStatus() == AppointmentStatus.PENDING ||
+                reservation.getConsultationStatus() == AppointmentStatus.CONFIRMED) {
+            reservation.setConsultationStatus(AppointmentStatus.CANCELLED);
+        }
         reservation.setCancelReason(reason != null ? reason : "Khách hàng yêu cầu hủy đơn");
 
         // Nhả lại trạng thái vé trong kho và xóa thông tin vé điện tử/hành khách

@@ -3,12 +3,15 @@ package com.dulich.ticketmanagement.service.impl;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
+import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.ReservationRepository;
 import com.dulich.ticketmanagement.repository.UserRepository;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import com.dulich.ticketmanagement.service.EmailService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +29,8 @@ import java.util.List;
 @Transactional(rollbackFor = Exception.class)
 public class AppointmentServiceImpl implements AppointmentService {
 
+    private final EntityManager entityManager;
+
     private static final Logger log = LoggerFactory.getLogger(AppointmentServiceImpl.class);
 
     private final ReservationRepository reservationRepository;
@@ -35,7 +40,9 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Autowired
     public AppointmentServiceImpl(ReservationRepository reservationRepository,
                                   UserRepository userRepository,
-                                  EmailService emailService) {
+                                  EmailService emailService,
+                                  EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.reservationRepository = reservationRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
@@ -49,6 +56,8 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Reservation reservation = reservationRepository.findByBookingCode(bookingCode.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt vé với mã: " + bookingCode));
+
+        requireEditableReservation(reservation);
 
         // 1. Kiểm tra ngày giờ hẹn trong tương lai
         if (preferredDate == null || preferredDate.isBefore(LocalDateTime.now())) {
@@ -95,6 +104,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         Reservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt vé với ID: " + reservationId));
 
+        requireEditableReservation(reservation);
         if (!Boolean.TRUE.equals(reservation.getHasConsultation())) {
             throw new BusinessException("Đơn đặt vé này hiện chưa đăng ký hẹn tư vấn!");
         }
@@ -108,6 +118,13 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         return reservationRepository.save(reservation);
+    }
+
+    private void requireEditableReservation(Reservation reservation) {
+        entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
+        if (reservation.getStatus() == ReservationStatus.CANCELLED) {
+            throw new BusinessException("Đơn đặt vé đã hủy nên không thể cập nhật lịch tư vấn.");
+        }
     }
 
     @Override

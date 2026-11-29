@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
@@ -53,6 +54,9 @@ class ReservationServiceTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private jakarta.persistence.EntityManager entityManager;
 
     @InjectMocks
     private ReservationServiceImpl reservationService;
@@ -270,6 +274,8 @@ class ReservationServiceTest {
         String bookingCode = "RES-CONFIRMED-01";
         Reservation res = new Reservation();
         res.setId(50L);
+        res.setHasConsultation(true);
+        res.setConsultationStatus(AppointmentStatus.PENDING);
         res.setBookingCode(bookingCode);
         res.setTransportType(TransportType.AIR);
         res.setStatus(ReservationStatus.CONFIRMED);
@@ -292,6 +298,7 @@ class ReservationServiceTest {
 
         assertNotNull(cancelled);
         assertEquals(ReservationStatus.CANCELLED, cancelled.getStatus());
+        assertEquals(AppointmentStatus.CANCELLED, cancelled.getConsultationStatus());
         assertEquals(TicketStatus.AVAILABLE, t.getStatus());
         // Phải ghi nhận giao dịch REFUNDED trong transDetailRepository
         verify(transDetailRepository, times(1)).save(any(com.dulich.ticketmanagement.entity.TransDetail.class));
