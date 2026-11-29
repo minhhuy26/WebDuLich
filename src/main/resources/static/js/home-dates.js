@@ -1,5 +1,5 @@
 // Keep the native calendar and its ISO form value. The editable text always uses day/month/year.
-for (const form of document.querySelectorAll('.search-widget-card form')) {
+for (const form of document.querySelectorAll('form[data-travel-dates]')) {
   const outbound = form.elements.departureDate;
   const inbound = form.elements.returnDate;
   const returnGroup = inbound.closest('fieldset');

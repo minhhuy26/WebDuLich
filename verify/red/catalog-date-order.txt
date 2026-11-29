@@ -1,0 +1,1 @@
+FAIL before sharing the date controls: Results must show the departure day first. Submitted 03/04/2028 on the homepage; the results input returned 2028-04-03 instead of 03/04/2028.

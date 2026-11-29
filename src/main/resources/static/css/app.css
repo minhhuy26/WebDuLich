@@ -1559,7 +1559,7 @@ main.main-content {
 }
 .catalog-filter-form > div > .catalog-control,
 .catalog-submit-btn { display: block; }
-.catalog-control {
+.catalog-control, .catalog-filter-form .home-date .form-control {
   height: 42px;
 }
 .catalog-submit-btn {

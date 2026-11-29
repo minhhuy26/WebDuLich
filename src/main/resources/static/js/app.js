@@ -4,16 +4,6 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initSearchTabs();
-  document.querySelectorAll('form').forEach(form => {
-    const outbound = form.elements.departureDate;
-    const inbound = form.elements.returnDate;
-    if (!outbound || !inbound || inbound.type !== 'date') return;
-    function limitReturnDate() {
-      inbound.min = outbound.value;
-    }
-    outbound.addEventListener('change', limitReturnDate);
-    limitReturnDate();
-  });
   initCountdownTimers();
   initSeatMapSelector();
   initFormProtection();
@@ -22,17 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initCatalogPlaceComboboxes();
   initCatalogToolbar();
   initBookingVisualSeatMap();
-  const journey = document.getElementById('catalogJourney');
-  if (journey) {
-    const group = document.getElementById('catalogReturn');
-    function toggleDate() {
-      group.hidden = journey.value !== 'true';
-      group.querySelector('input').required = !group.hidden;
-      group.querySelector('input').disabled = group.hidden;
-    }
-    journey.addEventListener('change', toggleDate);
-    toggleDate();
-  }
 });
 
 /**

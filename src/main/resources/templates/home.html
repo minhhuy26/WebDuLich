@@ -42,7 +42,7 @@
 
             <!-- 1. FLIGHT SEARCH PANEL -->
             <div id="flightSearchPanel">
-                <form method="get" th:action="@{/catalog}">
+                <form method="get" th:action="@{/catalog}" data-travel-dates>
                     <input type="hidden" name="type" value="AIR" />
 
                     <!-- TRIP TYPE -->
@@ -103,10 +103,10 @@
                             </select>
                         </div>
 
-                        <div th:replace="~{fragments/home_date :: field('flightDeparture', 'departureDate', 'Ngày khởi hành')}"></div>
+                        <div th:replace="~{fragments/home_date :: field('flightDeparture', 'departureDate', 'Ngày khởi hành', null)}"></div>
 
                         <fieldset id="flightReturnGroup" class="return-date-field" hidden disabled>
-                            <div th:replace="~{fragments/home_date :: field('flightReturn', 'returnDate', 'Ngày về')}"></div>
+                            <div th:replace="~{fragments/home_date :: field('flightReturn', 'returnDate', 'Ngày về', null)}"></div>
                         </fieldset>
 
                         <div class="passenger-field">
@@ -133,7 +133,7 @@
 
             <!-- 2. TRAIN SEARCH PANEL -->
             <div id="trainSearchPanel" style="display: none;">
-                <form method="get" th:action="@{/catalog}">
+                <form method="get" th:action="@{/catalog}" data-travel-dates>
                     <input type="hidden" name="type" value="TRAIN" />
 
                     <!-- TRIP TYPE -->
@@ -180,10 +180,10 @@
                             </select>
                         </div>
 
-                        <div th:replace="~{fragments/home_date :: field('trainDeparture', 'departureDate', 'Ngày khởi hành')}"></div>
+                        <div th:replace="~{fragments/home_date :: field('trainDeparture', 'departureDate', 'Ngày khởi hành', null)}"></div>
 
                         <fieldset id="trainReturnGroup" class="return-date-field" hidden disabled>
-                            <div th:replace="~{fragments/home_date :: field('trainReturn', 'returnDate', 'Ngày về')}"></div>
+                            <div th:replace="~{fragments/home_date :: field('trainReturn', 'returnDate', 'Ngày về', null)}"></div>
                         </fieldset>
 
                         <div class="passenger-field">

@@ -43,6 +43,40 @@ async function check(page, kind, capture) {
   assert.equal(query.get('departureDate'), '2028-04-03');
   assert.equal(query.get('returnDate'), '2028-04-14');
   assert.equal(query.get('type'), kind === 'flight' ? 'AIR' : 'TRAIN');
+  await checkResults(page, kind, capture);
+}
+
+async function checkResults(page, kind, capture) {
+  const form = page.locator('#catalogSearchForm');
+  const departure = form.getByLabel('Ngày khởi hành', {exact: true});
+  const inbound = form.getByLabel('Ngày về', {exact: true});
+  assert(await form.isVisible(), 'Expected the results form after submitting the homepage');
+  assert.equal(await departure.inputValue(), '03/04/2028', 'Results must show the departure day first');
+  assert.equal(await inbound.inputValue(), '14/04/2028', 'Results must show the return day first');
+  assert.equal(await form.locator('[name="type"]').inputValue(), kind === 'flight' ? 'AIR' : 'TRAIN');
+  if (capture) {
+    await form.scrollIntoViewIfNeeded();
+    await form.screenshot({path: path.join(capture, kind + '-results-' + page.viewportSize().width + '.png')});
+  }
+  await departure.fill('');
+  assert.equal(await departure.getAttribute('placeholder'), 'dd/mm/yyyy');
+  await departure.fill('31/04/2028');
+  assert.equal(await departure.evaluate(el => el.validity.valid), false);
+  await departure.fill('05/06/2028');
+  assert.equal(await inbound.evaluate(el => el.validity.valid), false);
+  await form.locator('[name="returnDate"]').fill('2028-06-20');
+  assert.equal(await inbound.inputValue(), '20/06/2028');
+  await form.getByRole('button', {name: 'Lọc Chuyến'}).click();
+  await page.waitForURL(url => url.searchParams.get('returnDate') === '2028-06-20');
+  assert.equal(new URL(page.url()).searchParams.get('departureDate'), '2028-06-05');
+  assert.equal(await departure.inputValue(), '05/06/2028');
+  assert.equal(await inbound.inputValue(), '20/06/2028');
+  await form.getByLabel('Hành trình').selectOption('false');
+  assert(await inbound.isHidden());
+  await form.getByRole('button', {name: 'Lọc Chuyến'}).click();
+  await page.waitForURL(url => !url.searchParams.has('returnDate'));
+  assert.equal(await departure.inputValue(), '05/06/2028');
+  assert(await inbound.isHidden());
 }
 
 (async () => {

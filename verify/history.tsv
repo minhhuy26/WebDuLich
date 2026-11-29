@@ -1,3 +1,7 @@
 ts	id	event	commit	hash	note	result
 2026-11-29T13:18:36Z	home-date-order	add	abe710d	9f57eaf1299d2be8	Homepage flight and rail dates display DD/MM/YYYY and submit the same calendar date in ISO order.	unchecked
 2026-11-29T13:18:36Z	home-date-order	run	abe710d	9f57eaf1299d2be8	exit 0, 2.3 s	holds
+2026-11-29T13:22:51Z	home-date-order	run	0f98ef6	b3579144b7241007	exit 0, 5.4 s	holds
+2026-11-29T13:22:57Z	home-date-order	sync	0f98ef6	b3579144b7241007	Reviewed the shared form selector and server-provided date value. Both pages use the same date controls and ISO conversion.	holds
+2026-11-29T13:22:57Z	catalog-date-order	add	0f98ef6	4ed2156783e96060	Flight and train results preserve outbound and return dates in day/month/year order across search and refiltering.	unchecked
+2026-11-29T13:22:57Z	catalog-date-order	run	0f98ef6	4ed2156783e96060	exit 0, 5.8 s	holds
