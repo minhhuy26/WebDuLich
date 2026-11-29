@@ -42,7 +42,7 @@
                 <!-- RIGHT ACTIONS (AUTH & ACCOUNT) -->
                 <div class="nav-actions">
                     <!-- Chưa đăng nhập -->
-                    <span sec:authorize="isAnonymous()" style="display: flex; gap: 8px; align-items: center;">
+                    <span class="guest-actions" sec:authorize="isAnonymous()" style="display: flex; gap: 8px; align-items: center;">
                         <a href="/my-bookings/lookup" class="btn btn-secondary btn-sm" th:classappend="${activePage == 'lookup'} ? ' active' : ''">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/></svg>
                             <span>Tra Cứu</span>
@@ -53,6 +53,11 @@
                         <a href="/register" class="btn btn-cta btn-sm">
                             <span>Đăng Ký</span>
                         </a>
+                        <button type="button" class="guest-toggle settings-toggle btn btn-outline btn-sm" popovertarget="guest-account-panel">Tài khoản</button>
+                        <span popover="auto" id="guest-account-panel" class="settings-panel">
+                            <a href="/login" class="btn btn-sm">Đăng nhập</a>
+                            <a href="/register" class="btn btn-sm">Đăng ký</a>
+                        </span>
                     </span>
 
                     <!-- Đã đăng nhập -->

@@ -10,7 +10,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/app.js}" defer></script>
 </head>
-<body>
+<body class="home-page">
 
     <!-- NAVBAR -->
     <header th:replace="~{fragments/header :: app-navbar('home')}"></header>
@@ -46,12 +46,12 @@
                     <input type="hidden" name="type" value="AIR" />
 
                     <!-- TRIP TYPE -->
-                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 16px; font-size: 14px; font-weight: 600;">
-                        <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <div class="trip-type">
+                        <label>
                             <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(false)" />
                             <span>Một chiều</span>
                         </label>
-                        <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <label>
                             <input type="radio" name="roundTrip" value="true" style="accent-color: var(--dark-charcoal);" onchange="toggleFlightReturnDate(true)" />
                             <span>Khứ hồi</span>
                         </label>
@@ -113,7 +113,7 @@
                             <input type="date" name="returnDate" class="form-control" />
                         </div>
 
-                        <div>
+                        <div class="passenger-field">
                             <label class="form-label">Số hành khách</label>
                             <select name="passengers" class="form-select">
                                 <option value="1">1 khách</option>
@@ -126,7 +126,7 @@
 
                         <div th:replace="~{fragments/seat_class :: picker('airSeatClass', 'AIR', null)}"></div>
                         <div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 700;">
+                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 44px; font-weight: 700;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                                 Tìm Chuyến
                             </button>
@@ -141,12 +141,12 @@
                     <input type="hidden" name="type" value="TRAIN" />
 
                     <!-- TRIP TYPE -->
-                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 16px; font-size: 14px; font-weight: 600;">
-                        <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <div class="trip-type">
+                        <label>
                             <input type="radio" name="roundTrip" value="false" checked style="accent-color: var(--train-accent);" onchange="toggleTrainReturnDate(false)" />
                             <span>Một chiều</span>
                         </label>
-                        <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <label>
                             <input type="radio" name="roundTrip" value="true" style="accent-color: var(--train-accent);" onchange="toggleTrainReturnDate(true)" />
                             <span>Khứ hồi</span>
                         </label>
@@ -194,7 +194,7 @@
                             <input type="date" name="returnDate" class="form-control" />
                         </div>
 
-                        <div>
+                        <div class="passenger-field">
                             <label class="form-label">Số hành khách</label>
                             <select name="passengers" class="form-select">
                                 <option value="1">1 khách</option>
@@ -207,7 +207,7 @@
 
                         <div th:replace="~{fragments/seat_class :: picker('trainSeatClass', 'TRAIN', null)}"></div>
                         <div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 700;">
+                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 44px; font-weight: 700;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                                 Tìm Vé Tàu
                             </button>
@@ -317,7 +317,7 @@
 
                 <!-- DEST 5: PHÚ QUỐC -->
                 <a th:href="@{/catalog(type='AIR', arrivalPlace='Phú Quốc')}" class="golobe-dest-card">
-                    <img th:src="@{/images/destinations/phuquoc.jpg}" alt="Phú Quốc" class="golobe-dest-img" />
+                    <img th:src="@{/images/destinations/phuquoc.jpg}" alt="Bãi Sao, Phú Quốc" class="golobe-dest-img" />
                     <div class="golobe-dest-info">
                         <div class="golobe-dest-name">Đảo Ngọc Phú Quốc</div>
                         <div class="golobe-dest-sub">Chuyến bay thẳng</div>
@@ -327,7 +327,7 @@
 
                 <!-- DEST 6: HUẾ -->
                 <a th:href="@{/catalog(arrivalPlace='Huế')}" class="golobe-dest-card">
-                    <img th:src="@{/images/destinations/hue.jpg}" alt="Huế" class="golobe-dest-img" />
+                    <img th:src="@{/images/destinations/hue.jpg}" alt="Đại Nội Huế" class="golobe-dest-img" />
                     <div class="golobe-dest-info">
                         <div class="golobe-dest-name">Cố Đô Huế</div>
                         <div class="golobe-dest-sub">Chuyến bay &bull; Tàu hỏa</div>
@@ -337,7 +337,7 @@
 
                 <!-- DEST 7: ĐÈO HẢI VÂN -->
                 <a th:href="@{/catalog(type='TRAIN', arrivalPlace='Đà Nẵng')}" class="golobe-dest-card">
-                    <img th:src="@{/images/destinations/haivan-train.jpg}" alt="Cung Đường Hải Vân" class="golobe-dest-img" />
+                    <img th:src="@{/images/destinations/haivan-train.jpg}" alt="Ga Hải Vân trên đèo Hải Vân" class="golobe-dest-img" />
                     <div class="golobe-dest-info">
                         <div class="golobe-dest-name">Tàu Di Sản Hải Vân</div>
                         <div class="golobe-dest-sub">Tàu ngắm cảnh thiên nhiên</div>
@@ -347,7 +347,7 @@
 
                 <!-- DEST 8: XUYÊN VIỆT BẮC NAM -->
                 <a th:href="@{/catalog(type='TRAIN')}" class="golobe-dest-card">
-                    <img th:src="@{/images/destinations/saigon.jpg}" alt="Đường Sắt Thống Nhất" class="golobe-dest-img" />
+                    <img th:src="@{/images/destinations/thong-nhat.jpg}" alt="Đường sắt Bắc–Nam qua Quảng Nam" class="golobe-dest-img" />
                     <div class="golobe-dest-info">
                         <div class="golobe-dest-name">Tuyến Tàu Thống Nhất</div>
                         <div class="golobe-dest-sub">Toa Giường nằm VIP</div>
@@ -356,6 +356,18 @@
                 </a>
 
             </div>
+
+            <details class="destination-credits">
+                <summary>Nguồn ảnh điểm đến</summary>
+                <ul>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg">Bãi Sao, Phú Quốc</a> · Trantuonglam · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:Đại_nội.jpg">Đại Nội Huế</a> · NguyenThanhBac123 · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:VietnamRailway.jpg">Đường sắt qua Quảng Nam</a> · Gilrad rom · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></li>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:Nha_Trang_,_Vietnam_-_panoramio_(35).jpg">Nha Trang</a> · Kaz Ish · <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></li>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:Ga_H%E1%BA%A3i_V%C3%A2n.jpg">Ga Hải Vân</a> · Bún bòa · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+                </ul>
+                <p>Ảnh được thu nhỏ và hiển thị trong khung vuông.</p>
+            </details>
 
             <!-- SECTION 2: TobiGo "FALL INTO TRAVEL" DUO PROMO BANNERS -->
             <div style="margin-bottom: 56px;">
