@@ -1,5 +1,6 @@
 package com.dulich.ticketmanagement.controller;
 
+import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
@@ -22,12 +23,14 @@ public class CustomerController {
 
     private final UserRepository userRepository;
     private final ReservationRepository reservationRepository;
+    private final BookingAccess bookingAccess;
 
     @Autowired
     public CustomerController(UserRepository userRepository,
-                              ReservationRepository reservationRepository) {
+                              ReservationRepository reservationRepository, BookingAccess bookingAccess) {
         this.userRepository = userRepository;
         this.reservationRepository = reservationRepository;
+        this.bookingAccess = bookingAccess;
     }
 
     @GetMapping
@@ -76,9 +79,8 @@ public class CustomerController {
     public String handleLookupPost(@RequestParam(defaultValue = "") String code,
                                    @RequestParam(defaultValue = "") String phone,
                                    jakarta.servlet.http.HttpSession session, Model model) {
-        String number = phone.replaceAll("[^0-9]", "");
         var reservation = reservationRepository.findByBookingCode(code.trim().toUpperCase(java.util.Locale.ROOT))
-                .filter(r -> !number.isEmpty() && number.equals(r.getCustomerPhone().replaceAll("[^0-9]", "")));
+                .filter(r -> bookingAccess.allows(r, phone, session));
         if (reservation.isEmpty()) {
             model.addAttribute("errorMessage", "Mã đặt chỗ hoặc số điện thoại chưa đúng.");
             model.addAttribute("phone", phone);

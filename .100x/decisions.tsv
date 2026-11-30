@@ -1,0 +1,24 @@
+ts	phase	decision	why	evidence	result
+2026-11-30T06:25:52Z	start	Run sandbox-booking-20261130-1314 began. Rows before this one, none.	First row of this run, so the trail shows where it picked up.	sandbox-booking-20261130-1314	ok
+2026-11-30T06:25:52Z	start	Thanh toán sandbox, lịch tư vấn và quản trị	Làm ba luồng trong web hiện có theo Đề 5	guess, no evidence yet	open
+2026-11-30T06:25:53Z	core	Đi thẳng vào tích hợp hiện có	Phạm vi và luồng đích đã được xác định trong đề và web đang chạy	Đề 5 trang 8–11, VNPAY Pay v2.1.0	fine
+2026-11-30T06:25:53Z	git	Tạo nhánh bị chặn	Hai lần xét duyệt tự động hết thời gian chờ; mã trong workspace vẫn sửa được	git switch -c 100x/sandbox-booking	blocked
+2026-11-30T06:29:27Z	start	Dùng thư mục báo cáo trong workspace	Thư mục báo cáo chung chỉ đọc trong phiên này	.100x/local-home	ok
+2026-11-30T06:38:52Z	review	Bắt đầu kiểm tra độc lập	Kiểm tra thay đổi và luồng nghiệp vụ qua một mô hình khác	gpt-6.2-astra, vòng 1	open
+2026-11-30T06:39:51Z	build	Ba luồng đã hoạt động trên SQL Server	Giữ ghế và nhận IPN, tư vấn độc lập, duyệt đơn và tải báo cáo	45 bài test đạt; Chromium chạy qua cả ba luồng	ok
+2026-11-30T06:39:51Z	depth	Tập trung vào ba chức năng đã yêu cầu	Giữ phạm vi thay đổi trên web hiện tại	brief và README.md	ok
+2026-11-30T06:39:51Z	ship	Giữ bản chạy thử trong workspace	Chưa có URL công khai hoặc thông tin merchant sandbox để kiểm chứng từ xa	Chạy thử cục bộ trong Chromium và SQL Server	local
+2026-11-30T06:49:42Z	resume	Tiếp tục kiểm thử và rà soát	Người dùng yêu cầu làm tiếp sau khi gián đoạn	Stage: Build; ba luồng đã chạy qua trình duyệt và SQL Server	ok
+2026-11-30T06:56:00Z	review	Đã xử lý hai phát hiện từ vòng mã nguồn	Giới hạn giữ ghế đến giờ khởi hành và cập nhật hướng dẫn thanh toán	PaymentServiceTest và policies.html	done
+2026-11-30T07:00:25Z	polish	Mở rộng vùng chạm và bỏ yêu cầu font trùng	Form hẹn cần dễ điền trên điện thoại	3 kích thước: lỗi 6→0, lưu ý 28→16	keep
+2026-11-30T07:00:25Z	polish	Đưa lối tắt thanh toán lên thông báo giữ chỗ	Khách đến bước thanh toán mà không cần cuộn qua danh sách ghế	Chạy lại Chromium; kiểm tra 6 màn hình mở/đóng tùy chọn tư vấn, 0 lỗi	keep
+2026-11-30T07:06:09Z	review	Đã xử lý nhận xét giao diện	Ngày giờ hẹn dễ kiểm tra, nhãn thanh toán và mã đơn dễ đọc	.100x/loops/pass-1/answers.md và .100x/loops/pass-2/answers.md	done
+2026-11-30T07:10:34Z	must-not-break	Tất cả kiểm tra trong sổ theo dõi đều đạt	Chạy các kiểm tra đã bổ sung và chạy lại chọn ngày khứ hồi trên Chromium	verify/ledger.tsv và verify/red	done
+2026-11-30T07:13:59Z	review	Đã xử lý phát hiện cuối	Điền thử giờ trên cả form độc lập và form bên cạnh vé điện tử	target/booking-review-browser-final.log và ticket-consultation-preview.png	done
+2026-11-30T07:13:59Z	verify	Chạy lại 49 bài test và đóng gói	Sửa lọc ga tiếng Việt và hướng dẫn ghi lịch hẹn	SQL Server, Chromium, PostgreSQL và target/booking-review-final-test.log	done
+2026-11-30T07:15:14Z	handoff	Đã bàn giao ba thay đổi trong workspace	49 bài test, ba luồng Chromium và kiểm tra 15 kích thước màn hình đạt	REPORT.md, REPORT.html, README.md	done
+2026-11-30T13:03:45Z	resume	Kiểm tra điều kiện chạy qua VNPAY Sandbox	Người dùng yêu cầu tiếp tục	Stage: Handoff	open
+2026-11-30T13:05:01Z	sandbox	Chờ thông tin merchant VNPAY Sandbox	Người dùng xác nhận chưa có tài khoản. Hướng dẫn đăng ký và xác minh IPN đã được bổ sung.	README.md:114, 10 bài PaymentServiceTest đã đạt	waiting
+2026-11-30T13:32:48Z	handoff	Khôi phục thanh toán mô phỏng theo bản ban đầu	Người dùng xác nhận muốn trở lại bản trước khi tích hợp VNPAY. Duy trì lịch tư vấn và quản trị.	44 bài kiểm thử SQL Server, trình duyệt và localhost:8080	done
+2026-11-30T14:42:36Z	review	Rà lại bản demo hiện tại bằng hai lượt đọc mã độc lập	Bảo vệ giữ chỗ, thanh toán mô phỏng và đổi vé trước lỗi ở biên	Maven chạy 51 ca qua. Trình duyệt mở lại hai đơn cũ và đối chiếu ảnh QR trùng với ảnh sau khi đổi.	Đã sửa các lỗi tái hiện được
+2026-11-30T14:42:37Z	ship	Cập nhật bản demo localhost trên cổng 8080	Dùng cơ sở dữ liệu đang có để người dùng mở lại đơn cũ	HTTP 200 cho các trang công khai và hai QR cũ vẫn khớp ảnh đã lưu.	Bản localhost đã chạy

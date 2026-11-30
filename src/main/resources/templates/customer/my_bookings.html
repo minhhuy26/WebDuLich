@@ -86,7 +86,7 @@
                                 <td>
                                     <strong th:text="${r.departurePlace}">Hà Nội</strong> ➔ <strong th:text="${r.arrivalPlace}">Sài Gòn</strong>
                                 </td>
-                                <td th:text="${#temporals.format(r.departureDate, 'dd/MM/yyyy HH:mm')}">12/11/2026 08:30</td>
+                                <td th:text="${#temporals.format(r.effectiveDepartureDate, 'dd/MM/yyyy HH:mm')}">12/11/2026 08:30</td>
                                 <td th:text="${r.passengerCount + ' khách'}">1 khách</td>
                                 <td>
                                     <strong style="color: var(--accent);" th:text="${#numbers.formatDecimal(r.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,620,000 đ</strong>

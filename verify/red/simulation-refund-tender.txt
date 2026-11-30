@@ -1,0 +1,1 @@
+FAIL simulatedCheckoutIssuesOneQrTicketAndRecordsOnePaymentOnRetry. Refund expected BANK_TRANSFER, got VNPAY.

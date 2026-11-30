@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen sizes</title>
+<style>:root{color-scheme:light dark;--bg:#f4f1ea;--panel:#fffdf8;--ink:#1b1a17;--muted:#645f55;--line:#ddd7c9;--bad:#a3281f}
+@media (prefers-color-scheme:dark){:root{--bg:#121110;--panel:#1b1a18;--ink:#f1eee6;--muted:#a8a294;--line:#2d2b27;--bad:#ff9d94}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+h1{font:700 1.5rem/1.2 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 4px}
+.target,.sum{margin:0;color:var(--muted);font-size:.875rem}
+.sum{margin:4px 0 20px}
+main{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));align-items:start}
+figure{margin:0;min-width:0}
+figure a{display:block}
+img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;background:var(--panel);border:1px solid var(--line);border-radius:0}
+figcaption{padding-top:6px;color:var(--muted);font-size:.875rem}
+figcaption strong{color:var(--ink)}
+.bad{color:var(--bad);font-weight:700}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}</style>
+</head>
+<body>
+<h1>Screen sizes</h1>
+<p class="target" title="http://127.0.0.1:51899/appointments/schedule">http://127.0.0.1:51899/appointments/schedule</p>
+<p class="sum">0 broken, 67 weak, across 15 sizes and 1 state. Open a picture to see it full size.</p>
+<main><figure><a href="phone-se-320x568-2x__initial.png"><img src="phone-se-320x568-2x__initial.png" alt="Small phone, 320 by 568, first screen" loading="lazy"></a><figcaption><strong>Small phone, 320 by 568</strong><br>first screen. <span>0 broken</span>, 6 weak</figcaption></figure>
+<figure><a href="phone-small-360x640-2x__initial.png"><img src="phone-small-360x640-2x__initial.png" alt="Phone, small, 360 by 640, first screen" loading="lazy"></a><figcaption><strong>Phone, small, 360 by 640</strong><br>first screen. <span>0 broken</span>, 6 weak</figcaption></figure>
+<figure><a href="phone-390x844-3x__initial.png"><img src="phone-390x844-3x__initial.png" alt="Phone, 390 by 844, first screen" loading="lazy"></a><figcaption><strong>Phone, 390 by 844</strong><br>first screen. <span>0 broken</span>, 6 weak</figcaption></figure>
+<figure><a href="phone-large-430x932-3x__initial.png"><img src="phone-large-430x932-3x__initial.png" alt="Large phone, 430 by 932, first screen" loading="lazy"></a><figcaption><strong>Large phone, 430 by 932</strong><br>first screen. <span>0 broken</span>, 6 weak</figcaption></figure>
+<figure><a href="phone-landscape-844x390-3x__initial.png"><img src="phone-landscape-844x390-3x__initial.png" alt="Phone on its side, 844 by 390, first screen" loading="lazy"></a><figcaption><strong>Phone on its side, 844 by 390</strong><br>first screen. <span>0 broken</span>, 9 weak</figcaption></figure>
+<figure><a href="phone-small-landscape-640x360-2x__initial.png"><img src="phone-small-landscape-640x360-2x__initial.png" alt="Small phone on its side, 640 by 360, first screen" loading="lazy"></a><figcaption><strong>Small phone on its side, 640 by 360</strong><br>first screen. <span>0 broken</span>, 10 weak</figcaption></figure>
+<figure><a href="fold-narrow-280x653-3x__initial.png"><img src="fold-narrow-280x653-3x__initial.png" alt="Folded phone, 280 by 653, first screen" loading="lazy"></a><figcaption><strong>Folded phone, 280 by 653</strong><br>first screen. <span>0 broken</span>, 6 weak</figcaption></figure>
+<figure><a href="tablet-820x1180-2x__initial.png"><img src="tablet-820x1180-2x__initial.png" alt="Tablet, 820 by 1180, first screen" loading="lazy"></a><figcaption><strong>Tablet, 820 by 1180</strong><br>first screen. <span>0 broken</span>, 9 weak</figcaption></figure>
+<figure><a href="tablet-landscape-1180x820-2x__initial.png"><img src="tablet-landscape-1180x820-2x__initial.png" alt="Tablet on its side, 1180 by 820, first screen" loading="lazy"></a><figcaption><strong>Tablet on its side, 1180 by 820</strong><br>first screen. <span>0 broken</span>, 9 weak</figcaption></figure>
+<figure><a href="short-desktop-1024x600-1x__initial.png"><img src="short-desktop-1024x600-1x__initial.png" alt="Short laptop screen, 1024 by 600, first screen" loading="lazy"></a><figcaption><strong>Short laptop screen, 1024 by 600</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="laptop-1280x720-1x__initial.png"><img src="laptop-1280x720-1x__initial.png" alt="Laptop, 1280 by 720, first screen" loading="lazy"></a><figcaption><strong>Laptop, 1280 by 720</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="desktop-1440x900-1x__initial.png"><img src="desktop-1440x900-1x__initial.png" alt="Desktop, 1440 by 900, first screen" loading="lazy"></a><figcaption><strong>Desktop, 1440 by 900</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="desktop-hd-1920x1080-1x__initial.png"><img src="desktop-hd-1920x1080-1x__initial.png" alt="Large desktop, 1920 by 1080, first screen" loading="lazy"></a><figcaption><strong>Large desktop, 1920 by 1080</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="desktop-qhd-2560x1440-1x__initial.png"><img src="desktop-qhd-2560x1440-1x__initial.png" alt="Very large desktop, 2560 by 1440, first screen" loading="lazy"></a><figcaption><strong>Very large desktop, 2560 by 1440</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="ultrawide-3440x1440-1x__initial.png"><img src="ultrawide-3440x1440-1x__initial.png" alt="Ultrawide screen, 3440 by 1440, first screen" loading="lazy"></a><figcaption><strong>Ultrawide screen, 3440 by 1440</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure></main>
+</body>
+</html>

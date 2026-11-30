@@ -1,15 +1,17 @@
 package com.dulich.ticketmanagement.service.strategy;
 
+import com.dulich.ticketmanagement.entity.FarePolicy;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
+import com.dulich.ticketmanagement.repository.FarePolicyRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -29,6 +31,23 @@ public class AirTicketStrategy implements TicketStrategy {
     private static final Pattern CCCD_PATTERN = Pattern.compile("^[0-9]{12}$");
     private static final Pattern PASSPORT_PATTERN = Pattern.compile("^[A-Z][0-9]{7,8}$");
 
+    private final FarePolicyRepository policies;
+
+    public AirTicketStrategy() {
+        this(null);
+    }
+
+    @Autowired
+    public AirTicketStrategy(FarePolicyRepository policies) {
+        this.policies = policies;
+    }
+
+    @Override
+    public FarePolicy rules() {
+        return policies == null ? TicketStrategy.super.rules()
+                : policies.findById(getTransportType()).orElseGet(TicketStrategy.super::rules);
+    }
+
     @Override
     public TransportType getTransportType() {
         return TransportType.AIR;
@@ -46,7 +65,7 @@ public class AirTicketStrategy implements TicketStrategy {
         }
 
         BigDecimal calculatedBase = base.multiply(multiplier).setScale(0, RoundingMode.HALF_UP);
-        BigDecimal serviceFee = (passengerType == PassengerType.INFANT) ? BigDecimal.ZERO : AIRPORT_TAX_FEE;
+        BigDecimal serviceFee = (passengerType == PassengerType.INFANT) ? BigDecimal.ZERO : rules().getServiceFee();
         BigDecimal extra = extraFee != null ? extraFee : BigDecimal.ZERO;
 
         return calculatedBase.add(serviceFee).add(extra);
@@ -87,21 +106,7 @@ public class AirTicketStrategy implements TicketStrategy {
 
     @Override
     public BigDecimal calculateCancellationFee(Reservation reservation) {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime departure = reservation.getDepartureDate();
-
-        if (departure.isBefore(now)) {
-            throw new BusinessException("Chuyến bay đã cất cánh, không được phép hoàn hủy vé!");
-        }
-
-        long hoursBefore = Duration.between(now, departure).toHours();
-        BigDecimal total = reservation.getTotalAmount();
-
-        if (hoursBefore >= 24) {
-            return total.multiply(new BigDecimal("0.10")).setScale(0, RoundingMode.HALF_UP);
-        } else {
-            return total.multiply(new BigDecimal("0.30")).setScale(0, RoundingMode.HALF_UP);
-        }
+        return rules().cancellationFee(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), LocalDateTime.now());
     }
 
     @Override

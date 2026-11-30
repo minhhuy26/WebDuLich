@@ -1,0 +1,1 @@
+FAIL restoredEarlierScheduleCannotIssueTicketsAfterDeparture. Restoring the earlier timetable left the checkout button enabled after the flight departed.

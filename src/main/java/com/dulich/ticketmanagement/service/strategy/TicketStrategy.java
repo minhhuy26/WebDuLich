@@ -1,5 +1,6 @@
 package com.dulich.ticketmanagement.service.strategy;
 
+import com.dulich.ticketmanagement.entity.FarePolicy;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
@@ -16,6 +17,10 @@ import java.util.List;
 public interface TicketStrategy {
 
     TransportType getTransportType();
+
+    default FarePolicy rules() {
+        return FarePolicy.defaults(getTransportType());
+    }
 
     /**
      * Thuật toán tính toán giá vé cuối cùng sau khi cộng trừ thuế phí, phụ thu và giảm giá đối tượng

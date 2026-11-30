@@ -1,0 +1,1399 @@
+{
+  "tool": "100x shots",
+  "target": "http://127.0.0.1:51899/appointments/schedule",
+  "matrix": "all",
+  "startedAt": "2026-11-30T07:12:43.153Z",
+  "viewports": [
+    {
+      "id": "phone-se-320x568-2x",
+      "name": "phone-se",
+      "width": 320,
+      "height": 568,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-se-320x568-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 6,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "101x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 32,
+                "w": 101,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "81x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 137,
+                "y": 10,
+                "w": 81,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "78x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 226,
+                "y": 10,
+                "w": 78,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "61x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 243,
+                "y": 51,
+                "w": 61,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 2067,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 2221,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 196,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 320,
+            "h": 568,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-small-360x640-2x",
+      "name": "phone-small",
+      "width": 360,
+      "height": 640,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-small-360x640-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 6,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "101x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 32,
+                "w": 101,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "81x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 177,
+                "y": 10,
+                "w": 81,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "78x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 266,
+                "y": 10,
+                "w": 78,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "61x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 283,
+                "y": 51,
+                "w": 61,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 1925,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 2058,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 360,
+            "h": 640,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-390x844-3x",
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-390x844-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 6,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "101x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 11,
+                "w": 101,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "81x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 138,
+                "y": 10,
+                "w": 81,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "78x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 227,
+                "y": 10,
+                "w": 78,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "61x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 313,
+                "y": 10,
+                "w": 61,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 1864,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 1998,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 390,
+            "h": 844,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-large-430x932-3x",
+      "name": "phone-large",
+      "width": 430,
+      "height": 932,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-large-430x932-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 6,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "101x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 11,
+                "w": 101,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "81x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 178,
+                "y": 10,
+                "w": 81,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "78x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 267,
+                "y": 10,
+                "w": 78,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "61x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 353,
+                "y": 10,
+                "w": 61,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 1831,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 1964,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 430,
+            "h": 932,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-landscape-844x390-3x",
+      "name": "phone-landscape",
+      "width": 844,
+      "height": 390,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-landscape-844x390-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 9,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "122x36px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 10,
+                "w": 122,
+                "h": 36
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Máy Bay",
+              "detail": "127x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 223,
+                "y": 57,
+                "w": 127,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Tàu Hỏa",
+              "detail": "125x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 358,
+                "y": 57,
+                "w": 125,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link.active",
+              "text": "Hẹn Tư Vấn",
+              "detail": "130x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 491,
+                "y": 57,
+                "w": 130,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "98x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 530,
+                "y": 11,
+                "w": 98,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "97x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 636,
+                "y": 11,
+                "w": 97,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "79x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 741,
+                "y": 11,
+                "w": 79,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 1530,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 85,
+                "y": 1664,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 844,
+            "h": 390,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "phone-small-landscape-640x360-2x",
+      "name": "phone-small-landscape",
+      "width": 640,
+      "height": 360,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "phone-small-landscape-640x360-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 10,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "122x36px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 10,
+                "w": 122,
+                "h": 36
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Máy Bay",
+              "detail": "127x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 121,
+                "y": 57,
+                "w": 127,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Tàu Hỏa",
+              "detail": "125x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 256,
+                "y": 57,
+                "w": 125,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link.active",
+              "text": "Hẹn Tư Vấn",
+              "detail": "130x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 389,
+                "y": 57,
+                "w": 130,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "98x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 326,
+                "y": 11,
+                "w": 98,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "97x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 432,
+                "y": 11,
+                "w": 97,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "79x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 537,
+                "y": 11,
+                "w": 79,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "#newsletter > div.golobe-newsletter-card > form.golobe-newsletter-form > input.golobe-newsletter-input",
+              "text": "Email nhận bản tin",
+              "detail": "440x21px touch target, the guideline is 44px",
+              "rect": {
+                "x": 49,
+                "y": 1254,
+                "w": 440,
+                "h": 21
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 1689,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 85,
+                "y": 1802,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 640,
+            "h": 360,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "fold-narrow-280x653-3x",
+      "name": "fold-narrow",
+      "width": 280,
+      "height": 653,
+      "dpr": 3,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "fold-narrow-280x653-3x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 6,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "101x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 52,
+                "w": 101,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "81x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 183,
+                "y": 10,
+                "w": 81,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "78x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 186,
+                "y": 51,
+                "w": 78,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "61x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 203,
+                "y": 92,
+                "w": 61,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 2165,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 2319,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 196,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 280,
+            "h": 653,
+            "dpr": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "tablet-820x1180-2x",
+      "name": "tablet",
+      "width": 820,
+      "height": 1180,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "tablet-820x1180-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 9,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "122x36px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 10,
+                "w": 122,
+                "h": 36
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Máy Bay",
+              "detail": "127x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 211,
+                "y": 57,
+                "w": 127,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Tàu Hỏa",
+              "detail": "125x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 346,
+                "y": 57,
+                "w": 125,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link.active",
+              "text": "Hẹn Tư Vấn",
+              "detail": "130x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 479,
+                "y": 57,
+                "w": 130,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "98x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 506,
+                "y": 11,
+                "w": 98,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "97x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 612,
+                "y": 11,
+                "w": 97,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "79x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 717,
+                "y": 11,
+                "w": 79,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 1530,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 85,
+                "y": 1664,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 820,
+            "h": 1180,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "tablet-landscape-1180x820-2x",
+      "name": "tablet-landscape",
+      "width": 1180,
+      "height": 820,
+      "dpr": 2,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "tablet-landscape-1180x820-2x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 9,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "122x36px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 20,
+                "w": 122,
+                "h": 36
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Máy Bay",
+              "detail": "127x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 391,
+                "y": 17,
+                "w": 127,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link",
+              "text": "Vé Tàu Hỏa",
+              "detail": "125x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 526,
+                "y": 17,
+                "w": 125,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > ul.nav-menu > li > a.nav-link.active",
+              "text": "Hẹn Tư Vấn",
+              "detail": "130x41px touch target, the guideline is 44px",
+              "rect": {
+                "x": 659,
+                "y": 17,
+                "w": 130,
+                "h": 41
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "98x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 866,
+                "y": 21,
+                "w": 98,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "97x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 972,
+                "y": 21,
+                "w": 97,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span.guest-actions > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "79x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 1077,
+                "y": 21,
+                "w": 79,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "114x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 24,
+                "y": 1399,
+                "w": 114,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 85,
+                "y": 1553,
+                "w": 106,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1180,
+            "h": 820,
+            "dpr": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "short-desktop-1024x600-1x",
+      "name": "short-desktop",
+      "width": 1024,
+      "height": 600,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "short-desktop-1024x600-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1024,
+            "h": 600,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "laptop-1280x720-1x",
+      "name": "laptop",
+      "width": 1280,
+      "height": 720,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "laptop-1280x720-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1280,
+            "h": 720,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "desktop-1440x900-1x",
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "desktop-1440x900-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1440,
+            "h": 900,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "desktop-hd-1920x1080-1x",
+      "name": "desktop-hd",
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "desktop-hd-1920x1080-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1920,
+            "h": 1080,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "desktop-qhd-2560x1440-1x",
+      "name": "desktop-qhd",
+      "width": 2560,
+      "height": 1440,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "desktop-qhd-2560x1440-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 2560,
+            "h": 1440,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ultrawide-3440x1440-1x",
+      "name": "ultrawide",
+      "width": 3440,
+      "height": 1440,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "ultrawide-3440x1440-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [],
+          "examined": {
+            "elements": 206,
+            "interactive": 33,
+            "textElements": 70,
+            "canvases": 0,
+            "images": 0,
+            "skipped": 0
+          },
+          "size": {
+            "w": 3440,
+            "h": 1440,
+            "dpr": 1
+          }
+        }
+      ]
+    }
+  ],
+  "durationMs": 15465,
+  "summary": {
+    "totals": {
+      "broken": 0,
+      "weak": 67,
+      "info": 0
+    },
+    "byCheck": {
+      "weak:tinyTap": 58,
+      "weak:tinyText": 9
+    },
+    "states": 15,
+    "examined": 3070
+  },
+  "hint": null,
+  "strings": 71
+}

@@ -1,0 +1,72 @@
+FAIL planted defect: ignoring an overlapping linked appointment assigns the busy consultant (expected consultant 3, actual consultant 2).
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< com.dulich:web-du-lich >-----------------------
+[INFO] Building web-du-lich 1.0.0-SNAPSHOT
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- maven-resources-plugin:3.3.1:resources (default-resources) @ web-du-lich ---
+[INFO] Copying 4 resources from src\main\resources to target\classes
+[INFO] Copying 52 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.11.0:compile (default-compile) @ web-du-lich ---
+[INFO] Changes detected - recompiling the module! :source
+[INFO] Compiling 65 source files with javac [debug release 17] to target\classes
+[INFO] 
+[INFO] --- maven-resources-plugin:3.3.1:testResources (default-testResources) @ web-du-lich ---
+[INFO] skip non existing resourceDirectory D:\BT\Web-Du-Lich\target\consultation-red-f51fcf68\src\test\resources
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.11.0:testCompile (default-testCompile) @ web-du-lich ---
+[INFO] Changes detected - recompiling the module! :dependency
+[INFO] Compiling 10 source files with javac [debug release 17] to target\test-classes
+[INFO] /D:/BT/Web-Du-Lich/target/consultation-red-f51fcf68/src/test/java/com/dulich/ticketmanagement/service/PaymentServiceTest.java: D:\BT\Web-Du-Lich\target\consultation-red-f51fcf68\src\test\java\com\dulich\ticketmanagement\service\PaymentServiceTest.java uses unchecked or unsafe operations.
+[INFO] /D:/BT/Web-Du-Lich/target/consultation-red-f51fcf68/src/test/java/com/dulich/ticketmanagement/service/PaymentServiceTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- maven-surefire-plugin:3.1.2:test (default-test) @ web-du-lich ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.dulich.ticketmanagement.service.AppointmentServiceTest
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 2.880 s <<< FAILURE! -- in com.dulich.ticketmanagement.service.AppointmentServiceTest
+[ERROR] com.dulich.ticketmanagement.service.AppointmentServiceTest.standaloneSkipsDayOffAndConsultantWithOverlappingLinkedAppointment -- Time elapsed: 2.812 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <3> but was: <2>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:639)
+	at com.dulich.ticketmanagement.service.AppointmentServiceTest.standaloneSkipsDayOffAndConsultantWithOverlappingLinkedAppointment(AppointmentServiceTest.java:121)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   AppointmentServiceTest.standaloneSkipsDayOffAndConsultantWithOverlappingLinkedAppointment:121 expected: <3> but was: <2>
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  12.383 s
+[INFO] Finished at: 2026-11-30T13:34:40+07:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.1.2:test (default-test) on project web-du-lich: There are test failures.
+[ERROR] 
+[ERROR] Please refer to D:\BT\Web-Du-Lich\target\consultation-red-f51fcf68\target\surefire-reports for the individual test results.
+[ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+

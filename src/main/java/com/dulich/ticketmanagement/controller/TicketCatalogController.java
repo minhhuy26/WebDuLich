@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.TicketSearchDto;
 import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
+import com.dulich.ticketmanagement.service.FareAvailability;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,8 +24,11 @@ public class TicketCatalogController {
     private final TicketCatalogService ticketCatalogService;
 
     @Autowired
-    public TicketCatalogController(TicketCatalogService ticketCatalogService) {
+    private final FareAvailability fareAvailability;
+
+    public TicketCatalogController(TicketCatalogService ticketCatalogService, FareAvailability fareAvailability) {
         this.ticketCatalogService = ticketCatalogService;
+        this.fareAvailability = fareAvailability;
     }
 
     @GetMapping({"/catalog", "/catalog/search"})
@@ -39,7 +43,7 @@ public class TicketCatalogController {
             }
         }
 
-        List<Ticket> tickets = com.dulich.ticketmanagement.service.TripInventory.availableFares(
+        List<Ticket> tickets = fareAvailability.availableFares(
                 ticketCatalogService.searchTickets(searchDto), searchDto.getPassengers());
         model.addAttribute("tickets", tickets);
         model.addAttribute("transportTypes", TransportType.values());

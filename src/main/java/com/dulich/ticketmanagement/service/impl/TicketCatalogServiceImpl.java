@@ -62,7 +62,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
                 throw new com.dulich.ticketmanagement.exception.BusinessException("Vui lòng chọn ngày về từ ngày đi trở đi.");
             }
             LocalDateTime endOfReturnDay = searchDto.getReturnDate().plusDays(1).atStartOfDay();
-            return results.stream().filter(t -> t.getArrivalTime().isBefore(endOfReturnDay)).toList();
+            return results.stream().filter(t -> t.getEffectiveArrivalTime().isBefore(endOfReturnDay)).toList();
         }
 
         // 2. Nếu không có vé trong ngày đó, nới rộng tìm kiếm các chuyến gần nhất (trong vòng 3 tháng tới)
@@ -178,7 +178,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
             boolean matchesDep = depTerms[0] == null || matchesPlace(ticket.getDeparturePlace(), depTerms);
             boolean matchesArr = arrTerms[0] == null || matchesPlace(ticket.getArrivalPlace(), arrTerms);
             boolean matchesDate = filterDate == null
-                    || (ticket.getDepartureTime() != null && ticket.getDepartureTime().toLocalDate().equals(filterDate));
+                    || (ticket.getEffectiveDepartureTime() != null && ticket.getEffectiveDepartureTime().toLocalDate().equals(filterDate));
             if (matchesDep && matchesArr && matchesDate) {
                 return true;
             }

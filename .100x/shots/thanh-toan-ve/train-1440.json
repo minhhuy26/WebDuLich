@@ -1,0 +1,24 @@
+[
+  {
+    "filename": "train-1440-out",
+    "ref": "RES-202611-58AF47",
+    "ticket": "ETK-TRAIN-RES-202611-58AF47-001",
+    "code": "SE7",
+    "leg": "out",
+    "date": "01/12/2026 08:00",
+    "seat": "Toa 2 - Ghế 1",
+    "route": "Ga Hà Nội ➔ Ga Đà Nẵng",
+    "expected": "ETICKET:ETK-TRAIN-RES-202611-58AF47-001|BOOKING:RES-202611-58AF47|PASSENGER:KHACH KIEM THU|SEAT:Toa 2 - Ghế 1|ROUTE:Ga Hà Nội ➔ Ga Đà Nẵng"
+  },
+  {
+    "filename": "train-1440-back",
+    "ref": "RES-202611-58AF47",
+    "ticket": "ETK-TRAIN-RES-202611-58AF47-002",
+    "code": "SE8",
+    "leg": "back",
+    "date": "04/12/2026 14:00",
+    "seat": "Toa 2 - Ghế 2",
+    "route": "Ga Đà Nẵng ➔ Ga Hà Nội",
+    "expected": "ETICKET:ETK-TRAIN-RES-202611-58AF47-002|BOOKING:RES-202611-58AF47|PASSENGER:KHACH KIEM THU|SEAT:Toa 2 - Ghế 2|ROUTE:Ga Đà Nẵng ➔ Ga Hà Nội"
+  }
+]

@@ -23,7 +23,7 @@
         </a>
     </div>
 
-    <div class="card" style="box-shadow: var(--shadow-xl); border-radius: var(--radius-xl); border-top: 5px solid var(--danger); padding: 36px 32px;">
+    <div class="card" style="box-shadow: var(--shadow-xl); border-radius: var(--radius-xl); border-top: 5px solid var(--danger); padding: clamp(20px, 6vw, 36px) clamp(16px, 5vw, 32px); overflow-wrap: anywhere;">
         
         <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
             <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--danger-bg); color: var(--danger); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -51,8 +51,8 @@
             Thời điểm phát sinh lỗi: <span th:text="${#temporals.format(timestamp, 'dd/MM/yyyy HH:mm:ss')}"></span>
         </div>
 
-        <div style="display: flex; gap: 12px;">
-            <a href="/" class="btn btn-primary" style="flex: 1;">&larr; Về Trang Chủ</a>
+        <div class="error-actions">
+            <a href="/" class="btn btn-primary">&larr; Về Trang Chủ</a>
             <button type="button" class="btn btn-secondary" onclick="window.history.back()">Quay lại trang trước</button>
         </div>
 

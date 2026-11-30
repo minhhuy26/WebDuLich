@@ -16,6 +16,20 @@ function day(offset) {
   return {iso, text: iso.split('-').reverse().join('/')};
 }
 
+async function signIn(page) {
+  const documented = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8')
+    .match(/\x60traveler_an\x60\*\*\s*\|\s*\x60([^\x60]+)\x60/);
+  const password = process.env.QA_TRAVELER_PASSWORD || documented?.[1];
+  assert(password, 'Provide QA_TRAVELER_PASSWORD or use the documented demo database.');
+  await page.goto(base + '/login');
+  await page.locator('input[name="username"]').fill(process.env.QA_TRAVELER_USERNAME || 'traveler_an');
+  await page.locator('input[name="password"]').fill(password);
+  await Promise.all([
+    page.waitForURL(url => url.pathname === '/my-bookings'),
+    page.locator('form:has(input[name="username"]) button[type="submit"]').click()
+  ]);
+}
+
 async function check(page, kind, outboundCode, returnCode) {
   await page.goto(base);
   await page.locator('[data-tab="' + kind + '"]').click();
@@ -68,6 +82,7 @@ async function check(page, kind, outboundCode, returnCode) {
   try {
     for (const [width, height, locale] of [[1440, 900, 'en-US'], [390, 844, 'vi-VN']]) {
       const page = await browser.newPage({viewport: {width, height}, locale, isMobile: width === 390, hasTouch: width === 390});
+      await signIn(page);
       for (const itinerary of [['flight', 'VN320', 'VN321'], ['train', 'SE7', 'SE8']]) {
         await check(page, ...itinerary);
         console.log('PASS', itinerary.join(' '), width + 'x' + height);

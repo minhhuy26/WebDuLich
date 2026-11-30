@@ -4,8 +4,11 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TransDetail;
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
+import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
+import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
@@ -114,7 +117,7 @@ class ReservationServiceTest {
         passenger.setSeatNumber("12A");
         request.setPassengers(List.of(passenger));
 
-        when(ticketRepository.findByVehicleAndDepartureTime(sampleTicket.getVehicleCode(), sampleTicket.getDepartureTime()))
+        when(ticketRepository.lockTripSeats(sampleTicket))
                 .thenReturn(List.of(sampleTicket));
         when(ticketRepository.claimSeat(ticketId, TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(1);
 
@@ -172,7 +175,7 @@ class ReservationServiceTest {
         sampleTicket.setDeparturePlace("Hà Nội");
         sampleTicket.setArrivalPlace("Sài Gòn");
         sampleTicket.setSeatClass("ECONOMY");
-        when(ticketRepository.findByVehicleAndDepartureTime("VN210", sampleTicket.getDepartureTime()))
+        when(ticketRepository.lockTripSeats(sampleTicket))
                 .thenReturn(List.of(sampleTicket));
         when(ticketRepository.claimSeat(ticketId, TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(1);
         sampleTicket.setBasePrice(new BigDecimal("1500000"));
@@ -219,7 +222,7 @@ class ReservationServiceTest {
         Ticket back = inventorySeat(102L, "VN321", departure.plusDays(2), "Sài Gòn (SGN)", "Hà Nội (HAN)");
         for (Ticket ticket : List.of(out, back)) {
             when(ticketRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
-            when(ticketRepository.findByVehicleAndDepartureTime(ticket.getVehicleCode(), ticket.getDepartureTime()))
+            when(ticketRepository.lockTripSeats(ticket))
                     .thenReturn(List.of(ticket));
         }
         when(strategyFactory.getStrategy(TransportType.AIR)).thenReturn(airStrategy);
@@ -260,12 +263,17 @@ class ReservationServiceTest {
     @Test
     void expiredOrderCannotIssueTickets() {
         Reservation expired = new Reservation();
+        expired.setId(100L);
         expired.setStatus(ReservationStatus.CREATED);
         expired.setHoldExpiresAt(LocalDateTime.now().minusSeconds(1));
-        when(reservationRepository.findByBookingCodeWithTickets("EXPIRED")).thenReturn(Optional.of(expired));
+        Ticket heldSeat = new Ticket();
+        heldSeat.setStatus(TicketStatus.HELD);
+        expired.setTickets(List.of(heldSeat));
+        TransDetail payment = new TransDetail(expired, "VNP100", expired.getTotalAmount(), PaymentMethod.VNPAY,
+                PaymentStatus.PENDING, null, null);
         assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
-                () -> reservationService.confirmAndIssue("EXPIRED", null, null, null));
-        verifyNoInteractions(qrCodeService, transDetailRepository);
+                () -> reservationService.issueTickets(expired, payment));
+        verifyNoInteractions(reservationRepository, qrCodeService, transDetailRepository);
     }
 
     @Test

@@ -12,9 +12,9 @@
 <body>
 
     <!-- NAVBAR -->
-    <header class="navbar-wrapper">
+    <header class="navbar-wrapper admin-header">
         <div class="app-container-lg">
-            <nav class="navbar">
+            <nav class="navbar admin-navbar" aria-label="Điều hướng quản trị">
                 <a href="/admin" class="nav-brand">
                     <div class="brand-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
@@ -29,15 +29,16 @@
         </div>
     </header>
 
-    <div class="app-container-lg" style="padding-top: 30px; padding-bottom: 60px;">
+    <div class="app-container-lg" style="padding-top: 30px; padding-bottom: 60px;"
+         th:with="appointmentNow=${#temporals.createNowForTimeZone('Asia/Ho_Chi_Minh').toLocalDateTime()}">
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
             <div>
-                <h1 style="font-size: 24px; font-weight: 800; color: var(--primary); margin: 0 0 6px 0;">
-                    Điều Phối Lịch Hẹn Tư Vấn Sau Đặt Vé (Appointments)
+                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">
+                    Điều phối lịch hẹn tư vấn
                 </h1>
                 <p style="color: var(--text-muted); margin: 0; font-size: 14px;">
-                    Dữ liệu được tích hợp trực tiếp theo Đơn Đặt Vé (DonDatCho) - Chuẩn 4 bảng tối ưu CSDL.
+                    Theo dõi yêu cầu tư vấn, phân công chuyên viên và cập nhật ca làm.
                 </p>
             </div>
             <a href="/admin/reservations" class="btn btn-primary btn-sm">Xem Toàn Bộ Đơn Đặt Chỗ</a>
@@ -47,7 +48,89 @@
         <div th:if="${successMessage}" class="alert alert-success" style="margin-bottom: 20px;" th:text="${successMessage}"></div>
         <div th:if="${errorMessage}" class="alert alert-danger" style="margin-bottom: 20px;" th:text="${errorMessage}"></div>
 
-        <!-- TABLE -->
+
+        <section class="card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 18px; margin-bottom: 6px;">Ca làm của chuyên viên</h2>
+            <p class="text-muted" style="font-size: 13px;">Ca mặc định từ 08:00 đến 17:30, Thứ Hai đến Thứ Bảy. Có thể chỉnh giờ làm hoặc đánh dấu nghỉ theo ngày.</p>
+            <form method="post" th:action="@{/admin/appointments/work-schedule}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px;">
+                <label class="form-label">Chuyên viên
+                    <select name="operatorId" class="form-select" required>
+                        <option value="">Chọn chuyên viên</option>
+                        <option th:each="op : ${operators}" th:value="${op.id}" th:text="${op.fullName}"></option>
+                    </select>
+                </label>
+                <label class="form-label">Ngày làm việc
+                    <input type="date" name="date" class="form-control" required>
+                </label>
+                <label class="form-label">Giờ bắt đầu
+                    <input type="time" name="start" min="08:00" max="17:00" value="08:00" class="form-control">
+                </label>
+                <label class="form-label">Giờ kết thúc
+                    <input type="time" name="end" min="08:30" max="17:30" value="17:30" class="form-control">
+                </label>
+                <label class="form-label" style="align-self: center;"><input type="checkbox" name="dayOff" value="true"> Nghỉ cả ngày</label>
+                <button type="submit" class="btn btn-primary btn-sm" style="margin-bottom: 6px;">Lưu ca làm</button>
+            </form>
+            <div class="table-responsive" th:if="${workingDays != null and !#lists.isEmpty(workingDays)}">
+                <table class="table-custom">
+                    <thead><tr><th>Chuyên viên</th><th>Ngày</th><th>Ca làm</th></tr></thead>
+                    <tbody>
+                        <tr th:each="day : ${workingDays}">
+                            <td th:text="${day.operator.fullName}"></td>
+                            <td th:text="${#temporals.format(day.date, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${day.dayOff ? 'Nghỉ cả ngày' : #temporals.format(day.start, 'HH:mm') + '–' + #temporals.format(day.end, 'HH:mm')}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
+            <h2 style="font-size: 18px; margin: 18px 20px;">Lịch hẹn độc lập</h2>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr><th>Mã lịch</th><th>Khách hàng</th><th>Thời gian hẹn</th><th>Nội dung</th><th>Phụ trách</th><th>Trạng thái</th><th>Cập nhật</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(standaloneAppointments)}">
+                            <td colspan="7" class="text-muted" style="text-align: center; padding: 20px;">Chưa có lịch hẹn độc lập.</td>
+                        </tr>
+                        <tr th:each="a : ${standaloneAppointments}">
+                            <td><span style="font-family: var(--font-mono); overflow-wrap: anywhere; display: block; min-width: 110px; max-width: 175px;" th:text="${a.appointmentCode}"></span></td>
+                            <td>
+                                <strong th:text="${a.customerName}"></strong>
+                                <div th:text="${a.phone}"></div>
+                                <small th:if="${a.email != null}" th:text="${a.email}"></small>
+                            </td>
+                            <td th:text="${#temporals.format(a.preferredDate, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td><strong th:text="${a.transportType.shortName}"></strong><div th:if="${a.notes}" th:text="${a.notes}"></div></td>
+                            <td th:text="${a.assignedOperator.fullName}"></td>
+                            <td>
+                                <span th:classappend="${a.status.name() == 'PENDING' ? 'badge-warning' : a.status.name() == 'CONFIRMED' ? 'badge-success' : 'badge-neutral'}"
+                                      class="badge" th:text="${a.status.displayName}"></span>
+                            </td>
+                            <td>
+                                <form th:if="${a.status.name() == 'PENDING' or a.status.name() == 'CONFIRMED'}" method="post"
+                                      th:action="@{/admin/appointments/standalone/{id}/status(id=${a.id})}" style="display: flex; gap: 6px; margin: 0;">
+                                    <select aria-label="Trạng thái" name="status" class="form-select" style="font-size: 12px; min-width: 120px;">
+                                        <option th:each="s : ${statuses}" th:if="${s.name() != 'NONE' and (s.name() != 'COMPLETED' or !a.preferredDate.isAfter(appointmentNow))}"
+                                                th:value="${s}" th:text="${s.displayName}" th:selected="${a.status == s}"></option>
+                                    </select>
+                                    <select aria-label="Chuyên viên" name="operatorId" class="form-select" style="font-size: 12px; min-width: 120px;">
+                                        <option value="">Giữ chuyên viên</option>
+                                        <option th:each="op : ${operators}" th:value="${op.id}" th:text="${op.fullName}"></option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline btn-sm">Lưu</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <h2 style="font-size: 18px; margin: 18px 0 10px;">Lịch hẹn gắn đơn vé</h2>
         <div class="card" style="padding: 0; overflow: hidden;">
             <div class="table-responsive">
                 <table class="table-custom">
@@ -91,9 +174,11 @@
                                 <span th:if="${a.consultationStatus == null or a.consultationStatus?.name() == 'NONE'}" class="badge badge-neutral">Chưa đăng ký</span>
                             </td>
                             <td>
-                                <form th:if="${a.status.name() != 'CANCELLED'}" method="post" th:action="@{'/admin/appointments/' + ${a.id} + '/status'}" style="display: flex; gap: 6px; align-items: center; margin: 0;">
+                                <form th:if="${a.status.name() != 'CANCELLED' and a.status.name() != 'EXPIRED' and (a.consultationStatus?.name() == 'PENDING' or a.consultationStatus?.name() == 'CONFIRMED')}"
+                                      method="post" th:action="@{'/admin/appointments/' + ${a.id} + '/status'}" style="display: flex; gap: 6px; align-items: center; margin: 0;">
                                     <select name="status" class="form-select" style="font-size: 12px; height: 32px; padding: 2px 6px;">
-                                        <option th:each="s : ${statuses}" th:if="${s.name() != 'NONE'}" th:value="${s}" th:text="${s.displayName}" th:selected="${a.consultationStatus != null and a.consultationStatus == s}"></option>
+                                        <option th:each="s : ${statuses}" th:if="${s.name() == 'CANCELLED' or (a.consultationDate != null and s.name() != 'NONE' and (s.name() != 'COMPLETED' or !a.consultationDate.isAfter(appointmentNow)))}"
+                                                th:value="${s}" th:text="${s.displayName}" th:selected="${a.consultationStatus == s}"></option>
                                     </select>
                                     <select name="operatorId" class="form-select" style="font-size: 12px; height: 32px; padding: 2px 6px;">
                                         <option value="">-- Gán chuyên viên --</option>

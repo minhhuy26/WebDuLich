@@ -11,3 +11,74 @@ ts	id	event	commit	hash	note	result
 2026-11-29T13:28:34Z	return-step-date	run	b289fc7	cf33d6c03be3a7bf	exit 0, 5.1 s	holds
 2026-11-29T13:28:40Z	home-date-order	sync	b289fc7	7583726f3dac8f0b	Both homepage panels still validate and submit day-first dates using the shared picker.	holds
 2026-11-29T13:28:40Z	catalog-date-order	sync	b289fc7	f29de1ed62711c18	Both catalog forms preserve and edit the round-trip dates after enabling the return-only form.	holds
+2026-11-30T06:50:37Z	vnpay-ipn-validation	add	5999e30	dd37a32004f1b96c	A signed VNPAY callback must match an existing payment attempt and the reserved amount before it can change tickets.	unchecked
+2026-11-30T06:50:38Z	consultation-slot	add	5999e30	5f2c0e470f507aa3	A consultation cannot be assigned to a consultant with an overlapping active appointment, including older appointments linked to a booking.	unchecked
+2026-11-30T06:50:38Z	admin-expired-review	add	5999e30	d1df1ce110341bd4	Operator approval cannot be created for an expired hold, including before seat cleanup.	unchecked
+2026-11-30T06:50:39Z	admin-legacy-revenue	add	5999e30	ce2f1ef7119a974d	The revenue CSV distinguishes confirmed VNPAY Sandbox transactions from legacy and simulated transactions, including legacy VNPAY references.	unchecked
+2026-11-30T06:50:39Z	sandbox-booking-lifecycle	add	5999e30	5f5aafa047d6e2ca	A new reservation uses HTTP 303 and its seats issue exactly once after a matching signed success. A decline releases seats and late success cannot reissue them.	unchecked
+2026-11-30T06:51:31Z	vnpay-ipn-validation	run	5999e30	dd37a32004f1b96c	exit 0, 7.3 s	holds
+2026-11-30T06:56:48Z	vnpay-ipn-validation	run	5999e30	fe3694212a5f1c27	exit 0, 3.9 s	holds
+2026-11-30T06:56:52Z	vnpay-ipn-validation	sync	5999e30	fe3694212a5f1c27	Reread verified payment, appointment and staff state updates and inspected targeted Maven results.	holds
+2026-11-30T06:56:52Z	consultation-slot	run	5999e30	748510cfad45f6d8	exit 0, 4 s	holds
+2026-11-30T06:56:56Z	consultation-slot	sync	5999e30	748510cfad45f6d8	Reread verified payment, appointment and staff state updates and inspected targeted Maven results.	holds
+2026-11-30T06:56:56Z	admin-expired-review	run	5999e30	d1df1ce110341bd4	exit 0, 12.1 s	holds
+2026-11-30T06:57:09Z	admin-expired-review	sync	5999e30	d1df1ce110341bd4	Reread verified payment, appointment and staff state updates and inspected targeted Maven results.	holds
+2026-11-30T06:57:09Z	admin-legacy-revenue	run	5999e30	ce2f1ef7119a974d	exit 0, 18.7 s	holds
+2026-11-30T06:57:28Z	admin-legacy-revenue	sync	5999e30	ce2f1ef7119a974d	Reread verified payment, appointment and staff state updates and inspected targeted Maven results.	holds
+2026-11-30T06:57:28Z	sandbox-booking-lifecycle	run	5999e30	78c7e083c12e5eea	exit 0, 23.5 s	holds
+2026-11-30T06:57:52Z	sandbox-booking-lifecycle	sync	5999e30	78c7e083c12e5eea	Reread verified payment, appointment and staff state updates and inspected targeted Maven results.	holds
+2026-11-30T06:59:52Z	return-step-date	run	5999e30	3070c4f82dccc49b	exit 1, 32.5 s	broken
+2026-11-30T07:09:35Z	return-step-date	run	5999e30	3070c4f82dccc49b	exit 0, 5.5 s	holds
+2026-11-30T07:09:41Z	return-step-date	sync	5999e30	3070c4f82dccc49b	Ran the existing browser date test on flight and train with Vietnamese routes after preserving Unicode place matching.	holds
+2026-11-30T07:09:41Z	sandbox-booking-lifecycle	amend	5999e30	4ca9d7c6806501b3	was {"property":"A new reservation uses HTTP 303 and its seats issue exactly once after a matching signed success. A decline releases seats and late success cannot reissue them.","covers":"src/main/java/com/dulich/ticketmanagement/controller/ReservationController.java,src/main/java/com/dulich/ticketmanagement/controller/PaymentController.java,src/main/java/com/dulich/ticketmanagement/service/impl/PaymentServiceImpl.java,src/main/java/com/dulich/ticketmanagement/service/impl/ReservationServiceImpl.java,src/main/resources/templates/reservation/booking_detail.html,src/main/resources/sql/booking-workflows-sqlserver.sql,src/test/java/com/dulich/ticketmanagement/controller/RoundTripBookingTest.java","command":"mvnw.cmd -Dbooking.sql.tests=true -Dtest=RoundTripBookingTest test","level":"sampled"} evidence: A SQL Server regression with Ga Đà Nẵng caught the lossy CAST to VARCHAR. The query now receives Unicode LIKE patterns, also inspected on PostgreSQL.	unchecked
+2026-11-30T07:09:42Z	sandbox-booking-lifecycle	run	5999e30	4ca9d7c6806501b3	exit 0, 17.6 s	holds
+2026-11-30T07:12:43Z	sandbox-booking-lifecycle	run	5999e30	91eb541a49b622df	exit 0, 17.4 s	holds
+2026-11-30T07:13:00Z	sandbox-booking-lifecycle	sync	5999e30	91eb541a49b622df	Rechecked the final detail template after matching consultation time guidance on both customer entry points.	holds
+2026-11-30T13:15:34Z	sandbox-booking-lifecycle	amend	5999e30	bd65c952bfa346c0	was {"property":"A new reservation uses HTTP 303 and its seats issue exactly once after a matching signed success. A decline releases seats and late success cannot reissue them.","covers":"src/main/java/com/dulich/ticketmanagement/controller/ReservationController.java,src/main/java/com/dulich/ticketmanagement/controller/PaymentController.java,src/main/java/com/dulich/ticketmanagement/entity/Reservation.java,src/main/java/com/dulich/ticketmanagement/repository/TicketRepository.java,src/main/java/com/dulich/ticketmanagement/service/impl/PaymentServiceImpl.java,src/main/java/com/dulich/ticketmanagement/service/impl/ReservationServiceImpl.java,src/main/resources/templates/reservation/booking_detail.html,src/main/resources/sql/booking-workflows-sqlserver.sql,src/test/java/com/dulich/ticketmanagement/controller/RoundTripBookingTest.java","command":"mvnw.cmd -Dbooking.sql.tests=true -Dtest=RoundTripBookingTest test","level":"sampled"} evidence: The profile demo adds a second local settlement path. VNPAY Sandbox keeps the signed-IPN rule in RoundTripBookingTest.	unchecked
+2026-11-30T13:15:34Z	vnpay-ipn-validation	run	5999e30	6a9ccd04e36554f5	exit 0, 8.8 s	holds
+2026-11-30T13:15:44Z	vnpay-ipn-validation	sync	5999e30	6a9ccd04e36554f5	Ran gateway unit tests and verified that the demo endpoint is disabled outside demo mode.	holds
+2026-11-30T13:15:44Z	sandbox-booking-lifecycle	run	5999e30	bd65c952bfa346c0	exit 0, 26.3 s	holds
+2026-11-30T13:31:44Z	vnpay-ipn-validation	retire	5999e30		The owner requested restoring only the original simulated payment flow. The VNPAY callback code was removed.	retired
+2026-11-30T13:31:45Z	sandbox-booking-lifecycle	retire	5999e30		The checkout again uses simulated payments and no longer settles through VNPAY Sandbox.	retired
+2026-11-30T13:31:45Z	simulated-booking-lifecycle	add	5999e30	03fc6aefc2e26945	Simulated checkout uses the chosen method and server amount. An active held order issues QR tickets once and retries reuse that transaction.	unchecked
+2026-11-30T13:31:45Z	simulated-booking-lifecycle	run	5999e30	03fc6aefc2e26945	exit 0, 28.5 s	holds
+2026-11-30T14:34:43Z	booking-current-cutoff	add	5999e30	e2750ae115e41c95	A held booking expires when the current departure advances past the customer, even if the stored hold expires later.	unchecked
+2026-11-30T14:34:44Z	exchange-airport-identity	add	5999e30	7274f699186c0c6d	Changing the outbound flight to the same airport under a different display name preserves the outbound and return legs.	unchecked
+2026-11-30T14:34:44Z	simulation-refund-tender	add	5999e30	653f6d76b9573a72	Cancellation of a simulated booking records a simulated refund using the original payment method.	unchecked
+2026-11-30T14:34:45Z	catalog-sellable-fares	add	5999e30	9c2aaf6d9b713139	Catalog offers respect the current air sale quota and the rail minimum lead time.	unchecked
+2026-11-30T14:34:45Z	booking-invalid-link	add	5999e30	5a000ba7eefb0202	A booking link with a missing or malformed ticket identifier receives an HTTP 400 response.	unchecked
+2026-11-30T14:37:43Z	booking-current-cutoff	amend	5999e30	2c670c5a57e526d5	was {"property":"A held booking expires when the current departure advances past the customer, even if the stored hold expires later.","covers":"src/main/java/com/dulich/ticketmanagement/entity/Reservation.java,src/main/java/com/dulich/ticketmanagement/repository/ReservationRepository.java,src/main/java/com/dulich/ticketmanagement/service/impl/ReservationServiceImpl.java,src/main/java/com/dulich/ticketmanagement/service/AdminOperationsService.java,src/test/java/com/dulich/ticketmanagement/controller/RoundTripBookingTest.java","command":"mvnw.cmd -Dbooking.sql.tests=true -Dtest=RoundTripBookingTest#restoredEarlierScheduleCannotIssueTicketsAfterDeparture test","level":"sampled"} evidence: Regression proves checkout and cleanup after a postponed departure is restored to its original time.	unchecked
+2026-11-30T14:37:44Z	catalog-sellable-fares	amend	5999e30	fd6da0067a307970	was {"property":"Catalog offers respect the current air sale quota and the rail minimum lead time.","covers":"src/main/java/com/dulich/ticketmanagement/entity/FarePolicy.java,src/main/java/com/dulich/ticketmanagement/repository/TicketRepository.java,src/main/java/com/dulich/ticketmanagement/service/FareAvailability.java,src/main/java/com/dulich/ticketmanagement/service/TripInventory.java,src/main/java/com/dulich/ticketmanagement/controller/TicketCatalogController.java,src/main/java/com/dulich/ticketmanagement/controller/ReservationController.java,src/test/java/com/dulich/ticketmanagement/controller/RoundTripBookingTest.java","command":"mvnw.cmd -Dbooking.sql.tests=true -Dtest=RoundTripBookingTest#trainTooCloseToDepartureIsNotOffered+updatedAirRulesChangeFareAndEnforceLimitAcrossSeats test","level":"sampled"} evidence: The independent recheck reproduced an enabled submit button on a stale direct booking link.	unchecked
+2026-11-30T14:37:44Z	home-date-order	run	5999e30	7583726f3dac8f0b	exit 0, 6.9 s	holds
+2026-11-30T14:37:51Z	catalog-date-order	run	5999e30	60e9a4a78c7e5a1a	exit 0, 6.9 s	holds
+2026-11-30T14:37:58Z	return-step-date	run	5999e30	bce415d1c0fe932f	exit 0, 6.4 s	holds
+2026-11-30T14:38:04Z	consultation-slot	run	5999e30	0cf7df8c1d639c75	exit 1, 0.8 s	broken
+2026-11-30T14:38:05Z	admin-expired-review	run	5999e30	8221d7c8ad0d4c94	exit 1, 0.8 s	broken
+2026-11-30T14:38:06Z	admin-legacy-revenue	run	5999e30	2172f4b2614e565a	exit 1, 0.8 s	broken
+2026-11-30T14:38:07Z	simulated-booking-lifecycle	run	5999e30	eefdf070e516ce69	exit 1, 0.9 s	broken
+2026-11-30T14:38:08Z	booking-current-cutoff	run	5999e30	2c670c5a57e526d5	exit 1, 0.8 s	broken
+2026-11-30T14:38:08Z	exchange-airport-identity	run	5999e30	7772a6d150dbfa34	exit 1, 0.7 s	broken
+2026-11-30T14:38:09Z	simulation-refund-tender	run	5999e30	c5fbcc052903ee13	exit 1, 0.8 s	broken
+2026-11-30T14:38:10Z	catalog-sellable-fares	run	5999e30	fd6da0067a307970	exit 1, 0.7 s	broken
+2026-11-30T14:38:11Z	booking-invalid-link	run	5999e30	776d4f87a3f7e566	exit 1, 0.7 s	broken
+2026-11-30T14:39:16Z	home-date-order	run	5999e30	7583726f3dac8f0b	exit 0, 5.8 s	holds
+2026-11-30T14:39:22Z	catalog-date-order	run	5999e30	60e9a4a78c7e5a1a	exit 0, 5.7 s	holds
+2026-11-30T14:39:27Z	return-step-date	run	5999e30	bce415d1c0fe932f	exit 0, 6.1 s	holds
+2026-11-30T14:39:33Z	consultation-slot	run	5999e30	0cf7df8c1d639c75	exit 0, 14.3 s	holds
+2026-11-30T14:39:48Z	admin-expired-review	run	5999e30	8221d7c8ad0d4c94	exit 0, 22.6 s	holds
+2026-11-30T14:40:10Z	admin-legacy-revenue	run	5999e30	2172f4b2614e565a	exit 0, 22.3 s	holds
+2026-11-30T14:40:33Z	simulated-booking-lifecycle	run	5999e30	eefdf070e516ce69	exit 0, 28 s	holds
+2026-11-30T14:41:01Z	booking-current-cutoff	run	5999e30	2c670c5a57e526d5	exit 0, 23.9 s	holds
+2026-11-30T14:41:25Z	exchange-airport-identity	run	5999e30	7772a6d150dbfa34	exit 0, 23.7 s	holds
+2026-11-30T14:41:48Z	simulation-refund-tender	run	5999e30	c5fbcc052903ee13	exit 0, 23.6 s	holds
+2026-11-30T14:42:12Z	catalog-sellable-fares	run	5999e30	fd6da0067a307970	exit 0, 23.9 s	holds
+2026-11-30T14:42:36Z	booking-invalid-link	run	5999e30	776d4f87a3f7e566	exit 0, 23.4 s	holds
+2026-11-30T14:43:16Z	catalog-date-order	sync	5999e30	60e9a4a78c7e5a1a	Desktop and phone Chromium confirmed day-first inputs and ISO submission after effective departure is displayed.	holds
+2026-11-30T14:43:17Z	return-step-date	sync	5999e30	bce415d1c0fe932f	The browser check now signs in; tested both transport groups and the arrival-day lower bound.	holds
+2026-11-30T14:43:17Z	consultation-slot	sync	5999e30	0cf7df8c1d639c75	SQL reservation expiry now uses revised departure. Consultation overlap tests still pass.	holds
+2026-11-30T14:43:17Z	admin-expired-review	sync	5999e30	8221d7c8ad0d4c94	Approval now uses current checkout deadline or effective departure. SQL integration tests pass.	holds
+2026-11-30T14:43:18Z	admin-legacy-revenue	sync	5999e30	2172f4b2614e565a	The reports still distinguish Sandbox, legacy and simulation receipts; only eligibility timing changed.	holds
+2026-11-30T14:43:18Z	simulated-booking-lifecycle	sync	5999e30	eefdf070e516ce69	SQL checkout issued one QR set, reused one charge and preserved the original method when cancelled.	holds
+2026-11-30T14:43:19Z	exchange-airport-identity	sync	5999e30	7772a6d150dbfa34	Alias exchange retained both legs after the final direct-form test changes.	holds
+2026-11-30T14:43:19Z	simulation-refund-tender	sync	5999e30	c5fbcc052903ee13	Original method and refund prefix passed in the final SQL check.	holds
+2026-11-30T14:43:20Z	booking-invalid-link	sync	5999e30	776d4f87a3f7e566	The validator still returns HTTP 400 for missing and invalid ticket IDs in SQL and live browser tests.	holds

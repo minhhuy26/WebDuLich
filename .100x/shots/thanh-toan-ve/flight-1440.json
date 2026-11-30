@@ -1,0 +1,24 @@
+[
+  {
+    "filename": "flight-1440-out",
+    "ref": "RES-202611-5919E8",
+    "ticket": "ETK-AIR-RES-202611-5919E8-001",
+    "code": "VN320",
+    "leg": "out",
+    "date": "01/12/2026 09:00",
+    "seat": "12A",
+    "route": "Hà Nội (HAN) ➔ TP. Hồ Chí Minh (SGN)",
+    "expected": "ETICKET:ETK-AIR-RES-202611-5919E8-001|BOOKING:RES-202611-5919E8|PASSENGER:KHACH KIEM THU|SEAT:12A|ROUTE:Hà Nội (HAN) ➔ TP. Hồ Chí Minh (SGN)"
+  },
+  {
+    "filename": "flight-1440-back",
+    "ref": "RES-202611-5919E8",
+    "ticket": "ETK-AIR-RES-202611-5919E8-002",
+    "code": "VN321",
+    "leg": "back",
+    "date": "04/12/2026 16:00",
+    "seat": "12B",
+    "route": "TP. Hồ Chí Minh (SGN) ➔ Hà Nội (HAN)",
+    "expected": "ETICKET:ETK-AIR-RES-202611-5919E8-002|BOOKING:RES-202611-5919E8|PASSENGER:KHACH KIEM THU|SEAT:12B|ROUTE:TP. Hồ Chí Minh (SGN) ➔ Hà Nội (HAN)"
+  }
+]

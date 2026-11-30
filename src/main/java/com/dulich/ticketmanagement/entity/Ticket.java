@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "Ve")
+@org.hibernate.annotations.DynamicUpdate
 public class Ticket {
 
     @Id
@@ -54,6 +55,12 @@ public class Ticket {
     @NotNull
     @Column(name = "gio_den", nullable = false)
     private LocalDateTime arrivalTime;
+
+    @Column(name = "gio_di_du_kien")
+    private LocalDateTime revisedDepartureTime;
+
+    @Column(name = "thong_bao_lich", length = 250)
+    private String scheduleNotice;
 
     @NotBlank
     @Column(name = "so_ghe", nullable = false, length = 50)
@@ -182,6 +189,26 @@ public class Ticket {
 
     public void setDepartureTime(LocalDateTime departureTime) {
         this.departureTime = departureTime;
+    }
+
+    public LocalDateTime getRevisedDepartureTime() { return revisedDepartureTime; }
+
+    public String getScheduleNotice() { return scheduleNotice; }
+
+    public void setScheduleChange(LocalDateTime departure, String notice) {
+        this.revisedDepartureTime = departure;
+        this.scheduleNotice = notice;
+    }
+
+    public LocalDateTime getEffectiveDepartureTime() {
+        return revisedDepartureTime == null ? departureTime : revisedDepartureTime;
+    }
+
+    public LocalDateTime getEffectiveArrivalTime() {
+        if (revisedDepartureTime == null) {
+            return arrivalTime;
+        }
+        return revisedDepartureTime.plus(java.time.Duration.between(departureTime, arrivalTime));
     }
 
     public LocalDateTime getArrivalTime() {

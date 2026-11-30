@@ -5,8 +5,6 @@
    Typography: Montserrat + JetBrains Mono (Tabular Numerals)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@500;600;700&display=swap');
-
 :root {
   /* Golobe Signature Mint Green (Primary Brand & Interactive Accent) */
   --primary-mint: #8dd3bb;
@@ -289,6 +287,45 @@ main.main-content {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.navbar-wrapper.admin-header {
+  position: relative;
+}
+
+.navbar.admin-navbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  height: auto;
+  min-height: 76px;
+  padding-block: 12px;
+  gap: 10px 20px;
+}
+
+.admin-navbar .nav-brand {
+  max-width: 100%;
+  line-height: 1.25;
+}
+
+.admin-navbar .brand-icon {
+  flex: none;
+}
+
+.admin-navbar .nav-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-navbar .nav-actions > form {
+  max-width: 100%;
+}
+
+.admin-navbar .nav-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 /* ==========================================================================
@@ -1904,6 +1941,10 @@ main.main-content {
   gap: 24px;
   align-items: start;
 }
+@media (max-width: 340px) {
+  .nav-menu .nav-link { min-height: 44px; }
+  .nav-menu .nav-link svg { display: none; }
+}
 @media (max-width: 768px) {
   .booking-layout { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2134,4 +2175,47 @@ main.main-content {
 .terms-dialog .modal-footer {
   justify-content: flex-end;
   border-top: 1px solid var(--border-subtle);
+}
+
+.policy-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.policy-list > .card {
+  padding: clamp(16px, 4vw, 28px);
+}
+
+.policy-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(10px, 3vw, 16px);
+}
+
+.policy-summary > :last-child {
+  min-width: 0;
+}
+
+.policy-fees {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+
+.policy-cta .btn,
+.error-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.error-actions .btn {
+  flex: 1 1 auto;
 }

@@ -33,32 +33,32 @@
             </p>
         </div>
 
-        <div style="display: grid; gap: 24px;">
+        <div class="policy-list">
 
             <!-- POLICY 1: GIỮ CHỖ 15 PHÚT -->
-            <div id="giu-cho" class="card" style="padding: 28px; border-left: 4px solid var(--primary);">
-                <div style="display: flex; align-items: flex-start; gap: 16px;">
+            <div id="giu-cho" class="card" style="border-left: 4px solid var(--primary);">
+                <div class="policy-summary">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--primary-subtle); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     </div>
                     <div>
                         <h2 style="font-size: 18px; font-weight: 750; margin: 0 0 8px 0; color: var(--text-primary);">
-                            1. Quy Định Tạm Giữ Chỗ 15 Phút Không Tăng Giá
+                            1. Thời hạn giữ chỗ
                         </h2>
                         <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0 0 10px 0;">
-                            Sau khi hoàn tất bước điền thông tin hành khách, hệ thống sẽ tự động khóa ghế (trạng thái <span class="badge badge-warning">HELD</span>) trong đúng <strong>15 phút</strong>. Trong thời gian này, giá vé không thay đổi và ghế của bạn không bị người khác mua đè.
+                            Sau khi đặt chỗ, hệ thống giữ ghế và giá vé tối đa <strong>15 phút</strong>, đến muộn nhất là giờ khởi hành.
                         </p>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0;">
-                            <li id="thanh-toan">Chọn một phương thức và nhấn “Mô phỏng thanh toán” để phát hành vé điện tử cho đơn đặt chỗ.</li>
-                            <li>Nếu sau 15 phút chưa hoàn tất thanh toán, hệ thống sẽ tự động giải phóng chỗ về kho khả dụng cho hành khách khác.</li>
+                            <li id="thanh-toan">Chọn phương thức rồi bấm “Mô phỏng thanh toán” để xác nhận đơn và nhận vé QR ngay trên web.</li>
+                            <li>Khi hết hạn giữ chỗ, hệ thống trả ghế về kho nếu thanh toán chưa được xác nhận.</li>
                         </ul>
                     </div>
                 </div>
             </div>
 
             <!-- POLICY 2: VÉ MÁY BAY -->
-            <div id="hang-khong" class="card" style="padding: 28px; border-left: 4px solid #0284c7;">
-                <div style="display: flex; align-items: flex-start; gap: 16px;">
+            <div id="hang-khong" class="card" style="border-left: 4px solid #0284c7;">
+                <div class="policy-summary">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
                     </div>
@@ -70,8 +70,8 @@
                             Triển khai thuật toán định giá vé hàng không linh hoạt:
                         </p>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0 0 10px 0;">
-                            <li><strong>Thuế &amp; Phí sân bay, soi chiếu an ninh:</strong> Cố định 120.000 đ/khách (miễn phí đối với em bé dưới 2 tuổi).</li>
-                            <li><strong>Người lớn:</strong> 100% giá cơ bản + Phí dịch vụ.</li>
+                            <li><strong>Người lớn:</strong> Giá cơ bản và phí dịch vụ <span th:text="${#numbers.formatInteger(airRules.serviceFee, 1, 'POINT') + ' đ/khách'}"></span>.</li>
+                            <li th:if="${airRules.advanceSaleHours > 0}" th:text="${'Đợt mở bán sớm giới hạn ' + airRules.advanceSeatLimit + ' chỗ mỗi chuyến khi còn ít nhất ' + airRules.advanceSaleHours + ' giờ trước khởi hành.'}"></li>
                             <li><strong>Trẻ em (2 - 12 tuổi):</strong> Giảm 25% giá vé cơ bản (thu 75% + Phí dịch vụ).</li>
                             <li><strong>Em bé (dưới 2 tuổi):</strong> Giảm 90% giá vé cơ bản (thu 10%, miễn phí soi chiếu).</li>
                             <li id="giay-to"><strong>Thẩm định CCCD / Hộ chiếu:</strong> Bắt buộc số CCCD 12 số hoặc Hộ chiếu chuẩn quốc tế đối với hành khách người lớn.</li>
@@ -81,8 +81,8 @@
             </div>
 
             <!-- POLICY 3: VÉ TÀU HỎA -->
-            <div id="duong-sat" class="card" style="padding: 28px; border-left: 4px solid var(--train-accent);">
-                <div style="display: flex; align-items: flex-start; gap: 16px;">
+            <div id="duong-sat" class="card" style="border-left: 4px solid var(--train-accent);">
+                <div class="policy-summary">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--train-subtle); color: var(--train-accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
                     </div>
@@ -91,18 +91,18 @@
                             3. Chính Sách Vé Tàu Hỏa Thống Nhất (Đường Sắt Việt Nam)
                         </h2>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0;">
-                            <li><strong>Bảo hiểm hành khách đường sắt:</strong> Cố định 10.000 đ/vé theo quy chuẩn Tổng công ty Đường sắt Việt Nam (VNR).</li>
+                            <li><strong>Phí dịch vụ đường sắt:</strong> <span th:text="${#numbers.formatInteger(trainRules.serviceFee, 1, 'POINT') + ' đ/vé'}"></span>.</li>
                             <li><strong>Học sinh / Sinh viên:</strong> Giảm ngay 10% giá vé cơ bản khi xuất trình thẻ học sinh, sinh viên hợp lệ.</li>
                             <li><strong>Người cao tuổi (từ 60 tuổi trở lên):</strong> Giảm 15% giá vé cơ bản theo quy định nhà nước.</li>
-                            <li><strong>Trẻ em (6 - 10 tuổi):</strong> Giảm 25% giá vé cơ bản; trẻ em dưới 6 tuổi đi cùng người lớn được miễn vé (ngồi chung ghế).</li>
+                            <li><strong>Trẻ em:</strong> Giảm 25% giá vé cơ bản khi đặt ghế riêng.</li>
                         </ul>
                     </div>
                 </div>
             </div>
 
             <!-- POLICY 4: HOÀN HỦY VÉ -->
-            <div id="hoan-huy" class="card" style="padding: 28px; border-left: 4px solid var(--accent);">
-                <div style="display: flex; align-items: flex-start; gap: 16px;">
+            <div id="hoan-huy" class="card" style="border-left: 4px solid var(--accent);">
+                <div class="policy-summary">
                     <div style="width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--accent-subtle); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     </div>
@@ -113,21 +113,24 @@
                         <p style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0 0 10px 0;">
                             Mức phí hủy vé được hệ thống tự động tính toán dựa trên khoảng thời gian từ lúc gửi yêu cầu hủy tới giờ khởi hành chuyến đi:
                         </p>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+                        <div class="policy-fees">
                             <div style="background: var(--surface-alt); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
                                 <strong style="display: block; font-size: 13px; color: var(--primary);">Hàng không (Máy bay)</strong>
                                 <span style="font-size: 12.5px; color: var(--text-secondary); display: block; margin-top: 4px;">
-                                    &bull; Hủy trước &ge; 24h: Phí 10%<br>
-                                    &bull; Hủy trong vòng 24h: Phí 30%<br>
+                                    &bull; Hủy từ 24 giờ trở lên: <span th:text="${airRules.earlyCancellationPercent + '%'}"></span><br>
+                                    &bull; Hủy dưới 24 giờ: <span th:text="${airRules.standardCancellationPercent + '%'}"></span><br>
+                                    &bull; Đổi vé: <span th:text="${airRules.exchangePercent + '% giá chặng cũ'}"></span><br>
                                     &bull; Sau giờ khởi hành: Không hoàn tiền
                                 </span>
                             </div>
                             <div style="background: var(--surface-alt); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
                                 <strong style="display: block; font-size: 13px; color: var(--train-accent);">Đường sắt (Tàu hỏa)</strong>
                                 <span style="font-size: 12.5px; color: var(--text-secondary); display: block; margin-top: 4px;">
-                                    &bull; Hủy trước &ge; 24h: Phí 10%<br>
-                                    &bull; Hủy từ 4h - 24h: Phí 20%<br>
-                                    &bull; Dưới 4h: Không hoàn tiền
+                                    &bull; Hủy từ 24 giờ trở lên: <span th:text="${trainRules.earlyCancellationPercent + '%'}"></span><br>
+                                    &bull; Hủy từ 4 đến dưới 24 giờ: <span th:text="${trainRules.standardCancellationPercent + '%'}"></span><br>
+                                    &bull; Hủy dưới 4 giờ: <span th:text="${trainRules.lateCancellationPercent + '%'}"></span><br>
+                                    &bull; Đổi vé: <span th:text="${trainRules.exchangePercent + '% giá chặng cũ'}"></span><br>
+                                    &bull; Sau giờ khởi hành: Không hoàn tiền
                                 </span>
                             </div>
                         </div>
@@ -135,18 +138,18 @@
                 </div>
             </div>
 
-            <section id="hanh-ly" class="card" style="padding: 28px">
+            <section id="hanh-ly" class="card">
                 <h2>Hành lý xách tay và ký gửi</h2>
                 <p>Xem mức hành lý hiển thị trên vé máy bay khi chọn chuyến. Kiểm tra với hãng vận chuyển về kích thước kiện xách tay, hành lý ký gửi và phí mua thêm trước khi khởi hành.</p>
             </section>
-            <section id="du-lieu" class="card" style="padding: 28px">
+            <section id="du-lieu" class="card">
                 <h2>Thông tin cá nhân dùng khi đặt vé</h2>
                 <p>TobiGo lưu thông tin liên hệ của người đặt và thông tin hành khách để quản lý đặt chỗ, kiểm tra giấy tờ và gửi vé. Giữ riêng mã đặt chỗ và thông tin tra cứu của bạn.</p>
                 <p>Khi đăng ký bản tin, địa chỉ email được lưu vào danh sách nhận tin.</p>
             </section>
         </div>
 
-        <div style="text-align: center; margin-top: 36px;">
+        <div class="policy-cta" style="text-align: center; margin-top: 36px;">
             <a href="/catalog" class="btn btn-primary btn-lg">
                 Khám Phá Vé &amp; Đặt Chuyến Ngay ➔
             </a>

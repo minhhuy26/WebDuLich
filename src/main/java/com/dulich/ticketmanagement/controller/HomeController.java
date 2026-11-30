@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.SystemStatsDto;
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.repository.*;
+import com.dulich.ticketmanagement.service.TicketOperationsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,16 +24,18 @@ public class HomeController {
     private final ReservationRepository reservationRepository;
     private final TransDetailRepository transDetailRepository;
     private final DataSource dataSource;
+    private final TicketOperationsService ticketOperations;
 
     @Autowired
     public HomeController(UserRepository userRepository,
                           ReservationRepository reservationRepository,
                           TransDetailRepository transDetailRepository,
-                          DataSource dataSource) {
+                          DataSource dataSource, TicketOperationsService ticketOperations) {
         this.userRepository = userRepository;
         this.reservationRepository = reservationRepository;
         this.transDetailRepository = transDetailRepository;
         this.dataSource = dataSource;
+        this.ticketOperations = ticketOperations;
     }
 
     @GetMapping("/")
@@ -65,7 +68,9 @@ public class HomeController {
     }
 
     @GetMapping("/policies")
-    public String policies() {
+    public String policies(Model model) {
+        model.addAttribute("airRules", ticketOperations.getPolicy(TransportType.AIR));
+        model.addAttribute("trainRules", ticketOperations.getPolicy(TransportType.TRAIN));
         return "policy/policies";
     }
 }

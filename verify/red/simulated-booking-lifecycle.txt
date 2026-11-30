@@ -1,0 +1,4 @@
+FAIL the simulated transaction ignores the chosen payment method when the service is deliberately changed to use VNPAY in an isolated source copy.
+Case PaymentServiceTest#simulationUsesSelectedMethodAndTheAmountFromTheReservation.
+org.opentest4j.AssertionFailedError: expected: <BANK_TRANSFER> but was: <VNPAY>
+[ERROR]   PaymentServiceTest.simulationUsesSelectedMethodAndTheAmountFromTheReservation:54 expected: <BANK_TRANSFER> but was: <VNPAY>

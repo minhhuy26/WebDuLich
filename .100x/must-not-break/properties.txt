@@ -1,0 +1,8 @@
+holds      home-date-order  invariant, sampled  Homepage flight and rail dates display DD/MM/YYYY and submit the same calendar date in ISO order.
+holds      catalog-date-order  invariant, sampled  Flight and train results preserve outbound and return dates in day/month/year order across search and refiltering.
+holds      return-step-date  invariant, sampled  The selected return day stays day-first across the outbound selection and return search, with arrival day as its lower bound.
+holds      vnpay-ipn-validation  precondition, sampled  A signed VNPAY callback must match an existing payment attempt and the reserved amount before it can change tickets.
+holds      consultation-slot  invariant, sampled  A consultation cannot be assigned to a consultant with an overlapping active appointment, including older appointments linked to a booking.
+holds      admin-expired-review  precondition, sampled  Operator approval cannot be created for an expired hold, including before seat cleanup.
+holds      admin-legacy-revenue  invariant, sampled  The revenue CSV distinguishes confirmed VNPAY Sandbox transactions from legacy and simulated transactions, including legacy VNPAY references.
+holds      sandbox-booking-lifecycle  postcondition, sampled  A new reservation uses HTTP 303 and its seats issue exactly once after a matching signed success. A decline releases seats and late success cannot reissue them.

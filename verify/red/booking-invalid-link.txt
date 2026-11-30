@@ -1,0 +1,1 @@
+FAIL missingBookingLinkParameterReturnsClientError. Expected HTTP 400, got HTTP 500.

@@ -1,0 +1,68 @@
+{
+  "entries": [
+    {
+      "slot": 1,
+      "lens": "code",
+      "briefedAt": "2026-11-30T06:56:00.984Z",
+      "briefHead": "5999e305ea1bfd2f7e9f03072c8cd5d41827c03e",
+      "closedAt": "2026-11-30T06:56:34.410Z",
+      "findingsHash": "7c6270509ee61ff8494cfb424985ef4ca8dac378",
+      "ready": false,
+      "counts": {
+        "flags": 2,
+        "accepted": 2,
+        "rejected": 0,
+        "deferred": 0
+      },
+      "severities": {
+        "blocker": 0,
+        "major": 1,
+        "minor": 1,
+        "nit": 0
+      }
+    },
+    {
+      "slot": 2,
+      "lens": "product",
+      "briefedAt": "2026-11-30T06:56:34.688Z",
+      "briefHead": "5999e305ea1bfd2f7e9f03072c8cd5d41827c03e",
+      "closedAt": "2026-11-30T07:08:56.513Z",
+      "findingsHash": "17f3c256abe54dfc4d5c0c48e3da4cca18f73488",
+      "ready": false,
+      "counts": {
+        "flags": 3,
+        "accepted": 3,
+        "rejected": 0,
+        "deferred": 0
+      },
+      "severities": {
+        "blocker": 0,
+        "major": 1,
+        "minor": 2,
+        "nit": 0
+      }
+    },
+    {
+      "slot": 3,
+      "lens": "ship",
+      "briefedAt": "2026-11-30T07:08:57.171Z",
+      "briefHead": "5999e305ea1bfd2f7e9f03072c8cd5d41827c03e",
+      "closedAt": "2026-11-30T07:13:59.599Z",
+      "findingsHash": "6ca6f56785be086c49614415afc23cf8b45ba262",
+      "ready": false,
+      "counts": {
+        "flags": 1,
+        "accepted": 1,
+        "rejected": 0,
+        "deferred": 0
+      },
+      "severities": {
+        "blocker": 0,
+        "major": 1,
+        "minor": 0,
+        "nit": 0
+      }
+    }
+  ],
+  "current": null
+}

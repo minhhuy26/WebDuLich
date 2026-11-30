@@ -23,6 +23,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     Optional<Reservation> findByBookingCode(String bookingCode);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Reservation r WHERE r.bookingCode = :code")
+    Optional<Reservation> lockByBookingCode(@Param("code") String bookingCode);
+
     @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.tickets WHERE r.bookingCode = :code")
     Optional<Reservation> findByBookingCodeWithTickets(@Param("code") String code);
 
@@ -36,7 +40,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findByTransportTypeOrderByCreatedAtDesc(TransportType transportType);
 
-    @Query("SELECT r FROM Reservation r WHERE r.status = :status AND r.holdExpiresAt < :now")
+    @Query("""
+            SELECT r FROM Reservation r WHERE r.status = :status
+              AND (r.holdExpiresAt <= :now OR r.departureDate <= :now OR EXISTS (
+                SELECT t.id FROM Ticket t WHERE t.reservation = r
+                  AND COALESCE(t.revisedDepartureTime, t.departureTime) <= :now
+              ))
+            """)
     List<Reservation> findExpiredReservations(@Param("status") ReservationStatus status, @Param("now") LocalDateTime now);
 
     @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.tickets LEFT JOIN FETCH r.user ORDER BY r.createdAt DESC")
@@ -64,6 +74,17 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     long countByHasConsultationTrueAndConsultationStatus(AppointmentStatus status);
 
-    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.hasConsultation = true AND r.consultationStatus <> 'CANCELLED' AND r.consultationDate >= :startDate AND r.consultationDate <= :endDate")
+    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.hasConsultation = true " +
+           "AND r.consultationStatus IN ('PENDING', 'CONFIRMED', 'COMPLETED') AND r.status NOT IN ('CANCELLED', 'EXPIRED') " +
+           "AND r.consultationDate >= :startDate AND r.consultationDate < :endDate")
     long countConsultationsOnDate(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+
+    @Query("SELECT r.consultationDate FROM Reservation r WHERE r.assignedConsultant.id = :operatorId " +
+           "AND r.hasConsultation = true AND r.consultationStatus IN ('PENDING', 'CONFIRMED') " +
+           "AND r.status NOT IN ('CANCELLED', 'EXPIRED') AND r.id <> :excludedId " +
+           "AND r.consultationDate >= :start AND r.consultationDate < :end")
+    List<LocalDateTime> findActiveConsultationTimes(@Param("operatorId") long operatorId,
+                                                    @Param("excludedId") long excludedId,
+                                                    @Param("start") LocalDateTime start,
+                                                    @Param("end") LocalDateTime end);
 }

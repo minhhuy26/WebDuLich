@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TravelPlace;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import java.time.LocalDate;
@@ -11,24 +12,36 @@ import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import java.util.List;
-import java.util.regex.Pattern;
 
 public final class TripInventory {
-    private static final Pattern AIRPORT = Pattern.compile("\\(([A-Z]{3})\\)");
-
-    private TripInventory() {}
-
-    private static String station(String place) {
-        var code = AIRPORT.matcher(place);
-        return code.find() ? code.group(1) : place.trim();
+    private TripInventory() {
     }
 
     public static boolean isReturn(Ticket outbound, Ticket inbound, LocalDate date) {
         return date != null && inbound.getTransportType() == outbound.getTransportType()
-                && inbound.getDepartureTime().toLocalDate().equals(date)
-                && inbound.getDepartureTime().isAfter(outbound.getArrivalTime())
-                && station(inbound.getDeparturePlace()).equalsIgnoreCase(station(outbound.getArrivalPlace()))
-                && station(inbound.getArrivalPlace()).equalsIgnoreCase(station(outbound.getDeparturePlace()));
+                && inbound.getEffectiveDepartureTime().toLocalDate().equals(date)
+                && inbound.getEffectiveDepartureTime().isAfter(outbound.getEffectiveArrivalTime())
+                && TravelPlace.same(inbound.getDeparturePlace(), outbound.getArrivalPlace())
+                && TravelPlace.same(inbound.getArrivalPlace(), outbound.getDeparturePlace());
+    }
+
+    public static boolean sameRoute(Ticket left, Ticket right) {
+        return left.getTransportType() == right.getTransportType()
+                && TravelPlace.same(left.getDeparturePlace(), right.getDeparturePlace())
+                && TravelPlace.same(left.getArrivalPlace(), right.getArrivalPlace());
+    }
+
+    public static boolean sameTrip(Ticket left, Ticket right) {
+        return sameRoute(left, right) && left.getVehicleCode().equals(right.getVehicleCode())
+                && left.getDepartureTime().equals(right.getDepartureTime());
+    }
+
+    public static List<Ticket> canonicalSeats(List<Ticket> trip) {
+        var seatNumbers = new java.util.HashSet<String>();
+        return trip.stream().sorted(Comparator.comparing((Ticket t) -> t.getStatus() == TicketStatus.AVAILABLE)
+                        .thenComparing(Ticket::getId))
+                .filter(t -> seatNumbers.add(t.getSeatNumber().trim().toUpperCase(java.util.Locale.ROOT)))
+                .toList();
     }
 
     public static List<Ticket> seats(Ticket fare, List<Ticket> trip) {
@@ -47,16 +60,35 @@ public final class TripInventory {
         }
     }
 
+    public static List<Ticket> upcomingTrips(List<Ticket> tickets) {
+        LocalDateTime now = LocalDateTime.now();
+        return tickets.stream().filter(ticket -> ticket.getEffectiveDepartureTime().isAfter(now))
+                .sorted(Comparator.comparing(Ticket::getEffectiveDepartureTime))
+                .collect(Collectors.toMap(Trip::of, ticket -> ticket, (first, duplicate) -> first, LinkedHashMap::new))
+                .values().stream().toList();
+    }
+
+    record Trip(TransportType type, String code, LocalDateTime time, String from, String to) {
+        static Trip of(Ticket ticket) {
+            return new Trip(ticket.getTransportType(), ticket.getVehicleCode(), ticket.getDepartureTime(),
+                    ticket.getDeparturePlace(), ticket.getArrivalPlace());
+        }
+    }
+
     public static List<Ticket> availableFares(List<Ticket> inventory, int passengers) {
         checkPartySize(passengers);
-        LocalDateTime now = LocalDateTime.now();
-        var groups = inventory.stream().filter(t -> t.getStatus() == TicketStatus.AVAILABLE
-                        && t.getDepartureTime().isAfter(now))
+        var groups = inventory.stream().filter(t -> t.getStatus() == TicketStatus.AVAILABLE)
                 .collect(Collectors.groupingBy(Fare::of, LinkedHashMap::new, Collectors.toList()));
         return groups.values().stream()
                 .filter(group -> group.size() >= passengers)
                 .map(group -> group.stream().min(Comparator.comparing(Ticket::getId)).orElseThrow())
-                .sorted(Comparator.comparing(Ticket::getDepartureTime)).toList();
+                .sorted(Comparator.comparing(Ticket::getEffectiveDepartureTime)).toList();
+    }
+
+    public static boolean canBookAt(Ticket ticket, LocalDateTime now) {
+        var departure = ticket.getEffectiveDepartureTime();
+        return departure.isAfter(now) && (ticket.getTransportType() != TransportType.TRAIN
+                || !departure.isBefore(now.plusMinutes(30)));
     }
 
     public static List<Ticket> available(List<Ticket> seats) {

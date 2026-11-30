@@ -210,6 +210,37 @@ public class Reservation {
         this.departureDate = departureDate;
     }
 
+    public boolean isReturnTicket(Ticket ticket) {
+        return Boolean.TRUE.equals(isRoundTrip)
+                && TravelPlace.same(arrivalPlace, ticket.getDeparturePlace())
+                && TravelPlace.same(departurePlace, ticket.getArrivalPlace());
+    }
+
+    public LocalDateTime getEffectiveDepartureDate() {
+        if (tickets == null) {
+            return departureDate;
+        }
+        return tickets.stream().filter(ticket -> !isReturnTicket(ticket))
+                .findFirst().map(Ticket::getEffectiveDepartureTime).orElse(departureDate);
+    }
+
+    public LocalDateTime getEffectiveReturnDate() {
+        if (tickets == null) {
+            return returnDate;
+        }
+        return tickets.stream().filter(this::isReturnTicket)
+                .findFirst().map(Ticket::getEffectiveDepartureTime).orElse(returnDate);
+    }
+
+    public boolean hasScheduleConflict() {
+        if (!Boolean.TRUE.equals(isRoundTrip) || tickets == null) {
+            return false;
+        }
+        LocalDateTime inbound = getEffectiveReturnDate();
+        return inbound != null && tickets.stream().filter(ticket -> !isReturnTicket(ticket))
+                .anyMatch(ticket -> !inbound.isAfter(ticket.getEffectiveArrivalTime()));
+    }
+
     public LocalDateTime getReturnDate() {
         return returnDate;
     }
@@ -252,6 +283,20 @@ public class Reservation {
 
     public LocalDateTime getHoldExpiresAt() {
         return holdExpiresAt;
+    }
+
+    public LocalDateTime getPaymentDeadline() {
+        LocalDateTime deadline = earlier(holdExpiresAt, departureDate);
+        if (tickets != null) {
+            for (Ticket ticket : tickets) {
+                deadline = earlier(deadline, ticket.getEffectiveDepartureTime());
+            }
+        }
+        return deadline;
+    }
+
+    private LocalDateTime earlier(LocalDateTime first, LocalDateTime second) {
+        return first == null || (second != null && second.isBefore(first)) ? second : first;
     }
 
     public void setHoldExpiresAt(LocalDateTime holdExpiresAt) {

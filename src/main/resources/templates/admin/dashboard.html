@@ -12,9 +12,9 @@
 <body>
 
     <!-- NAVBAR -->
-    <header class="navbar-wrapper">
+    <header class="navbar-wrapper admin-header">
         <div class="app-container-lg">
-            <nav class="navbar">
+            <nav class="navbar admin-navbar" aria-label="Điều hướng quản trị">
                 <a href="/" class="nav-brand">
                     <div class="brand-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
@@ -27,6 +27,7 @@
                     <a href="/admin/reservations" class="btn btn-outline btn-sm">Quản Lý Đơn Vé</a>
                     <a href="/admin/tickets" class="btn btn-outline btn-sm">Kho Vé Máy Bay &amp; Tàu Hỏa</a>
                     <a href="/admin/appointments" class="btn btn-outline btn-sm">Lịch Hẹn Tư Vấn</a>
+                    <a href="#reports" class="btn btn-outline btn-sm">Xuất báo cáo</a>
                     <a sec:authorize="hasAuthority('ROLE_ADMIN')" href="/admin/users" class="btn btn-outline btn-sm">Phân Quyền User</a>
                     
                     <form method="post" th:action="@{/logout}" style="margin: 0; display: inline;">
@@ -47,10 +48,9 @@
             <!-- PAGE TITLE -->
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px;">
                 <div>
-                    <h1 style="font-size: 24px; font-weight: 800; color: var(--primary); margin: 0;">
+                    <h1 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 0;">
                         Dashboard Điều Hành &amp; Báo Cáo Doanh Thu
                     </h1>
-                    <small style="color: var(--text-muted);">Mô hình 5 bảng chuẩn theo đúng Rubric và đặc tả kiến trúc của Giảng viên.</small>
                 </div>
                 <div>
                     <span sec:authorize="hasAuthority('ROLE_ADMIN')" class="badge badge-danger" style="padding: 6px 12px; font-size: 12px;">Quyền: ROLE_ADMIN</span>
@@ -61,12 +61,11 @@
             <!-- KPI STATS CARDS -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px;">
                 <div class="card" style="padding: 20px; border-left: 4px solid #059669;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Doanh Thu Đã Thu</div>
+                    <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Giá trị đơn đã xuất vé</div>
                     <div style="font-size: 24px; font-weight: 900; color: #059669; margin: 4px 0;"
                          th:text="${#numbers.formatDecimal(totalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                         1,620,000 đ
                     </div>
-                    <small style="color: var(--text-muted);">Bảng <code>trans_details</code></small>
                 </div>
 
                 <div class="card" style="padding: 20px; border-left: 4px solid var(--primary);">
@@ -74,7 +73,6 @@
                     <div style="font-size: 24px; font-weight: 900; color: var(--primary); margin: 4px 0;" th:text="${totalReservations}">
                         1
                     </div>
-                    <small style="color: var(--text-muted);">Bảng <code>reservations</code></small>
                 </div>
 
                 <div class="card" style="padding: 20px; border-left: 4px solid #d97706;">
@@ -82,7 +80,6 @@
                     <div style="font-size: 24px; font-weight: 900; color: #d97706; margin: 4px 0;" th:text="${holdingCount}">
                         0
                     </div>
-                    <small style="color: var(--text-muted);">Trạng thái <code>CREATED</code></small>
                 </div>
 
                 <div class="card" style="padding: 20px; border-left: 4px solid #7c3aed;">
@@ -90,7 +87,6 @@
                     <div style="font-size: 24px; font-weight: 900; color: #7c3aed; margin: 4px 0;" th:text="${totalAppointments}">
                         3
                     </div>
-                    <small style="color: var(--text-muted);">Bảng <code>appointments</code></small>
                 </div>
 
                 <div class="card" style="padding: 20px; border-left: 4px solid #0284c7;">
@@ -98,14 +94,32 @@
                     <div style="font-size: 24px; font-weight: 900; color: #0284c7; margin: 4px 0;" th:text="${totalTickets}">
                         12
                     </div>
-                    <small style="color: var(--text-muted);">Bảng <code>tickets</code></small>
                 </div>
             </div>
+
+            <section id="reports" class="card" aria-labelledby="reports-title" style="margin-bottom: 28px; padding: 20px;">
+                <h2 id="reports-title" style="font-size: 16px; font-weight: 800; margin: 0 0 6px; color: var(--text-primary);">Xuất báo cáo CSV</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 16px;">
+                    Báo cáo doanh thu lọc theo ngày ghi nhận giao dịch. Báo cáo vận hành lọc theo ngày tạo đơn.
+                </p>
+                <form method="get" th:action="@{/admin/reports/revenue.csv}" style="display: flex; align-items: end; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <label class="form-label" for="report-from">Từ ngày</label>
+                        <input class="form-control" type="date" id="report-from" name="from" th:value="${reportFrom}" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="report-through">Đến ngày</label>
+                        <input class="form-control" type="date" id="report-through" name="through" th:value="${reportThrough}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Tải báo cáo doanh thu</button>
+                    <button type="submit" class="btn btn-outline" th:formaction="@{/admin/reports/operations.csv}">Tải báo cáo vận hành</button>
+                </form>
+            </section>
 
             <!-- RECENT RESERVATIONS -->
             <div class="card" style="margin-bottom: 28px; padding: 0; overflow: hidden;">
                 <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                    <h2 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--primary);">
+                    <h2 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--text-primary);">
                         Đơn Đặt Chỗ Gần Đây (Reservations)
                     </h2>
                     <a href="/admin/reservations" class="btn btn-outline btn-sm">Xem Toàn Bộ &rarr;</a>
@@ -130,7 +144,7 @@
                                 <td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">Chưa có đơn nào</td>
                             </tr>
                             <tr th:each="r : ${recentReservations}">
-                                <td><strong style="font-family: var(--font-mono); color: var(--primary);" th:text="${r.bookingCode}">RES-001</strong></td>
+                                <td><strong style="font-family: var(--font-mono); color: var(--text-primary);" th:text="${r.bookingCode}">RES-001</strong></td>
                                 <td th:text="${r.customerName}">Trần Văn An</td>
                                 <td th:text="${r.customerPhone}">0912345678</td>
                                 <td><span class="badge badge-primary" th:text="${r.transportType.shortName}">Máy bay</span></td>
@@ -153,7 +167,7 @@
             <!-- RECENT APPOINTMENTS -->
             <div class="card" style="padding: 0; overflow: hidden;">
                 <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                    <h2 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--primary);">
+                    <h2 style="font-size: 16px; font-weight: 800; margin: 0; color: var(--text-primary);">
                         Lịch Hẹn Tư Vấn Cần Xử Lý (Appointments)
                     </h2>
                     <a href="/admin/appointments" class="btn btn-outline btn-sm">Xem Toàn Bộ &rarr;</a>
@@ -163,7 +177,7 @@
                     <table class="table-custom">
                         <thead>
                             <tr>
-                                <th>Mã Đơn Vé</th>
+                                <th>Mã hẹn / Mã đơn</th>
                                 <th>Khách Hàng</th>
                                 <th>SĐT</th>
                                 <th>Thời Gian Hẹn</th>
@@ -173,11 +187,20 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:if="${#lists.isEmpty(recentAppointments)}">
+                            <tr th:if="${#lists.isEmpty(recentAppointments) and #lists.isEmpty(recentStandaloneAppointments)}">
                                 <td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Không có đơn hẹn tư vấn nào</td>
                             </tr>
+                            <tr th:each="a : ${recentStandaloneAppointments}">
+                                <td><a th:href="@{/admin/appointments}" class="link" th:text="${a.appointmentCode}">HEN-001</a></td>
+                                <td th:text="${a.customerName}">Trần Văn An</td>
+                                <td th:text="${a.phone}">0912345678</td>
+                                <td th:text="${#temporals.format(a.preferredDate, 'dd/MM/yyyy HH:mm')}">11/11/2026 09:00</td>
+                                <td><span class="badge badge-primary" th:text="${a.transportType != null ? a.transportType.shortName : 'Chưa chọn'}">Máy bay</span></td>
+                                <td><span class="badge" th:classappend="${a.status.name() == 'PENDING' ? 'badge-warning' : (a.status.name() == 'CONFIRMED' ? 'badge-success' : 'badge-neutral')}" th:text="${a.status.displayName}">Chờ tiếp nhận</span></td>
+                                <td style="font-size: 12px; color: var(--text-muted);" th:text="${a.notes != null ? a.notes : '-'}">-</td>
+                            </tr>
                             <tr th:each="a : ${recentAppointments}">
-                                <td><a th:href="@{'/reservations/' + ${a.bookingCode}}" style="font-family: var(--font-mono); font-weight: 700; color: var(--primary); text-decoration: none;" th:text="${a.bookingCode}">RES-001</a></td>
+                                <td><a th:href="@{'/reservations/' + ${a.bookingCode}}" style="font-family: var(--font-mono); font-weight: 700; color: var(--text-primary);" th:text="${a.bookingCode}">RES-001</a></td>
                                 <td th:text="${a.customerName}">Trần Văn An</td>
                                 <td th:text="${a.customerPhone}">0912345678</td>
                                 <td th:text="${#temporals.format(a.consultationDate, 'dd/MM/yyyy HH:mm')}">11/11/2026 09:00</td>

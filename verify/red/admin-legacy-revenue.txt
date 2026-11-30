@@ -1,0 +1,4 @@
+Seeded defect: classified a VNPAY payment by its transactionReference prefix instead of its payment code and order ID in AdminOperationsService.exportRevenue, in an isolated copy.
+Check: AdminOperationsIntegrationTest.csvSeparatesPaymentSourcesAndUsesInclusiveDatesForStaffOnly with booking.sql.tests=true on a scratch SQL Server database.
+FAIL The legacy payment with a VNPAY-REF-88776655 reference was not included in the legacy receipts column as expected.
+Maven: Tests run: 1, Failures: 1, Errors: 0, Skipped: 0.

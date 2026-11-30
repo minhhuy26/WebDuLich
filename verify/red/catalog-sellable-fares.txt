@@ -1,0 +1,2 @@
+FAIL trainTooCloseToDepartureIsNotOffered and updatedAirRulesChangeFareAndEnforceLimitAcrossSeats. The catalog offered a train leaving in 20 minutes and a flight that had reached its advance sales quota.
+FAIL both cases opened via saved booking links. Expected enoughSeats=false, got true.

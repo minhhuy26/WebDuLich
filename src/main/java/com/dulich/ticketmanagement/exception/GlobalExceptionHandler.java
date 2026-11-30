@@ -7,6 +7,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
@@ -65,6 +67,17 @@ public class GlobalExceptionHandler {
         mav.addObject("status", 404);
         mav.addObject("error", "Đường dẫn không tồn tại");
         mav.addObject("message", "Trang hoặc tài nguyên '" + ex.getResourcePath() + "' không tồn tại trên hệ thống.");
+        return mav;
+    }
+
+    @ExceptionHandler({ServletRequestBindingException.class, MethodArgumentTypeMismatchException.class})
+    public ModelAndView handleRequestParameters() {
+        ModelAndView mav = new ModelAndView("error");
+        mav.setStatus(HttpStatus.BAD_REQUEST);
+        mav.addObject("timestamp", LocalDateTime.now());
+        mav.addObject("status", 400);
+        mav.addObject("error", "Thông tin trong liên kết không hợp lệ");
+        mav.addObject("message", "Liên kết thiếu thông tin hoặc dữ liệu gửi lên sai định dạng. Vui lòng quay lại và thử lại.");
         return mav;
     }
 

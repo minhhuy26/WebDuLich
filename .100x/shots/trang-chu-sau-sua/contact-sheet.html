@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen sizes</title>
+<style>:root{color-scheme:light dark;--bg:#f4f1ea;--panel:#fffdf8;--ink:#1b1a17;--muted:#645f55;--line:#ddd7c9;--bad:#a3281f}
+@media (prefers-color-scheme:dark){:root{--bg:#121110;--panel:#1b1a18;--ink:#f1eee6;--muted:#a8a294;--line:#2d2b27;--bad:#ff9d94}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+h1{font:700 1.5rem/1.2 ui-serif,Georgia,"Times New Roman",serif;margin:0 0 4px}
+.target,.sum{margin:0;color:var(--muted);font-size:.875rem}
+.sum{margin:4px 0 20px}
+main{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));align-items:start}
+figure{margin:0;min-width:0}
+figure a{display:block}
+img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;background:var(--panel);border:1px solid var(--line);border-radius:0}
+figcaption{padding-top:6px;color:var(--muted);font-size:.875rem}
+figcaption strong{color:var(--ink)}
+.bad{color:var(--bad);font-weight:700}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}</style>
+</head>
+<body>
+<h1>Screen sizes</h1>
+<p class="target" title="http://127.0.0.1:59553/">http://127.0.0.1:59553/</p>
+<p class="sum">0 broken, 0 weak, across 2 sizes and 1 state. Open a picture to see it full size.</p>
+<main><figure><a href="custom-1440x900-1x__initial.png"><img src="custom-1440x900-1x__initial.png" alt="Custom size, 1440 by 900, first screen" loading="lazy"></a><figcaption><strong>Custom size, 1440 by 900</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure>
+<figure><a href="custom-390x844-1x__initial.png"><img src="custom-390x844-1x__initial.png" alt="Custom size, 390 by 844, first screen" loading="lazy"></a><figcaption><strong>Custom size, 390 by 844</strong><br>first screen. <span>0 broken</span>, 0 weak</figcaption></figure></main>
+</body>
+</html>

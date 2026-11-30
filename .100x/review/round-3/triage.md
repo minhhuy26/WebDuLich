@@ -1,0 +1,1 @@
+F1 accept. Both public and linked forms now share src/main/resources/static/js/appointment-date.js. The final browser run checked the edited ticket date and last start 17:00, with evidence in .100x/shots/booking-workflows-final/ticket-consultation-preview.png.

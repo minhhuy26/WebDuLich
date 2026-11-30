@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quy tắc giá và phí vé</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="container" style="max-width: 860px; margin: 0 auto; padding: 32px 16px;">
+    <a th:href="@{/admin/tickets}" class="btn btn-outline btn-sm">Về quản lý kho vé</a>
+    <h1>Quy tắc giá và phí vé</h1>
+    <nav aria-label="Loại phương tiện" style="display: flex; gap: 8px; margin: 16px 0;">
+        <a th:each="type : ${types}" th:href="@{/admin/tickets/rules(type=${type.name()})}"
+           class="btn btn-sm" th:classappend="${type == rules.transportType ? 'btn-primary' : 'btn-outline'}"
+           th:attr="aria-current=${type == rules.transportType ? 'page' : null}" th:text="${type.shortName}"></a>
+    </nav>
+    <p th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></p>
+    <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
+    <form class="card" method="post" th:action="@{/admin/tickets/rules}" style="padding: 24px;">
+        <input type="hidden" name="type" th:value="${rules.transportType.name()}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 16px;">
+            <label>Phí dịch vụ mỗi khách (VNĐ)
+                <input class="form-control" type="number" name="serviceFee" min="0" step="0.01" required th:value="${rules.serviceFee}">
+            </label>
+            <label>Phí hủy từ 24 giờ trở lên (%)
+                <input class="form-control" type="number" name="early" min="0" max="100" required th:value="${rules.earlyCancellationPercent}">
+            </label>
+            <label>
+                <span th:text="${rules.transportType.name() == 'AIR' ? 'Phí hủy dưới 24 giờ (%)' : 'Phí hủy từ 4 đến dưới 24 giờ (%)'}"></span>
+                <input class="form-control" type="number" name="standard" min="0" max="100" required th:value="${rules.standardCancellationPercent}">
+            </label>
+            <label th:if="${rules.transportType.name() == 'TRAIN'}">Phí hủy dưới 4 giờ (%)
+                <input class="form-control" type="number" name="late" min="0" max="100" required th:value="${rules.lateCancellationPercent}">
+            </label>
+            <label>Phí đổi theo giá chặng cũ (%)
+                <input class="form-control" type="number" name="exchange" min="0" max="100" required th:value="${rules.exchangePercent}">
+            </label>
+            <label th:if="${rules.transportType.name() == 'AIR'}">Mở bán sớm khi còn ít nhất (giờ)
+                <input class="form-control" type="number" name="advanceHours" min="0" max="8760" required th:value="${rules.advanceSaleHours}">
+            </label>
+            <label th:if="${rules.transportType.name() == 'AIR'}">Số chỗ tối đa mỗi chuyến trong đợt sớm
+                <input class="form-control" type="number" name="advanceSeats" min="0" max="1000" required th:value="${rules.advanceSeatLimit}">
+            </label>
+        </div>
+        <p th:if="${rules.transportType.name() == 'AIR'}" class="text-muted">Đặt số giờ bằng 0 để tắt hạn mức mở bán sớm.</p>
+        <p class="text-muted">Phí dịch vụ áp dụng khi giữ chỗ hoặc đổi vé. Mức phí hủy và đổi áp dụng tại thời điểm khách thao tác.</p>
+        <button class="btn btn-primary" type="submit">Lưu quy tắc</button>
+    </form>
+</main>
+</body>
+</html>

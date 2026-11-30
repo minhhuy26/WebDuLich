@@ -1,0 +1,3 @@
+error verify. 72 changed code files have no rule and no waiver in the project: build_comprehensive_final_report.py, create_full_project_report.py, docs/generate_architecture_diagram.py, docs/generate_db_service_diagrams.py, docs/generate_db_service_report.py, docs/generate_db_service_report_humanized.py and 66 more. 100x verify gaps says what to do
+warn  60 files have uncommitted changes. Commit before finish so the run can be rebuilt
+warn  run.json says 2 polish passes but git has 0 polish tags

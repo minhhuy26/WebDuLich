@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 @Table(name = "GiaoDich")
 public class TransDetail {
 
+    public static final String DEMO_CODE_PREFIX = "DEMO-";
+    public static final String EXCHANGE_CODE_PREFIX = DEMO_CODE_PREFIX + "DOI-";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -107,6 +110,19 @@ public class TransDetail {
 
     public PaymentMethod getPaymentMethod() {
         return paymentMethod;
+    }
+
+    public boolean isDemoPayment() {
+        return paymentMethod == PaymentMethod.CASH && paymentCode != null && paymentCode.startsWith(DEMO_CODE_PREFIX);
+    }
+
+    public boolean isSimulatedCheckout() {
+        return (isDemoPayment() || (transactionReference != null && transactionReference.startsWith("SIM-")))
+                && !paymentCode.startsWith(EXCHANGE_CODE_PREFIX);
+    }
+
+    public String getPaymentMethodLabel() {
+        return isDemoPayment() ? "Thanh toán giả lập" : paymentMethod.getDisplayName();
     }
 
     public void setPaymentMethod(PaymentMethod paymentMethod) {

@@ -2,7 +2,8 @@
 -- HỆ THỐNG QUẢN LÝ ĐẶT VÉ DU LỊCH (TRAVEL TICKET BOOKING & MANAGEMENT PORTAL)
 -- CSDL: Microsoft SQL Server (DatVeDuLich)
 -- CẤU TRÚC: CHUẨN 4 BẢNG CỐT LÕI (NguoiDung, DonDatCho, Ve, GiaoDich)
--- Lịch hẹn tư vấn được tích hợp trực tiếp vào Đơn Đặt Chỗ (chỉ xuất hiện sau khi đặt vé xong)
+-- Các lịch hẹn gắn với đơn hiện có vẫn dùng DonDatCho.
+-- Bảng đặt lịch độc lập và phê duyệt được bổ sung khi ứng dụng khởi động.
 -- Toàn bộ tên bảng và trường thuộc tính chuẩn hóa 100% Tiếng Việt
 -- ==========================================================================================
 
@@ -10,6 +11,11 @@ USE DatVeDuLich;
 GO
 
 -- 1. XÓA BẢNG NẾU ĐÃ TỒN TẠI (Theo thứ tự khóa ngoại, dọn sạch cả bảng snake_case)
+IF OBJECT_ID('dbo.PheDuyetDonDatCho', 'U') IS NOT NULL DROP TABLE dbo.PheDuyetDonDatCho;
+IF OBJECT_ID('dbo.LichHenTuVan', 'U') IS NOT NULL DROP TABLE dbo.LichHenTuVan;
+IF OBJECT_ID('dbo.LichLamViecTuVan', 'U') IS NOT NULL DROP TABLE dbo.LichLamViecTuVan;
+IF OBJECT_ID('dbo.KhoaLichTuVan', 'U') IS NOT NULL DROP TABLE dbo.KhoaLichTuVan;
+
 IF OBJECT_ID('dbo.giao_dich', 'U') IS NOT NULL DROP TABLE dbo.giao_dich;
 IF OBJECT_ID('dbo.GiaoDich', 'U') IS NOT NULL DROP TABLE dbo.GiaoDich;
 IF OBJECT_ID('dbo.trans_details', 'U') IS NOT NULL DROP TABLE dbo.trans_details;

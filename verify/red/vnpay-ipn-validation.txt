@@ -1,0 +1,6 @@
+FAIL validly signed callback with a mismatched amount was accepted when the amount guard was disabled in a throwaway source copy.
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 2.648 s <<< FAILURE! -- in com.dulich.ticketmanagement.service.PaymentServiceTest
+org.opentest4j.AssertionFailedError: expected: <04> but was: <00>
+[ERROR]   PaymentServiceTest.validSignatureStillNeedsMatchingAmountAndExistingAttempt:105 expected: <04> but was: <00>
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE

@@ -83,15 +83,15 @@ function initSearchTabs() {
 function initCountdownTimers() {
   document.querySelectorAll('[data-countdown-target]').forEach(display => {
     const deadline = Number(display.dataset.countdownTarget);
-    const payment = document.getElementById('simulatePayment');
+    const paymentButtons = document.querySelectorAll('[data-hold-payment]');
     function update() {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       display.textContent = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
       if (remaining > 0) window.setTimeout(update, 500);
-      else if (payment) {
-        payment.disabled = true;
-        payment.textContent = 'Đã hết hạn giữ chỗ';
-      }
+      else paymentButtons.forEach(button => {
+        button.disabled = true;
+        if (button.dataset.holdPayment !== 'failure') button.textContent = 'Đã hết hạn giữ chỗ';
+      });
     }
     update();
   });

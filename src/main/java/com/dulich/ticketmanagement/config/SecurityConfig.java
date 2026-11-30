@@ -9,6 +9,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 
 @Configuration
 @EnableWebSecurity
@@ -31,8 +32,10 @@ public class SecurityConfig {
                 // 2. Tra cứu danh mục vé, tìm kiếm, chính sách và trang chủ (công khai)
                 .requestMatchers("/", "/catalog/**", "/tickets/**", "/flights/**", "/trains/**", "/policies", "/my-bookings/lookup").permitAll()
 
-                // 3. Quy trình Đặt vé & Giữ chỗ & Thanh toán (Công khai cho cả khách vãng lai và thành viên)
-                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/**").permitAll()
+                // Đơn mới gắn với tài khoản; đơn vãng lai cũ vẫn có thể tra cứu.
+                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/return",
+                        "/reservations/*/exchange").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
+                .requestMatchers("/reservations/**").permitAll()
                 .requestMatchers("/payments/**").permitAll()
 
                 // 4. Đặt lịch hẹn tư vấn trực tiếp (Workflow 4)
@@ -77,13 +80,15 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationSuccessHandler customAuthenticationSuccessHandler() {
+        var customerSuccess = new SavedRequestAwareAuthenticationSuccessHandler();
+        customerSuccess.setDefaultTargetUrl("/my-bookings");
         return (request, response, authentication) -> {
             boolean isStaffOrAdmin = authentication.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_OPERATOR"));
             if (isStaffOrAdmin) {
                 response.sendRedirect("/admin");
             } else {
-                response.sendRedirect("/my-bookings");
+                customerSuccess.onAuthenticationSuccess(request, response, authentication);
             }
         };
     }

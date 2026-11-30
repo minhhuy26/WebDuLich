@@ -40,7 +40,30 @@
             </form>
         </div>
 
-        <!-- APPOINTMENTS TABLE -->
+
+        <section th:if="${standaloneAppointments != null}" class="card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
+            <h2 style="font-size: 18px; margin: 18px 20px;">Lịch hẹn độc lập</h2>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead><tr><th>Mã lịch</th><th>Khách hàng</th><th>Giờ hẹn</th><th>Phương tiện</th><th>Chuyên viên</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(standaloneAppointments)}">
+                            <td colspan="6" class="text-muted" style="text-align: center; padding: 20px;">Chưa có lịch hẹn độc lập.</td>
+                        </tr>
+                        <tr th:each="a : ${standaloneAppointments}">
+                            <td><span style="font-family: var(--font-mono); overflow-wrap: anywhere; display: block; min-width: 110px; max-width: 175px;" th:text="${a.appointmentCode}"></span></td>
+                            <td><strong th:text="${a.customerName}"></strong><div th:text="${a.phone}"></div></td>
+                            <td th:text="${#temporals.format(a.preferredDate, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td th:text="${a.transportType.shortName}"></td>
+                            <td th:text="${a.assignedOperator.fullName}"></td>
+                            <td th:text="${a.status.displayName}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <h2 style="font-size: 18px; margin: 18px 0 10px;">Lịch hẹn gắn đơn vé</h2>
         <div class="card" style="padding: 0; overflow: hidden;">
             <div class="table-responsive">
                 <table class="table-custom">

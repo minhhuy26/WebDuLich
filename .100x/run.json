@@ -1,0 +1,33 @@
+{
+  "title": "Hoàn thiện thanh toán, tư vấn và quản trị",
+  "pitch": "Khách giữ chỗ, thanh toán sandbox hoặc đặt tư vấn trực tiếp. Nhân viên duyệt đơn và xuất báo cáo.",
+  "moment": "Khách nhìn thấy vé điện tử sau khi VNPAY xác nhận thanh toán.",
+  "runCmd": ".\\mvnw.cmd spring-boot:run",
+  "url": "http://127.0.0.1:51899/appointments/schedule",
+  "tryFirst": [
+    "Giữ một ghế và mở bước thanh toán VNPAY Sandbox.",
+    "Mở Hẹn Tư Vấn và gửi một lịch khi chưa có mã đơn.",
+    "Đăng nhập Operator, duyệt đơn và tải báo cáo CSV."
+  ],
+  "verdict": "fine",
+  "verdictWhy": "Ba luồng đã có bằng chứng trên SQL Server và Chromium. Giao dịch đi qua cổng VNPAY từ xa cần khóa sandbox và IPN HTTPS.",
+  "hero": ".100x/shots/booking-workflows-final/payment-qr-mobile.png",
+  "ship": {
+    "note": "Chạy cục bộ trên SQL Server và Chromium. Giao dịch VNPAY từ xa cần merchant sandbox và IPN HTTPS. Không tạo được nhánh hoặc commit vì Git chỉ đọc và hai lượt xét duyệt tự động hết thời gian."
+  },
+  "polishPasses": 2,
+  "mustNotBreak": [
+    {
+      "kind": "properties",
+      "status": "pass",
+      "summary": "8 kiểm tra theo sổ đạt. 5 kiểm tra mới bao gồm vòng đời thanh toán, chữ ký và số tiền, trùng lịch tư vấn, hạn duyệt đơn và doanh thu."
+    }
+  ],
+  "review": {
+    "status": "reviewed",
+    "model": "gpt-6.2-astra",
+    "note": "Ba vòng đánh giá đã ghi sáu phát hiện. Tất cả sửa xong và được chạy lại trên bản đóng gói.",
+    "flags": 6,
+    "fixed": 6
+  }
+}

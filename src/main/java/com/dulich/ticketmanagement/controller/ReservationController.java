@@ -9,8 +9,10 @@ import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
-import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.config.BookingAccess;
+import com.dulich.ticketmanagement.repository.ReservationRepository;
 import com.dulich.ticketmanagement.service.AppointmentService;
+import com.dulich.ticketmanagement.service.FareAvailability;
 import com.dulich.ticketmanagement.service.ReservationService;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
 import com.dulich.ticketmanagement.service.TripInventory;
@@ -23,14 +25,18 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.http.HttpStatus;
+import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
+import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.view.RedirectView;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -46,67 +52,28 @@ public class ReservationController {
 
     private final ReservationService reservationService;
     private final TicketCatalogService ticketCatalogService;
-    private final UserRepository userRepository;
+    private final BookingAccess bookingAccess;
+    private final ReservationRepository reservationRepository;
     private final com.dulich.ticketmanagement.service.QrCodeService qrCodeService;
     private final AppointmentService appointmentService;
     private final TicketStrategyFactory strategies;
+    private final FareAvailability fareAvailability;
 
     @Autowired
     public ReservationController(ReservationService reservationService,
                                  TicketCatalogService ticketCatalogService,
-                                 UserRepository userRepository,
+                                 BookingAccess bookingAccess, ReservationRepository reservationRepository,
                                  com.dulich.ticketmanagement.service.QrCodeService qrCodeService,
-                                 AppointmentService appointmentService, TicketStrategyFactory strategies) {
+                                 AppointmentService appointmentService, TicketStrategyFactory strategies,
+                                 FareAvailability fareAvailability) {
         this.reservationService = reservationService;
         this.ticketCatalogService = ticketCatalogService;
-        this.userRepository = userRepository;
+        this.bookingAccess = bookingAccess;
+        this.reservationRepository = reservationRepository;
         this.qrCodeService = qrCodeService;
         this.appointmentService = appointmentService;
         this.strategies = strategies;
-    }
-
-    private User getCurrentUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
-            return userRepository.findByUsername(auth.getName()).orElse(null);
-        }
-        return null;
-    }
-
-    private boolean isAuthorizedToViewOrModify(Reservation reservation, String phone, HttpSession session) {
-        // 1. Quản trị viên (ROLE_ADMIN) và Điều hành viên (ROLE_OPERATOR) có quyền xem và xử lý mọi đơn
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
-            boolean isStaffOrAdmin = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_OPERATOR"));
-            if (isStaffOrAdmin) {
-                return true;
-            }
-            User currentUser = userRepository.findByUsername(auth.getName()).orElse(null);
-            if (currentUser != null) {
-                // Khách hàng đăng nhập là người đặt đơn
-                if (reservation.getUser() != null && reservation.getUser().getId().equals(currentUser.getId())) {
-                    return true;
-                }
-            }
-        }
-
-        // 2. Quyền truy cập trong phiên làm việc trình duyệt hiện tại (vừa đặt đơn hoặc vừa tra cứu hợp lệ)
-        if (Boolean.TRUE.equals(session.getAttribute("AUTH_BOOKING_" + reservation.getBookingCode()))) {
-            return true;
-        }
-
-        // 3. Khách vãng lai xác thực đúng số điện thoại đã dùng để đặt vé
-        if (phone != null && !phone.isBlank()) {
-            String cleanParamPhone = phone.replaceAll("[^0-9]", "");
-            String cleanResPhone = reservation.getCustomerPhone() != null ? reservation.getCustomerPhone().replaceAll("[^0-9]", "") : "";
-            if (!cleanParamPhone.isEmpty() && cleanParamPhone.equals(cleanResPhone)) {
-                session.setAttribute("AUTH_BOOKING_" + reservation.getBookingCode(), true);
-                return true;
-            }
-        }
-
-        return false;
+        this.fareAvailability = fareAvailability;
     }
 
     // 1. HIỂN THỊ FORM ĐẶT VÉ (GET)
@@ -117,10 +84,10 @@ public class ReservationController {
         Ticket outbound = ticketCatalogService.getTicketById(ticketId);
         List<Ticket> choices = ticketCatalogService.getAvailableTicketsByType(outbound.getTransportType()).stream()
                 .filter(t -> TripInventory.isReturn(outbound, t, returnDate))
-                .sorted(java.util.Comparator.comparing(Ticket::getDepartureTime))
+                .sorted(java.util.Comparator.comparing(Ticket::getEffectiveDepartureTime))
                 .toList();
         model.addAttribute("outbound", outbound);
-        model.addAttribute("choices", TripInventory.availableFares(choices, passengers));
+        model.addAttribute("choices", fareAvailability.availableFares(choices, passengers));
         model.addAttribute("returnDate", returnDate);
         model.addAttribute("passengers", passengers);
         return "reservation/return_trip";
@@ -145,10 +112,10 @@ public class ReservationController {
         requestDto.setVehicleName(ticket.getVehicleName());
         requestDto.setDeparturePlace(ticket.getDeparturePlace());
         requestDto.setArrivalPlace(ticket.getArrivalPlace());
-        requestDto.setDepartureDate(ticket.getDepartureTime().toLocalDate());
+        requestDto.setDepartureDate(ticket.getEffectiveDepartureTime().toLocalDate());
         requestDto.setSeatClass(ticket.getSeatClass());
 
-        User currentUser = getCurrentUser();
+        User currentUser = bookingAccess.currentUser();
         if (currentUser != null) {
             requestDto.setCustomerName(currentUser.getFullName());
             requestDto.setCustomerEmail(currentUser.getEmail());
@@ -182,14 +149,15 @@ public class ReservationController {
         }
         List<List<Ticket>> legs = new ArrayList<>();
         Map<Long, Map<PassengerType, BigDecimal>> prices = new LinkedHashMap<>();
-        boolean enoughSeats = true;
+        int partySize = request.getPassengers().size();
+        boolean enoughSeats = partySize >= 1 && partySize <= 5;
         for (Ticket fare : fares) {
             List<Ticket> seats = TripInventory.seats(fare,
                     ticketCatalogService.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime()));
             List<Ticket> available = TripInventory.available(seats);
             boolean returning = !legs.isEmpty();
             legs.add(seats);
-            enoughSeats &= available.size() >= request.getPassengers().size();
+            enoughSeats = enoughSeats && !fareAvailability.availableFares(available, partySize).isEmpty();
             var strategy = strategies.getStrategy(fare.getTransportType());
             for (Ticket seat : available) {
                 Map<PassengerType, BigDecimal> amounts = new java.util.EnumMap<>(PassengerType.class);
@@ -215,42 +183,47 @@ public class ReservationController {
         model.addAttribute("bookingRequest", request);
         model.addAttribute("passengerTypes", outbound.getTransportType() == TransportType.AIR
                 ? List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT)
-                : List.of(PassengerType.values()));
+                : List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.STUDENT, PassengerType.SENIOR));
         return "reservation/booking_form";
     }
 
     // 2. TIẾP NHẬN FORM ĐẶT GIỮ CHỖ & MÔ HÌNH PRG (POST /reservations/book)
     @PostMapping("/book")
-    public String createBooking(@Valid @ModelAttribute("bookingRequest") ReservationRequestDto bookingRequest,
+    public ModelAndView createBooking(@Valid @ModelAttribute("bookingRequest") ReservationRequestDto bookingRequest,
                                 BindingResult bindingResult,
                                 HttpSession session,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
         if (bookingRequest.getTicketId() == null) throw new BusinessException("Vui lòng chọn chuyến đi.");
         if (bindingResult.hasErrors()) {
-            return renderForm(bookingRequest, model, false);
+            return new ModelAndView(renderForm(bookingRequest, model, false));
         }
 
         try {
-            User currentUser = getCurrentUser();
+            User currentUser = bookingAccess.currentUser();
+            if (currentUser == null) {
+                return new ModelAndView("redirect:/login");
+            }
             Reservation reservation = reservationService.createHoldReservation(bookingRequest, currentUser);
 
             // Cho phép session xem đơn vé
             session.setAttribute("AUTH_BOOKING_" + reservation.getBookingCode(), true);
 
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Giữ chỗ thành công mã đơn: " + reservation.getBookingCode() + "! Quý khách có 15 phút để hoàn tất thanh toán.");
+                    "Giữ chỗ thành công mã đơn " + reservation.getBookingCode() + ". Vui lòng thanh toán trước thời hạn hiển thị.");
 
-            // PRG Pattern: Trả về HTTP 303 Redirect sang endpoint GET chi tiết
-            return "redirect:/reservations/" + reservation.getBookingCode();
+            RedirectView paymentStep = new RedirectView(
+                    "/reservations/" + reservation.getBookingCode() + "/payment-step", true);
+            paymentStep.setStatusCode(HttpStatus.SEE_OTHER);
+            return new ModelAndView(paymentStep);
         } catch (BusinessException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
-            return renderForm(bookingRequest, model, false);
+            return new ModelAndView(renderForm(bookingRequest, model, false));
         }
     }
 
     // 3. XEM CHI TIẾT ĐƠN VÉ & ĐỒNG HỒ ĐẾM NGƯỢC (GET /reservations/{code})
-    @GetMapping("/{code}")
+    @GetMapping({"/{code}", "/{code}/payment-step"})
     public String viewReservationDetail(@PathVariable("code") String bookingCode,
                                         @RequestParam(value = "phone", required = false) String phone,
                                         HttpSession session,
@@ -265,9 +238,9 @@ public class ReservationController {
         }
 
         // Kiểm tra quyền sở hữu đơn đặt vé (Chặn lỗ hổng IDOR / Truy cập trái phép)
-        if (!isAuthorizedToViewOrModify(reservation, phone, session)) {
+        if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "Để bảo mật thông tin hành khách, vui lòng nhập số điện thoại đã dùng khi đặt vé để xem chi tiết!");
+                    "Vui lòng đăng nhập đúng tài khoản đã đặt vé. Đơn vãng lai cũ tra cứu bằng mã đơn và số điện thoại.");
             return "redirect:/my-bookings/lookup?code=" + bookingCode;
         }
 
@@ -285,11 +258,81 @@ public class ReservationController {
         }
 
         model.addAttribute("reservation", reservation);
-        model.addAttribute("expiresAtMillis", reservation.getHoldExpiresAt() == null ? 0L : reservation.getHoldExpiresAt().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
-        model.addAttribute("now", LocalDateTime.now());
+        LocalDateTime paymentDeadline = reservation.getPaymentDeadline();
+        model.addAttribute("expiresAtMillis", paymentDeadline == null ? 0L :
+                paymentDeadline.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
+        LocalDateTime now = LocalDateTime.now();
+        model.addAttribute("now", now);
+        Authentication viewer = SecurityContextHolder.getContext().getAuthentication();
+        boolean exchangeAllowed = viewer != null && viewer.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_TRAVELER") || authority.getAuthority().equals("ROLE_AGENT"))
+                && reservation.getStatus() == ReservationStatus.CONFIRMED
+                && reservation.getTransDetails().stream().noneMatch(transaction ->
+                        transaction.getPaymentStatus() == PaymentStatus.SUCCESS && transaction.getPaymentCode().matches("VNP[0-9]+"));
+        model.addAttribute("canExchangeOut", exchangeAllowed && reservation.getTickets().stream()
+                .anyMatch(ticket -> !reservation.isReturnTicket(ticket) && ticket.getEffectiveDepartureTime().isAfter(now)));
+        model.addAttribute("canExchangeReturn", exchangeAllowed && reservation.getTickets().stream()
+                .anyMatch(ticket -> reservation.isReturnTicket(ticket) && ticket.getEffectiveDepartureTime().isAfter(now)));
         model.addAttribute("paymentMethods", PaymentMethod.values());
 
         return "reservation/booking_detail";
+    }
+
+    @GetMapping("/{code}/exchange")
+    public String showExchange(@PathVariable("code") String code,
+                               @RequestParam(defaultValue = "false") boolean returning,
+                               @RequestParam(required = false) Long replacementId, Model model,
+                               HttpSession session, RedirectAttributes flash) {
+        try {
+            Reservation reservation = reservationService.getByBookingCode(code);
+            if (!bookingAccess.allows(reservation, null, session)) {
+                return "redirect:/my-bookings";
+            }
+            model.addAttribute("reservation", reservation);
+            model.addAttribute("returning", returning);
+            model.addAttribute("choices", reservationService.exchangeOptions(code, returning));
+            if (replacementId != null) {
+                try {
+                    model.addAttribute("quote", reservationService.quoteExchange(code, returning, replacementId));
+                } catch (BusinessException ex) {
+                    model.addAttribute("errorMessage", ex.getMessage());
+                }
+            }
+            return "reservation/exchange";
+        } catch (BusinessException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/reservations/" + code;
+        } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
+            return "redirect:/my-bookings";
+        }
+    }
+
+    @PostMapping("/{code}/exchange")
+    public RedirectView exchangeTickets(@PathVariable("code") String code,
+                                        @RequestParam boolean returning, @RequestParam long replacementId,
+                                        @RequestParam long previousSeatId, @RequestParam java.math.BigDecimal quotedAdjustment,
+                                        HttpSession session, RedirectAttributes flash) {
+        try {
+            Reservation reservation = reservationRepository.findByBookingCode(code)
+                    .orElseThrow(() -> new com.dulich.ticketmanagement.exception.ResourceNotFoundException("Không tìm thấy đơn."));
+            if (!bookingAccess.allows(reservation, null, session)) {
+                return seeOther("/my-bookings");
+            }
+            reservationService.exchangeTickets(code, returning, replacementId, previousSeatId, quotedAdjustment);
+            flash.addFlashAttribute("successMessage", "Đã đổi vé. Mã QR mới đã được phát hành.");
+            return seeOther("/reservations/" + code);
+        } catch (BusinessException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return seeOther("/reservations/" + code + "/exchange?returning=" + returning + "&replacementId=" + replacementId);
+        } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
+            return seeOther("/my-bookings");
+        }
+    }
+
+    private RedirectView seeOther(String path) {
+        RedirectView redirect = new RedirectView(path, true);
+        redirect.setStatusCode(HttpStatus.SEE_OTHER);
+        return redirect;
     }
 
     // 4. HỦY ĐƠN ĐẶT CHỖ (POST /reservations/{code}/cancel)
@@ -308,7 +351,7 @@ public class ReservationController {
         }
 
         // Kiểm tra quyền sở hữu trước khi thực hiện hủy đơn
-        if (!isAuthorizedToViewOrModify(reservation, phone, session)) {
+        if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Quý khách không có quyền hủy đơn đặt vé này!");
             return "redirect:/my-bookings/lookup?code=" + bookingCode;
@@ -340,7 +383,7 @@ public class ReservationController {
             return "redirect:/my-bookings/lookup";
         }
 
-        if (!isAuthorizedToViewOrModify(reservation, phone, session)) {
+        if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Quý khách không có quyền đăng ký lịch hẹn tư vấn cho đơn đặt vé này!");
             return "redirect:/my-bookings/lookup?code=" + bookingCode;

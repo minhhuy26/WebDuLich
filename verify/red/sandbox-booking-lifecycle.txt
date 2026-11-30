@@ -1,0 +1,8 @@
+FAIL holding seats returns HTTP 302 after changing the controller to use FOUND in an isolated source copy.
+Case RoundTripBookingTest#bookPayLookupAndCancelBothLegs on the scratch SQL Server.
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 19.83 s <<< FAILURE! -- in com.dulich.ticketmanagement.controller.RoundTripBookingTest
+java.lang.AssertionError: Status expected:<303> but was:<302>
+java.lang.AssertionError: Status expected:<303> but was:<302>
+[ERROR]   RoundTripBookingTest.bookPayLookupAndCancelBothLegs:168 Status expected:<303> but was:<302>
+[ERROR]   RoundTripBookingTest.bookPayLookupAndCancelBothLegs:168 Status expected:<303> but was:<302>
+[ERROR] Tests run: 2, Failures: 2, Errors: 0, Skipped: 0

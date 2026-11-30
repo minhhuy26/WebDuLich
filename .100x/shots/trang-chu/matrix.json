@@ -1,0 +1,314 @@
+{
+  "tool": "100x shots",
+  "target": "http://127.0.0.1:59553/",
+  "matrix": "custom",
+  "startedAt": "2026-11-29T13:02:19.674Z",
+  "viewports": [
+    {
+      "id": "custom-1440x900-1x",
+      "name": "custom",
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "touch": false,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "custom-1440x900-1x__initial.png",
+          "counts": {
+            "broken": 2,
+            "weak": 0,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "truncated",
+              "severity": "broken",
+              "sel": "div > a.golobe-dest-card > div.golobe-dest-info > div.golobe-dest-name",
+              "text": "Nha Trang, Khánh Hòa",
+              "detail": "text cut off horizontally by 11px with an ellipsis",
+              "rect": {
+                "x": 1135,
+                "y": 916,
+                "w": 165,
+                "h": 24
+              }
+            },
+            {
+              "check": "truncated",
+              "severity": "broken",
+              "sel": "div > a.golobe-dest-card > div.golobe-dest-info > div.golobe-dest-name",
+              "text": "Tuyến Tàu Thống Nhất",
+              "detail": "text cut off horizontally by 13px with an ellipsis",
+              "rect": {
+                "x": 1135,
+                "y": 1043,
+                "w": 165,
+                "h": 24
+              }
+            }
+          ],
+          "examined": {
+            "elements": 369,
+            "interactive": 47,
+            "textElements": 129,
+            "canvases": 0,
+            "images": 12,
+            "skipped": 0
+          },
+          "size": {
+            "w": 1440,
+            "h": 900,
+            "dpr": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "custom-390x844-1x",
+      "name": "custom",
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "touch": true,
+      "states": [
+        {
+          "name": "initial",
+          "shot": "custom-390x844-1x__initial.png",
+          "counts": {
+            "broken": 0,
+            "weak": 15,
+            "info": 0
+          },
+          "findings": [
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "header.navbar-wrapper > div.app-container > nav.navbar > a.nav-brand",
+              "text": "TobiGo",
+              "detail": "103x30px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 32,
+                "w": 103,
+                "h": 30
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span > a.btn.btn-secondary",
+              "text": "Tra Cứu",
+              "detail": "86x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 193,
+                "y": 10,
+                "w": 86,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span > a.btn.btn-outline",
+              "text": "Đăng Nhập",
+              "detail": "87x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 287,
+                "y": 10,
+                "w": 87,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "nav.navbar > div.nav-actions > span > a.btn.btn-cta",
+              "text": "Đăng Ký",
+              "detail": "69x33px touch target, the guideline is 44px",
+              "rect": {
+                "x": 305,
+                "y": 51,
+                "w": 69,
+                "h": 33
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "form > div > label > input",
+              "text": "false",
+              "detail": "99x22px touch target, the guideline is 44px",
+              "rect": {
+                "x": 38,
+                "y": 421,
+                "w": 13,
+                "h": 13
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "form > div > label > input",
+              "text": "true",
+              "detail": "83x22px touch target, the guideline is 44px",
+              "rect": {
+                "x": 157,
+                "y": 421,
+                "w": 13,
+                "h": 13
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "#flightDepAirport",
+              "text": "-- Tất cả điểm đi -- Hà Nội (HAN) - Nội Bài Hải ",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 480,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "#flightArrAirport",
+              "text": "-- Tất cả điểm đến -- Sài Gòn (SGN) - Tân Sơn Nh",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 561,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "form > div.golobe-search-grid > div > input.form-control",
+              "text": "",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 642,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "form > div.golobe-search-grid > div > select.form-select",
+              "text": "1 khách 2 khách 3 khách 4 khách 5 khách",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 723,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "#airSeatClass",
+              "text": "Tất cả hạng Phổ thông Thương gia Hạng nhất",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 804,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "form > div.golobe-search-grid > div > button.btn.btn-primary",
+              "text": "Tìm Chuyến",
+              "detail": "324x42px touch target, the guideline is 44px",
+              "rect": {
+                "x": 33,
+                "y": 858,
+                "w": 324,
+                "h": 42
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "main.main-content > div.app-container > div > a.btn.btn-outline",
+              "text": "Xem tất cả vé khả dụng ➔",
+              "detail": "205x34px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 1427,
+                "w": 205,
+                "h": 34
+              }
+            },
+            {
+              "check": "tinyTap",
+              "severity": "weak",
+              "sel": "div.app-container > div.footer-grid > div.footer-col.brand-col > a.footer-brand",
+              "text": "TobiGo",
+              "detail": "116x32px touch target, the guideline is 44px",
+              "rect": {
+                "x": 16,
+                "y": 5467,
+                "w": 116,
+                "h": 32
+              }
+            },
+            {
+              "check": "tinyText",
+              "severity": "weak",
+              "sel": "div.footer-col.brand-col > div.footer-hotline-card > div > small",
+              "text": "TỔNG ĐÀI CSKH 24/7",
+              "detail": "1 text element at 11.0px, the minimum is 12px",
+              "rect": {
+                "x": 77,
+                "y": 5621,
+                "w": 117,
+                "h": 18
+              }
+            }
+          ],
+          "examined": {
+            "elements": 369,
+            "interactive": 47,
+            "textElements": 129,
+            "canvases": 0,
+            "images": 12,
+            "skipped": 0
+          },
+          "size": {
+            "w": 390,
+            "h": 844,
+            "dpr": 1
+          }
+        }
+      ]
+    }
+  ],
+  "durationMs": 4451,
+  "summary": {
+    "totals": {
+      "broken": 2,
+      "weak": 15,
+      "info": 0
+    },
+    "byCheck": {
+      "broken:truncated": 2,
+      "weak:tinyTap": 14,
+      "weak:tinyText": 1
+    },
+    "states": 2,
+    "examined": 738
+  },
+  "hint": null,
+  "strings": 147
+}

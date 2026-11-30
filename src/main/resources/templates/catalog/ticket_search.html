@@ -255,8 +255,8 @@
             <div th:each="t : ${tickets}" class="card card-hover ticket-result-item" 
                  th:with="adultFare=${@ticketStrategyFactory.adultFare(t)}"
                  th:data-price="${adultFare}"
-                 th:data-time="${#temporals.format(t.departureTime, 'yyyyMMddHHmm')}"
-                 th:data-hour="${t.departureTime.hour}"
+                 th:data-time="${#temporals.format(t.effectiveDepartureTime, 'yyyyMMddHHmm')}"
+                 th:data-hour="${t.effectiveDepartureTime.hour}"
                  th:data-carrier="${t.vehicleName}"
                  th:data-code="${t.vehicleCode}"
                  th:data-type="${t.transportType.name()}"
@@ -294,7 +294,7 @@
                             <!-- DEPARTURE -->
                             <div style="text-align: left;">
                                 <div style="font-size: 18px; font-weight: 800; color: var(--dark-charcoal); font-family: var(--font-mono);"
-                                     th:text="${#temporals.format(t.departureTime, 'HH:mm')}">
+                                     th:text="${#temporals.format(t.effectiveDepartureTime, 'HH:mm')}">
                                     08:30
                                 </div>
                                 <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);" th:text="${t.departurePlace}">
@@ -314,11 +314,11 @@
                             <!-- ARRIVAL -->
                             <div style="text-align: right;">
                                 <div style="font-size: 18px; font-weight: 800; color: var(--dark-charcoal); font-family: var(--font-mono);"
-                                     th:text="${#temporals.format(t.arrivalTime, 'HH:mm')}">
+                                     th:text="${#temporals.format(t.effectiveArrivalTime, 'HH:mm')}">
                                     10:45
                                 </div>
-                                <small th:if="${!t.arrivalTime.toLocalDate().equals(t.departureTime.toLocalDate())}"
-                                       th:text="${#temporals.format(t.arrivalTime, 'dd/MM/yyyy')}"></small>
+                                <small th:if="${!t.effectiveArrivalTime.toLocalDate().equals(t.effectiveDepartureTime.toLocalDate())}"
+                                       th:text="${#temporals.format(t.effectiveArrivalTime, 'dd/MM/yyyy')}"></small>
                                 <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);" th:text="${t.arrivalPlace}">
                                     Sài Gòn (SGN)
                                 </div>
@@ -326,9 +326,15 @@
                         </div>
 
                         <div style="text-align: center; font-size: 12px; color: var(--text-muted);">
-                            Ngày đi: <strong th:text="${#temporals.format(t.departureTime, 'dd/MM/yyyy')}">13/11/2026</strong>
+                            Ngày đi: <strong th:text="${#temporals.format(t.effectiveDepartureTime, 'dd/MM/yyyy')}">13/11/2026</strong>
                         </div>
                     </div>
+
+                    <p th:if="${t.revisedDepartureTime != null}" class="text-muted" style="margin: 0;">
+                        <strong th:text="${t.transportType.name() == 'AIR' ? 'Trễ chuyến bay' : 'Hoãn chuyến tàu'}"></strong>
+                        · giờ cũ <del th:text="${#temporals.format(t.departureTime, 'dd/MM HH:mm')}"></del>
+                        · <span th:text="${t.scheduleNotice}"></span>
+                    </p>
 
                     <!-- 3. PRICE & TobiGo MINT CTA -->
                     <div class="ticket-price">

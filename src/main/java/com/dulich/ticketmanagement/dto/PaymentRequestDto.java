@@ -3,12 +3,14 @@ package com.dulich.ticketmanagement.dto;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
 public class PaymentRequestDto {
 
     @NotBlank(message = "Mã đơn đặt vé không được để trống")
+    @Size(max = 30)
     private String bookingCode;
 
     @NotNull(message = "Vui lòng chọn phương thức thanh toán")
@@ -16,8 +18,11 @@ public class PaymentRequestDto {
 
     private BigDecimal amount;
 
+    private boolean simulateFailure;
+
     private String customerPhone;
 
+    @Size(max = 255)
     private String note;
 
     public PaymentRequestDto() {
@@ -51,6 +56,14 @@ public class PaymentRequestDto {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public boolean isSimulateFailure() {
+        return simulateFailure;
+    }
+
+    public void setSimulateFailure(boolean simulateFailure) {
+        this.simulateFailure = simulateFailure;
     }
 
     public String getCustomerPhone() {

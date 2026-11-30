@@ -2,36 +2,71 @@ package com.dulich.ticketmanagement.entity;
 
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.hibernate.annotations.Nationalized;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 
-/**
- * Model biểu mẫu tiếp nhận thông tin lịch hẹn tư vấn sau khi khách đặt vé xong.
- * Không còn là bảng riêng biệt trong CSDL (CSDL tinh gọn chuẩn 4 bảng).
- * Toàn bộ thông tin được đồng bộ trực tiếp vào bảng DonDatCho (Reservation).
- */
+@Entity
+@Table(name = "LichHenTuVan", indexes = {
+        @Index(name = "IX_LichHenTuVan_ngay_trang_thai", columnList = "ngay_hen,trang_thai"),
+        @Index(name = "IX_LichHenTuVan_nhan_vien_ngay", columnList = "nhan_vien_id,ngay_hen")
+})
 public class Appointment {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Vui lòng nhập hoặc chọn mã đơn đặt vé của quý khách")
+    @Transient
+    @Size(max = 50)
     private String bookingCode;
 
+    @Column(name = "ma_lich_hen", nullable = false, unique = true, length = 42)
+    private String appointmentCode;
+
+    @Nationalized
+    @Size(max = 100, message = "Họ tên tối đa 100 ký tự")
+    @Column(name = "ho_ten", nullable = false, length = 100)
     private String customerName;
+
+    @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")
+    @Column(name = "so_dien_thoai", nullable = false, length = 20)
     private String phone;
+
+    @Email(message = "Email không đúng định dạng")
+    @Size(max = 100, message = "Email tối đa 100 ký tự")
+    @Column(name = "email", length = 100)
+    @Nationalized
     private String email;
 
     @NotNull(message = "Vui lòng chọn thời gian hẹn mong muốn")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
+    @Column(name = "ngay_hen", nullable = false)
     private LocalDateTime preferredDate;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "loai_phuong_tien", nullable = false, length = 20)
     private TransportType transportType = TransportType.AIR;
+
+    @Size(max = 500, message = "Nội dung tối đa 500 ký tự")
+    @Column(name = "ghi_chu", length = 500)
+    @Nationalized
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trang_thai", nullable = false, length = 20)
     private AppointmentStatus status = AppointmentStatus.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "nhan_vien_id", nullable = false)
     private User assignedOperator;
+
+    @Column(name = "ngay_tao", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Appointment() {
@@ -73,6 +108,14 @@ public class Appointment {
 
     public void setBookingCode(String bookingCode) {
         this.bookingCode = bookingCode;
+    }
+
+    public String getAppointmentCode() {
+        return appointmentCode;
+    }
+
+    public void setAppointmentCode(String appointmentCode) {
+        this.appointmentCode = appointmentCode;
     }
 
     public String getCustomerName() {

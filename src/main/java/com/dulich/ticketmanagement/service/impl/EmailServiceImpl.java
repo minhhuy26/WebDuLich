@@ -55,8 +55,8 @@ public class EmailServiceImpl implements EmailService {
                 "<p style='margin: 4px 0;'>Số lượng hành khách: <b>" + reservation.getPassengerCount() + " khách</b></p>" +
                 "<p style='margin: 4px 0;'>Tổng tiền thanh toán: <b style='color: #d9531e; font-size: 16px;'>" + String.format("%,.0f", reservation.getTotalAmount()) + " VNĐ</b></p>" +
                 "</div>" +
-                "<p style='color: #b45309; font-weight: bold;'>⚠️ Thời hạn giữ chỗ: 15 phút (đến lúc " + reservation.getHoldExpiresAt() + ").</p>" +
-                "<p>Vui lòng hoàn tất thanh toán mô phỏng trước khi thời hạn kết thúc để vé và mã QR Code được phát hành chính thức.</p>" +
+                "<p style='color: #b45309; font-weight: bold;'>Hạn thanh toán: " + reservation.getPaymentDeadline() + ".</p>" +
+                "<p>Vui lòng hoàn tất thanh toán mô phỏng trước thời hạn để nhận vé điện tử và mã QR.</p>" +
                 "<p>Trân trọng,<br><b>Đội ngũ VietTravel Hub</b></p>" +
                 "</div>";
         sendHtmlEmail(reservation.getCustomerEmail(), subject, content);

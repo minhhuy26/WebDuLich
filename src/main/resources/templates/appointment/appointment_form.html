@@ -3,102 +3,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng Ký Lịch Hẹn Tư Vấn Chuyến Đi - TobiGo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <title>Đặt lịch tư vấn chuyến đi - TobiGo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/appointment-date.js}" defer></script>
+    <style>
+        #appointment-form :is(input, select, summary, button) { min-height: 44px; }
+        #appointment-form summary { align-content: center; cursor: pointer; }
+        #appointment-form details { margin-bottom: 8px; }
+    </style>
 </head>
 <body>
-
-    <!-- NAVBAR -->
     <header th:replace="~{fragments/header :: app-navbar('consultation')}"></header>
-
-    <main class="main-content" style="padding-top: 32px; padding-bottom: 60px;">
+    <main class="main-content" style="padding: 32px 0 60px;">
         <div class="app-container-sm" style="max-width: 680px;">
-
             <div class="card" style="box-shadow: var(--shadow-xl); border-radius: var(--radius-xl); border-top: 4px solid var(--accent);">
-                
-                <!-- HEADER -->
-                <div style="margin-bottom: 24px;">
-                    <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--primary-subtle); color: #27846c; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="8" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <div style="margin-bottom: 16px;">
+                    <div style="display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--primary-subtle); color: #27846c; margin-bottom: 12px;">
+                        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18m-14 6 3 3 5-5"/></svg>
                     </div>
-                    <h1 style="font-size: 24px; font-weight: 800; color: var(--dark-charcoal); margin: 0 0 6px 0;">
-                        Lịch Hẹn Tư Vấn Sau Khi Đặt Vé
-                    </h1>
-                    <p style="font-size: 14px; color: var(--text-secondary); margin: 0;">
-                        Dịch vụ tư vấn chuyên sâu chỉ áp dụng sau khi quý khách đã hoàn tất tạo đơn đặt vé máy bay hoặc tàu hỏa.
-                    </p>
+                    <h1 style="font-size: 26px; font-weight: 800; margin: 0 0 6px;">Đặt lịch tư vấn chuyến đi</h1>
+                    <p class="text-muted" style="font-size: 14px; margin: 0;">Chọn giờ để chuyên viên hỗ trợ bạn lên kế hoạch đi máy bay hoặc tàu hỏa.</p>
                 </div>
 
-                <!-- BOOKING ATTACHMENT NOTICE -->
-                <div th:if="${reservation != null}" class="alert alert-success" style="margin-bottom: 20px;">
-                    <div style="font-size: 13px;">
-                        <strong>Đang gắn lịch hẹn cho đơn vé: </strong>
-                        <span style="font-family: var(--font-mono); font-weight: 800; color: #059669;" th:text="${reservation.bookingCode}">RES-202611-0001</span>
-                        <div style="margin-top: 4px;">
-                            Hành trình: <strong th:text="${reservation.departurePlace}">Hà Nội</strong> ➔ <strong th:text="${reservation.arrivalPlace}">Sài Gòn</strong> 
-                            | Khách: <strong th:text="${reservation.customerName}">Trần Văn An</strong>
+                <div th:if="${reservation != null}" class="alert alert-info" style="margin-bottom: 20px;">
+                    Lịch hẹn cho đơn <strong th:text="${reservation.bookingCode}"></strong>
+                    <span th:text="|${reservation.departurePlace} → ${reservation.arrivalPlace}|"></span>
+                </div>
+                <div class="alert alert-neutral" id="appointment-hours" style="margin-bottom: 12px; font-size: 13px;">
+                    Mỗi lượt 30 phút. Giờ bắt đầu từ 08:00 đến 17:00, Thứ Hai đến Thứ Bảy (giờ Việt Nam).
+                </div>
+                <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+                <form id="appointment-form" method="post" th:action="@{/appointments/schedule}" th:object="${appointment}">
+                    <input th:if="${reservation != null}" type="hidden" th:field="*{bookingCode}">
+                    <th:block th:if="${reservation == null}">
+                        <div class="form-group">
+                            <label class="form-label" for="customerName">Họ và tên</label>
+                            <input type="text" th:field="*{customerName}" maxlength="100" autocomplete="name" class="form-control">
+                            <div class="text-danger" th:errors="*{customerName}"></div>
                         </div>
-                    </div>
-                </div>
-
-                <div th:if="${reservation == null}" class="alert alert-info" style="margin-bottom: 20px;">
-                    <div style="font-size: 13px;">
-                        <strong>💡 Bạn chưa có đơn đặt vé?</strong> Lịch hẹn tư vấn được liên kết trực tiếp với mã đơn vé để chuyên viên hỗ trợ chính xác nhất.
-                        <div style="margin-top: 6px;">
-                            <a href="/catalog" class="btn btn-outline btn-sm" style="background: #fff; font-size: 12px;">+ Tra cứu & Đặt vé ngay</a>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 14px;">
+                            <div class="form-group">
+                                <label class="form-label" for="phone">Số điện thoại</label>
+                                <input type="tel" th:field="*{phone}" maxlength="20" autocomplete="tel" class="form-control" required>
+                                <div class="text-danger" th:errors="*{phone}"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="email">Email (không bắt buộc)</label>
+                                <input type="email" th:field="*{email}" maxlength="100" autocomplete="email" class="form-control">
+                                <div class="text-danger" th:errors="*{email}"></div>
+                            </div>
                         </div>
+                        <div class="form-group">
+                            <label class="form-label" for="transportType">Phương tiện cần tư vấn</label>
+                            <select class="form-select" th:field="*{transportType}" required>
+                                <option th:each="type : ${transportTypes}" th:value="${type}" th:text="${type.shortName}"></option>
+                            </select>
+                            <div class="text-danger" th:errors="*{transportType}"></div>
+                        </div>
+                    </th:block>
+                    <div class="form-group">
+                        <label class="form-label" for="preferredDate">Ngày và giờ hẹn</label>
+                        <input type="datetime-local" th:field="*{preferredDate}" th:attr="step=${reservation == null ? '1800' : '60'}"
+                               aria-describedby="appointment-hours appointment-date-preview" data-appointment-date="appointment-date-preview" class="form-control" required>
+                        <output id="appointment-date-preview" for="preferredDate" class="text-muted" style="font-size: 13px;"></output>
+                        <div class="text-danger" th:errors="*{preferredDate}"></div>
                     </div>
-                </div>
-
-                <!-- WORKING HOURS NOTICE -->
-                <div class="alert alert-neutral" style="margin-bottom: 24px; background: #f8fafc; border: 1px solid #e2e8f0;">
-                    <div style="font-size: 13px; color: #475569;">
-                        <strong>Quy định tiếp nhận hẹn tư vấn:</strong>
-                        <ul style="margin: 6px 0 0 16px; padding: 0;">
-                            <li>Thời gian làm việc: <strong>08:00 - 17:30</strong> (Thứ Hai đến Thứ Bảy).</li>
-                            <li>Tối đa <strong>20 cuộc hẹn / ngày</strong> trên toàn hệ thống.</li>
-                        </ul>
+                    <div class="form-group">
+                        <label class="form-label" for="notes">Nội dung cần tư vấn (không bắt buộc)</label>
+                        <textarea th:field="*{notes}" rows="3" maxlength="500" class="form-control"
+                                  placeholder="Ví dụ: Chọn chuyến tàu, đặt vé cho gia đình..."></textarea>
+                        <div class="text-danger" th:errors="*{notes}"></div>
                     </div>
-                </div>
-
-                <!-- ERROR ALERT -->
-                <div th:if="${errorMessage != null}" class="alert alert-danger" th:text="${errorMessage}"></div>
-
-                <!-- FORM -->
-                <form method="post" th:action="@{/appointments/schedule}" th:object="${appointment}">
-                    
-                    <div class="form-group" style="margin-bottom: 16px;">
-                        <label class="form-label">Mã Đơn Đặt Vé (Booking Code) *</label>
-                        <input type="text" th:field="*{bookingCode}" class="form-control" placeholder="Ví dụ: RES-202611-0001" 
-                               th:readonly="${reservation != null}" required style="font-family: var(--font-mono); font-weight: 700;" />
-                        <div th:if="${#fields.hasErrors('bookingCode')}" class="text-danger" th:errors="*{bookingCode}" style="font-size: 12px; margin-top: 4px;"></div>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 16px;">
-                        <label class="form-label">Thời gian hẹn mong muốn (08:00 - 17:30 T2-T7) *</label>
-                        <input type="datetime-local" th:field="*{preferredDate}" class="form-control" required />
-                        <div th:if="${#fields.hasErrors('preferredDate')}" class="text-danger" th:errors="*{preferredDate}" style="font-size: 12px; margin-top: 4px;"></div>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 24px;">
-                        <label class="form-label">Nội dung cần tư vấn chi tiết</label>
-                        <textarea th:field="*{notes}" class="form-control" rows="3" placeholder="Ví dụ: Tư vấn nâng hạng thương gia, hỗ trợ xuất hóa đơn VAT công ty, đăng ký thêm hành lý..."></textarea>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 700; font-size: 16px;">
-                        Xác Nhận Đăng Ký Lịch Hẹn Tư Vấn ➔
-                    </button>
+                    <details th:if="${reservation == null}" th:attr="open=*{bookingCode != null and !bookingCode.isBlank()} ? 'open' : null">
+                        <summary style="font-size: 13px;">Gắn lịch hẹn với đơn vé đã đặt (không bắt buộc)</summary>
+                        <label class="form-label" for="bookingCode" style="margin-top: 10px;">Mã đơn vé</label>
+                        <input type="text" th:field="*{bookingCode}" maxlength="50" class="form-control" placeholder="RES-…">
+                        <div class="text-danger" th:errors="*{bookingCode}"></div>
+                    </details>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">Đăng ký lịch hẹn</button>
                 </form>
-
             </div>
         </div>
     </main>
-
-    <!-- FOOTER -->
     <footer th:replace="~{fragments/footer :: app-footer}"></footer>
-
 </body>
 </html>
