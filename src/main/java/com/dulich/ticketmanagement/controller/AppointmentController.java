@@ -2,19 +2,16 @@ package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.Reservation;
-import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
-import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -31,11 +28,11 @@ import java.time.ZoneId;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
-    private final UserRepository userRepository;
+    private final BookingAccess bookingAccess;
 
-    public AppointmentController(AppointmentService appointmentService, UserRepository userRepository) {
+    public AppointmentController(AppointmentService appointmentService, BookingAccess bookingAccess) {
         this.appointmentService = appointmentService;
-        this.userRepository = userRepository;
+        this.bookingAccess = bookingAccess;
     }
 
     @InitBinder("appointment")
@@ -105,7 +102,7 @@ public class AppointmentController {
             appointment = appointmentService.findStandaloneByCode(code);
         } else {
             Reservation reservation = appointmentService.findByBookingCode(code);
-            if (!isAuthorizedForReservation(reservation, phone, session)) {
+            if (!bookingAccess.allows(reservation, phone, session)) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng xác thực đơn vé để xem lịch hẹn.");
                 redirectAttributes.addAttribute("code", code);
                 return "redirect:/my-bookings/lookup";
@@ -143,7 +140,7 @@ public class AppointmentController {
     private Reservation findAuthorizedReservation(Appointment form, String phone, HttpSession session, Model model) {
         try {
             Reservation reservation = appointmentService.findByBookingCode(form.getBookingCode().trim());
-            if (isAuthorizedForReservation(reservation, phone, session)) {
+            if (bookingAccess.allows(reservation, phone, session)) {
                 form.setBookingCode(reservation.getBookingCode());
                 model.addAttribute("reservation", reservation);
                 return reservation;
@@ -153,37 +150,6 @@ public class AppointmentController {
         }
         model.addAttribute("errorMessage", "Vui lòng kiểm tra mã đơn và số điện thoại đã dùng khi đặt vé.");
         return null;
-    }
-
-    private boolean isAuthorizedForReservation(Reservation reservation, String phone, HttpSession session) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
-            if (isInternalStaff(auth)) {
-                return true;
-            }
-            User currentUser = userRepository.findByUsername(auth.getName()).orElse(null);
-            if (currentUser != null && reservation.getUser() != null
-                    && reservation.getUser().getId().equals(currentUser.getId())) {
-                return true;
-            }
-        }
-
-        if (reservation.getUser() != null) {
-            return false;
-        }
-        String sessionKey = "AUTH_BOOKING_" + reservation.getBookingCode();
-        if (Boolean.TRUE.equals(session.getAttribute(sessionKey))) {
-            return true;
-        }
-
-        if (phone != null && reservation.getCustomerPhone() != null) {
-            String cleanPhone = phone.replaceAll("[^0-9]", "");
-            if (!cleanPhone.isEmpty() && cleanPhone.equals(reservation.getCustomerPhone().replaceAll("[^0-9]", ""))) {
-                session.setAttribute(sessionKey, true);
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean isInternalStaff(Authentication authentication) {

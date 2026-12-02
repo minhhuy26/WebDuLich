@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
@@ -13,6 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ReservationRequestDto {
+    public static final int MAX_PHONE_LENGTH = 20;
+    private static final String PHONE_CHARACTERS = "(?=[+0-9 ().-]{9," + MAX_PHONE_LENGTH + "}$)";
+    private static final String PHONE_DIGITS = "(?=(?:[^0-9]*[0-9]){9,15}[^0-9]*$)";
+    public static final String PHONE_FORMAT = PHONE_CHARACTERS + PHONE_DIGITS
+            + "(?:\\+|\\(\\+?[0-9]{1,4}\\)[ .-]?)?[0-9](?:[ .-]?[0-9])*";
+    public static final String PHONE_FORMAT_ERROR = "Nhập số điện thoại có 9 đến 15 chữ số, tối đa 20 ký tự. Ví dụ: 0912345678 hoặc +84 912-345-678.";
 
     @NotNull(message = "Vui lòng chọn chuyến đi")
     private Long ticketId; // ID của vé/chuyến đã chọn từ kho
@@ -46,6 +53,7 @@ public class ReservationRequestDto {
     private String customerName;
 
     @NotBlank(message = "Số điện thoại người đặt không được để trống")
+    @Pattern(regexp = "(?:" + PHONE_FORMAT + ")?", message = PHONE_FORMAT_ERROR)
     private String customerPhone;
 
     @NotBlank(message = "Email không được để trống")
@@ -154,7 +162,7 @@ public class ReservationRequestDto {
     }
 
     public void setCustomerPhone(String customerPhone) {
-        this.customerPhone = customerPhone;
+        this.customerPhone = customerPhone == null ? null : customerPhone.strip();
     }
 
     public String getCustomerEmail() {

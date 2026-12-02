@@ -62,9 +62,12 @@
                             <div th:if="${#fields.hasErrors('customerName')}" class="text-danger" th:errors="*{customerName}" style="font-size: 12px; margin-top: 4px;"></div>
                         </div>
                         <div>
-                            <label class="form-label">Số điện thoại *</label>
-                            <input type="tel" th:field="*{customerPhone}" class="form-control" placeholder="VD: 0912345678" required />
-                            <div th:if="${#fields.hasErrors('customerPhone')}" class="text-danger" th:errors="*{customerPhone}" style="font-size: 12px; margin-top: 4px;"></div>
+                            <label for="customerPhone" class="form-label">Số điện thoại *</label>
+                            <input type="tel" th:field="*{customerPhone}" class="form-control" placeholder="VD: 0912345678"
+                                   autocomplete="tel" maxlength="20"
+                                   th:attr="aria-invalid=${#fields.hasErrors('customerPhone')},aria-describedby=${#fields.hasErrors('customerPhone') ? 'booking-phone-hint booking-phone-error' : 'booking-phone-hint'}" required />
+                            <small id="booking-phone-hint" class="text-muted">9–15 chữ số. Có thể dùng mã quốc gia, ví dụ +84 912-345-678.</small>
+                            <div id="booking-phone-error" th:if="${#fields.hasErrors('customerPhone')}" class="text-danger" th:errors="*{customerPhone}" style="font-size: 12px; margin-top: 4px;"></div>
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <label class="form-label">Email nhận vé điện tử &amp; Mã QR Code *</label>

@@ -1,14 +1,14 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.entity.User;
-import com.dulich.ticketmanagement.entity.enums.UserRole;
-import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.config.BookingAccess;
+import com.dulich.ticketmanagement.exception.BusinessException;
+import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
+import com.dulich.ticketmanagement.service.UserAccountService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,13 +21,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class AuthController {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final UserAccountService accounts;
+    private final BookingAccess bookingAccess;
 
-    @Autowired
-    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
+    public AuthController(UserAccountService accounts, BookingAccess bookingAccess) {
+        this.accounts = accounts;
+        this.bookingAccess = bookingAccess;
     }
 
     @GetMapping("/login")
@@ -59,33 +58,23 @@ public class AuthController {
                                   @RequestParam(value = "confirmPassword", required = false) String confirmPassword,
                                   @RequestParam(value = "agreeTerms", defaultValue = "false") boolean agreeTerms,
                                   Model model) {
-        if (confirmPassword == null || confirmPassword.trim().isEmpty()) {
-            model.addAttribute("confirmPasswordError", "Vui lòng nhập lại mật khẩu để xác nhận!");
-        } else if (!confirmPassword.equals(user.getPassword())) {
-            model.addAttribute("confirmPasswordError", "Mật khẩu xác nhận không trùng khớp!");
+        var errors = accounts.registrationErrors(user, confirmPassword, agreeTerms);
+        if (errors.username() != null) {
+            bindingResult.rejectValue("username", "error.username", errors.username());
+        }
+        if (errors.email() != null) {
+            bindingResult.rejectValue("email", "error.email", errors.email());
         }
 
-        if (!agreeTerms) {
-            model.addAttribute("agreeTermsError", "Bạn cần đồng ý với Điều khoản sử dụng và Chính sách bảo mật!");
-        }
-
-        if (userRepository.existsByUsername(user.getUsername())) {
-            bindingResult.rejectValue("username", "error.username", "Tên đăng nhập này đã có người sử dụng!");
-        }
-        if (userRepository.existsByEmail(user.getEmail())) {
-            bindingResult.rejectValue("email", "error.email", "Email này đã được đăng ký tài khoản!");
-        }
-
-        if (bindingResult.hasErrors() || model.containsAttribute("confirmPasswordError") || !agreeTerms) {
+        if (bindingResult.hasErrors() || errors.confirmation() != null || errors.terms() != null) {
+            model.addAttribute("confirmPasswordError", errors.confirmation());
+            model.addAttribute("agreeTermsError", errors.terms());
             model.addAttribute("confirmPassword", confirmPassword);
             model.addAttribute("agreeTerms", agreeTerms);
             return "auth/register";
         }
 
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(UserRole.ROLE_TRAVELER);
-        user.setStatus(true);
-        userRepository.save(user);
+        accounts.registerTraveler(user);
 
         return "redirect:/login?registered=true";
     }
@@ -97,8 +86,7 @@ public class AuthController {
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return "redirect:/login";
         }
-        User currentUser = userRepository.findByUsername(auth.getName()).orElse(null);
-        model.addAttribute("currentUser", currentUser);
+        model.addAttribute("currentUser", bookingAccess.currentUser());
         return "auth/change_password";
     }
 
@@ -113,40 +101,14 @@ public class AuthController {
             return "redirect:/login";
         }
 
-        User user = userRepository.findByUsername(auth.getName()).orElse(null);
-        if (user == null) {
+        try {
+            accounts.changePassword(auth.getName(), currentPassword, newPassword, confirmPassword);
+            redirectAttributes.addFlashAttribute("successMessage", "Đổi mật khẩu thành công! Mật khẩu mới của bạn đã có hiệu lực.");
+        } catch (ResourceNotFoundException ex) {
             return "redirect:/login";
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-
-        if (currentPassword == null || currentPassword.isBlank()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng nhập mật khẩu hiện tại!");
-            return "redirect:/change-password";
-        }
-
-        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu hiện tại không chính xác!");
-            return "redirect:/change-password";
-        }
-
-        if (newPassword == null || newPassword.trim().length() < 6) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới phải có độ dài từ 6 ký tự trở lên!");
-            return "redirect:/change-password";
-        }
-
-        if (!newPassword.equals(confirmPassword)) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu xác nhận không trùng khớp với mật khẩu mới!");
-            return "redirect:/change-password";
-        }
-
-        if (passwordEncoder.matches(newPassword, user.getPassword())) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới không được trùng với mật khẩu hiện tại!");
-            return "redirect:/change-password";
-        }
-
-        user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
-
-        redirectAttributes.addFlashAttribute("successMessage", "Đổi mật khẩu thành công! Mật khẩu mới của bạn đã có hiệu lực.");
         return "redirect:/change-password";
     }
 }

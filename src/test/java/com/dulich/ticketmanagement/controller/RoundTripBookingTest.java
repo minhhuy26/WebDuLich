@@ -15,6 +15,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -527,6 +528,30 @@ class RoundTripBookingTest {
         assertNotEquals(code, holdSingleSeat(outbound, session));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"only-letters", "12345678", "1234567890123456", "0900+000000", "09--00-00-00-00", "(028 1234-5678"})
+    void invalidBookingPhoneLeavesSeatAvailable(String phone) throws Exception {
+        Ticket available = seat(TransportType.AIR, "TEST-PHONE", LocalDateTime.now().plusDays(5), "Test A", "Test B", "01");
+        long ordersBefore = reservations.count();
+        mvc.perform(postSingleSeat(available, new MockHttpSession(), phone))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("bookingRequest", "customerPhone"));
+        em.flush();
+        em.clear();
+        assertEquals(ordersBefore, reservations.count());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(available.getId()).orElseThrow().getStatus());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"+84 912-345-678", "0912.345.678", "(028) 1234-5678"})
+    void acceptsFormattedBookingPhone(String phone) throws Exception {
+        Ticket available = seat(TransportType.TRAIN, "TEST-PHONE", LocalDateTime.now().plusDays(5), "Test A", "Test B", "01");
+        var response = mvc.perform(postSingleSeat(available, new MockHttpSession(), phone))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        assertEquals(phone, reservations.findByBookingCode(response.getRedirectedUrl().split("/")[2])
+                .orElseThrow().getCustomerPhone());
+    }
+
     private String holdSingleSeat(Ticket seat, MockHttpSession session) throws Exception {
         var response = mvc.perform(postSingleSeat(seat, session))
                 .andExpect(status().isSeeOther()).andReturn().getResponse();
@@ -534,11 +559,15 @@ class RoundTripBookingTest {
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postSingleSeat(Ticket seat, MockHttpSession guest) {
+        return postSingleSeat(seat, guest, "0900000000");
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postSingleSeat(Ticket seat, MockHttpSession guest, String phone) {
         return post("/reservations/book").session(guest).with(traveler()).with(csrf())
                         .param("ticketId", seat.getId().toString()).param("transportType", seat.getTransportType().name())
                         .param("departurePlace", seat.getDeparturePlace()).param("arrivalPlace", seat.getArrivalPlace())
                         .param("vehicleCode", seat.getVehicleCode()).param("departureDate", seat.getDepartureTime().toLocalDate().toString())
-                        .param("customerName", "Demo").param("customerPhone", "0900000000")
+                        .param("customerName", "Demo").param("customerPhone", phone)
                         .param("customerEmail", "demo@example.invalid").param("passengers[0].fullName", "Demo")
                         .param("passengers[0].idCard", "001200001234").param("passengers[0].passengerType", "ADULT")
                         .param("passengers[0].seatNumber", seat.getSeatNumber());

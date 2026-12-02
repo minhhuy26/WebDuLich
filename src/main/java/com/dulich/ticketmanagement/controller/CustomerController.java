@@ -1,70 +1,35 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.config.BookingAccess;
-import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
-import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
-import com.dulich.ticketmanagement.repository.ReservationRepository;
-import com.dulich.ticketmanagement.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.dulich.ticketmanagement.service.CustomerBookingService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 @Controller
 @RequestMapping("/my-bookings")
 public class CustomerController {
 
-    private final UserRepository userRepository;
-    private final ReservationRepository reservationRepository;
+    private final CustomerBookingService bookings;
     private final BookingAccess bookingAccess;
 
-    @Autowired
-    public CustomerController(UserRepository userRepository,
-                              ReservationRepository reservationRepository, BookingAccess bookingAccess) {
-        this.userRepository = userRepository;
-        this.reservationRepository = reservationRepository;
+    public CustomerController(CustomerBookingService bookings, BookingAccess bookingAccess) {
+        this.bookings = bookings;
         this.bookingAccess = bookingAccess;
     }
 
     @GetMapping
     public String showMyBookings(Model model) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = auth.getName();
-        User currentUser = userRepository.findByUsername(username).orElse(null);
-
-        List<Reservation> reservations = new ArrayList<>();
-        List<Reservation> appointments = new ArrayList<>();
-        BigDecimal totalSpent = BigDecimal.ZERO;
-        long confirmedCount = 0;
-        long holdingCount = 0;
-
-        if (currentUser != null) {
-            reservations = reservationRepository.findByUserIdOrderByCreatedAtDesc(currentUser.getId());
-            appointments = reservations.stream().filter(r -> Boolean.TRUE.equals(r.getHasConsultation())).toList();
-
-            for (Reservation r : reservations) {
-                if (r.getStatus() == ReservationStatus.CONFIRMED) {
-                    confirmedCount++;
-                    totalSpent = totalSpent.add(r.getTotalAmount());
-                } else if (r.getStatus() == ReservationStatus.CREATED) {
-                    holdingCount++;
-                }
-            }
-        }
+        User currentUser = bookingAccess.currentUser();
+        var summary = bookings.summarize(currentUser);
 
         model.addAttribute("currentUser", currentUser);
-        model.addAttribute("reservations", reservations);
-        model.addAttribute("appointments", appointments);
-        model.addAttribute("confirmedCount", confirmedCount);
-        model.addAttribute("holdingCount", holdingCount);
-        model.addAttribute("totalSpent", totalSpent);
+        model.addAttribute("reservations", summary.reservations());
+        model.addAttribute("appointments", summary.appointments());
+        model.addAttribute("confirmedCount", summary.confirmedCount());
+        model.addAttribute("holdingCount", summary.holdingCount());
+        model.addAttribute("totalSpent", summary.totalSpent());
 
         return "customer/my_bookings";
     }
@@ -79,7 +44,7 @@ public class CustomerController {
     public String handleLookupPost(@RequestParam(defaultValue = "") String code,
                                    @RequestParam(defaultValue = "") String phone,
                                    jakarta.servlet.http.HttpSession session, Model model) {
-        var reservation = reservationRepository.findByBookingCode(code.trim().toUpperCase(java.util.Locale.ROOT))
+        var reservation = bookings.findForLookup(code)
                 .filter(r -> bookingAccess.allows(r, phone, session));
         if (reservation.isEmpty()) {
             model.addAttribute("errorMessage", "Mã đặt chỗ hoặc số điện thoại chưa đúng.");

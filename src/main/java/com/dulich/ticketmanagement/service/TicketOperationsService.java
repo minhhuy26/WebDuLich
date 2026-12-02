@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @Transactional
@@ -32,6 +33,14 @@ public class TicketOperationsService {
         this.strategies = strategies;
         this.entityManager = entityManager;
     }
+
+    @Transactional(readOnly = true)
+    public Inventory inventory(TransportType type) {
+        List<Ticket> list = type == null ? tickets.findAll() : tickets.findByTransportTypeAndStatus(type, TicketStatus.AVAILABLE);
+        return new Inventory(list, TripInventory.upcomingTrips(list));
+    }
+
+    public record Inventory(List<Ticket> tickets, List<Ticket> trips) {}
 
     public void createTicket(Ticket form, LocalDate date, int hour, int minute, int durationHours) {
         if (date == null || form.getTransportType() == null || durationHours < 1 || durationHours > 72) {

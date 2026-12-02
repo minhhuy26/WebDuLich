@@ -23,6 +23,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,8 +61,39 @@ class AdminOperationsIntegrationTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private EntityManager em;
+    @Autowired private PasswordEncoder passwordEncoder;
     @MockBean private EmailService email;
     @MockBean private TaskScheduler scheduler;
+
+    @Test
+    void publicAndAdminAccountFormsPreserveRolesAndPasswordHandling() throws Exception {
+        String travelerName = "test-traveler-" + shortId();
+        String password = "test-password";
+        mvc.perform(post("/register").with(csrf()).param("username", travelerName).param("password", password)
+                        .param("confirmPassword", password).param("agreeTerms", "true")
+                        .param("fullName", "Khách thử đăng ký").param("email", travelerName + "@example.invalid"))
+                .andExpect(redirectedUrl("/login?registered=true"));
+        User traveler = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", travelerName).getSingleResult();
+        assertEquals(UserRole.ROLE_TRAVELER, traveler.getRole());
+        assertTrue(passwordEncoder.matches(password, traveler.getPassword()));
+
+        String staffName = "test-operator-" + shortId();
+        var admin = user("admin").roles("ADMIN");
+        mvc.perform(post("/admin/users/new").with(admin).with(csrf()).param("username", staffName)
+                        .param("password", password).param("fullName", "Nhân viên thử tạo")
+                        .param("email", staffName + "@example.invalid").param("phone", "").param("role", "ROLE_OPERATOR"))
+                .andExpect(redirectedUrl("/admin/users")).andExpect(flash().attributeExists("successMessage"));
+        User staff = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", staffName).getSingleResult();
+        assertEquals(UserRole.ROLE_OPERATOR, staff.getRole());
+        assertTrue(passwordEncoder.matches(password, staff.getPassword()));
+        mvc.perform(post("/admin/users/{id}/toggle-status", staff.getId()).with(admin).with(csrf()))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.refresh(staff);
+        assertEquals(Boolean.FALSE, staff.getStatus());
+    }
 
     @Test
     void dashboardSignalsBothKindsOfNewAppointmentsUntilStaffHandlesThem() throws Exception {

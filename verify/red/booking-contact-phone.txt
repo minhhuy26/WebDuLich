@@ -1,0 +1,3 @@
+Baseline: RoundTripBookingTest.invalidBookingPhoneLeavesSeatAvailable ran before adding contact phone validation.
+FAIL All five malformed values reached checkout and returned 303. Each should redisplay the booking form with a phone error and leave the seat available.
+Maven: Tests run: 5, Failures: 5, Errors: 0, Skipped: 0.

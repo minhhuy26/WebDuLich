@@ -80,6 +80,10 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation createHoldReservation(ReservationRequestDto dto, User currentUser) {
+        String phone = dto.getCustomerPhone();
+        if (phone == null || !phone.matches(ReservationRequestDto.PHONE_FORMAT)) {
+            throw new BusinessException(ReservationRequestDto.PHONE_FORMAT_ERROR);
+        }
         TripInventory.checkPartySize(dto.getPassengers().size());
         Ticket outbound = loadFare(dto.getTicketId());
         Ticket inbound = dto.getReturnTicketId() == null ? null : loadFare(dto.getReturnTicketId());
@@ -98,7 +102,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         reservation.setUser(currentUser);
         reservation.setCustomerName(dto.getCustomerName().trim());
-        reservation.setCustomerPhone(dto.getCustomerPhone().trim());
+        reservation.setCustomerPhone(phone);
         reservation.setCustomerEmail(dto.getCustomerEmail().trim());
         reservation.setTransportType(outbound.getTransportType());
         reservation.setDeparturePlace(outbound.getDeparturePlace());
