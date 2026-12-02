@@ -24,6 +24,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     boolean existsByPhoneAndPreferredDateAndStatusIn(String phone, LocalDateTime date, List<AppointmentStatus> statuses);
 
+    long countByStatus(AppointmentStatus status);
+
     long countByPreferredDateGreaterThanEqualAndPreferredDateLessThanAndStatusNot(
             LocalDateTime start, LocalDateTime end, AppointmentStatus status);
 

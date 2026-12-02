@@ -369,7 +369,7 @@ public class ReservationController {
 
     // 5. ĐĂNG KÝ HẸN TƯ VẤN CHO CHUYẾN ĐI (CHỈ XUẤT HIỆN SAU KHI ĐẶT VÉ XONG)
     @PostMapping("/{code}/consultation")
-    public String bookConsultationForReservation(@PathVariable("code") String bookingCode,
+    public RedirectView bookConsultationForReservation(@PathVariable("code") String bookingCode,
                                                  @RequestParam(value = "phone", required = false) String phone,
                                                  @RequestParam("consultationDate") @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime consultationDate,
                                                  @RequestParam(value = "notes", required = false) String notes,
@@ -380,13 +380,14 @@ public class ReservationController {
             reservation = reservationService.getByBookingCode(bookingCode);
         } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/my-bookings/lookup";
+            return seeOther("/my-bookings/lookup");
         }
 
         if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Quý khách không có quyền đăng ký lịch hẹn tư vấn cho đơn đặt vé này!");
-            return "redirect:/my-bookings/lookup?code=" + bookingCode;
+            redirectAttributes.addAttribute("code", reservation.getBookingCode());
+            return seeOther("/my-bookings/lookup");
         }
 
         try {
@@ -396,6 +397,6 @@ public class ReservationController {
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/reservations/" + bookingCode;
+        return seeOther("/reservations/" + reservation.getBookingCode());
     }
 }

@@ -89,6 +89,7 @@ public class AdminController {
         model.addAttribute("holdingCount", holdingCount);
         model.addAttribute("totalRevenue", totalRevenue != null ? totalRevenue : BigDecimal.ZERO);
         model.addAttribute("totalAppointments", totalAppointments);
+        model.addAttribute("pendingAppointments", appointmentService.countPending());
         model.addAttribute("totalTickets", totalTickets);
         model.addAttribute("totalUsers", totalUsers);
         model.addAttribute("recentReservations", recentReservations);

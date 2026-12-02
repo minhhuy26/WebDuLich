@@ -35,4 +35,6 @@ public interface AppointmentService {
     List<ConsultantWorkingDay> findUpcomingWorkingDays();
 
     long count();
+
+    long countPending();
 }

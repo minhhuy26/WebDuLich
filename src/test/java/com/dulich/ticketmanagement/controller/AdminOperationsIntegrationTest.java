@@ -1,10 +1,12 @@
 package com.dulich.ticketmanagement.controller;
 
+import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.ReservationApproval;
 import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.TransDetail;
 import com.dulich.ticketmanagement.entity.User;
+import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
@@ -26,8 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -43,6 +49,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {"app.demo-data.enabled=false", "spring.jpa.hibernate.ddl-auto=none"})
@@ -55,6 +62,71 @@ class AdminOperationsIntegrationTest {
     @Autowired private EntityManager em;
     @MockBean private EmailService email;
     @MockBean private TaskScheduler scheduler;
+
+    @Test
+    void dashboardSignalsBothKindsOfNewAppointmentsUntilStaffHandlesThem() throws Exception {
+        User staff = operator();
+        var staffLogin = user(staff.getUsername()).roles("OPERATOR");
+        String indicatorId = "id=\"pending-appointment-notice\"";
+        mvc.perform(get("/admin").with(staffLogin))
+                .andExpect(status().isOk()).andExpect(content().string(not(containsString(indicatorId))));
+
+        Reservation order = reservation(LocalDateTime.now().plusMinutes(15));
+        order.setHasConsultation(true);
+        order.setConsultationDate(nextConsultationTime());
+        order.setConsultationStatus(AppointmentStatus.PENDING);
+        order.setAssignedConsultant(staff);
+
+        Appointment appointment = new Appointment();
+        appointment.setAppointmentCode("APPT-" + shortId());
+        appointment.setCustomerName("Khách thử lịch hẹn");
+        appointment.setPhone("0900000001");
+        appointment.setPreferredDate(nextConsultationTime().plusHours(1));
+        appointment.setAssignedOperator(staff);
+        em.persist(appointment);
+        em.flush();
+
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("2 lịch hẹn mới chờ tiếp nhận")));
+
+        mvc.perform(post("/admin/appointments/{id}/status", order.getId()).with(staffLogin).with(csrf())
+                        .param("status", "CONFIRMED"))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 lịch hẹn mới chờ tiếp nhận")));
+
+        mvc.perform(post("/admin/appointments/standalone/{id}/status", appointment.getId()).with(staffLogin).with(csrf())
+                        .param("status", "CANCELLED"))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(indicatorId))));
+    }
+
+    @Test
+    void consultationFromBookingDetailsUsesSeeOtherAndPreservesFeedback() throws Exception {
+        operator();
+        Reservation order = reservation(LocalDateTime.now().plusMinutes(15));
+        String location = "/reservations/" + order.getBookingCode();
+        DateTimeFormatter formDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+
+        mvc.perform(post(location + "/consultation").with(csrf())
+                        .param("phone", order.getCustomerPhone())
+                        .param("consultationDate", nextConsultationTime().format(formDateTime)))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(location))
+                .andExpect(flash().attributeExists("successMessage"));
+        assertEquals(AppointmentStatus.PENDING, order.getConsultationStatus());
+
+        mvc.perform(post(location + "/consultation").with(csrf())
+                        .param("phone", order.getCustomerPhone())
+                        .param("consultationDate", "2000-01-01T10:00"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(location))
+                .andExpect(flash().attributeExists("errorMessage"));
+    }
+
+    private LocalDateTime nextConsultationTime() {
+        LocalDate day = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusWeeks(1);
+        return day.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).atTime(10, 0);
+    }
 
     @Test
     void onlyStaffCanApproveOnceWithoutConfirmingPaymentOrIssuingTickets() throws Exception {

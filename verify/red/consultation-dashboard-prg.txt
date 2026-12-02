@@ -1,0 +1,4 @@
+Baseline: both integration checks ran against the original application on an isolated SQL Server database.
+FAIL dashboardSignalsBothKindsOfNewAppointmentsUntilStaffHandlesThem: the dashboard did not display the two pending consultations.
+FAIL consultationFromBookingDetailsUsesSeeOtherAndPreservesFeedback: the booking consultation POST returned HTTP 302 instead of HTTP 303.
+Maven: Tests run: 2, Failures: 2, Errors: 0, Skipped: 0.

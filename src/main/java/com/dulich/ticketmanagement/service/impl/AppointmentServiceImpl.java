@@ -358,4 +358,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     public long count() {
         return reservationRepository.countByHasConsultationTrue() + appointmentRepository.count();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countPending() {
+        return reservationRepository.countByHasConsultationTrueAndConsultationStatus(AppointmentStatus.PENDING)
+                + appointmentRepository.countByStatus(AppointmentStatus.PENDING);
+    }
 }

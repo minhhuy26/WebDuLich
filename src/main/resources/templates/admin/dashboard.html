@@ -58,6 +58,12 @@
                 </div>
             </div>
 
+            <div id="pending-appointment-notice" th:if="${pendingAppointments > 0}" class="alert alert-warning"
+                 style="align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                <strong th:text="|${pendingAppointments} lịch hẹn mới chờ tiếp nhận|">1 lịch hẹn mới chờ tiếp nhận</strong>
+                <a th:href="@{/admin/appointments}" class="btn btn-outline btn-sm">Xem lịch hẹn</a>
+            </div>
+
             <!-- KPI STATS CARDS -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px;">
                 <div class="card" style="padding: 20px; border-left: 4px solid #059669;">

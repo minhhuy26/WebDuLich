@@ -82,3 +82,5 @@ ts	id	event	commit	hash	note	result
 2026-11-30T14:43:19Z	exchange-airport-identity	sync	5999e30	7772a6d150dbfa34	Alias exchange retained both legs after the final direct-form test changes.	holds
 2026-11-30T14:43:19Z	simulation-refund-tender	sync	5999e30	c5fbcc052903ee13	Original method and refund prefix passed in the final SQL check.	holds
 2026-11-30T14:43:20Z	booking-invalid-link	sync	5999e30	776d4f87a3f7e566	The validator still returns HTTP 400 for missing and invalid ticket IDs in SQL and live browser tests.	holds
+2026-12-02T08:30:57Z	consultation-dashboard-prg	add	58af313	f6b7d4065cf522a9	The admin dashboard signals pending consultations of either kind until staff handles them. Posting a consultation from booking details redirects with HTTP 303 and preserves feedback.	unchecked
+2026-12-02T08:30:58Z	consultation-dashboard-prg	run	58af313	f6b7d4065cf522a9	exit 0, 21.8 s	holds
