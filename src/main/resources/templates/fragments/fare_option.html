@@ -1,4 +1,4 @@
-<div xmlns:th="http://www.thymeleaf.org" th:fragment="row(fare, href)" class="fare-option" th:data-fare-class="${fare.code}">
+<div xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="row(fare, href)" class="fare-option" th:data-fare-class="${fare.code}">
     <div class="fare-option-name">
         <strong th:text="${fare.label}"></strong>
         <small th:text="${fare.description}"></small>
@@ -7,6 +7,15 @@
     <span class="fare-option-price">
         <small th:if="${fare.from}">Từ </small><strong th:text="${@moneyFormatter.vnd(fare.price)}"></strong><small> / khách</small>
     </span>
-    <a th:if="${fare.free > 0}" th:href="${href}" th:aria-label="|Chọn ${fare.label}|" class="btn btn-outline btn-sm">Chọn →</a>
+    <th:block th:if="${fare.free > 0}">
+        <a sec:authorize="isAnonymous() or hasAnyAuthority('ROLE_TRAVELER', 'ROLE_AGENT')"
+           th:href="${href}" th:aria-label="|Chọn ${fare.label}|" class="btn btn-outline btn-sm">Chọn →</a>
+        <button sec:authorize="isAuthenticated() and !hasAnyAuthority('ROLE_TRAVELER', 'ROLE_AGENT')"
+                type="button" class="btn btn-outline btn-sm" aria-describedby="booking-account-required" disabled>Chọn →</button>
+    </th:block>
     <button th:unless="${fare.free > 0}" type="button" class="btn btn-outline btn-sm" disabled>Chọn →</button>
 </div>
+
+<form xmlns:th="http://www.thymeleaf.org" th:fragment="switch-account" method="post" th:action="@{/logout}">
+    <button type="submit" class="btn btn-outline btn-sm">Đổi tài khoản</button>
+</form>

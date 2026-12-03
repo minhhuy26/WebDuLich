@@ -800,7 +800,15 @@ class RoundTripBookingTest {
         TripSeat available = seat(TransportType.TRAIN, "V2-GUEST", LocalDateTime.now().plusDays(6),
                 "Test A", "Test B", "Toa 2 - Ghế 1");
         long before = reservations.count();
+        String travelDate = available.getDepartureTime().toLocalDate().toString();
         for (String role : new String[]{"ADMIN", "OPERATOR"}) {
+            mvc.perform(get("/catalog").param("type", "TRAIN").param("departureDate", travelDate)
+                            .with(user("staff").roles(role)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Đặt vé bằng tài khoản Khách hàng hoặc Đại lý")))
+                    .andExpect(content().string(containsString("Đổi tài khoản")))
+                    .andExpect(content().string(containsString("aria-describedby=\"booking-account-required\"")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("href=\"/reservations/book?"))));
             mvc.perform(get("/reservations/book").with(traveler()).param("ticketId", available.getId().toString())
                             .with(user("staff").roles(role)))
                     .andExpect(status().isForbidden());
@@ -808,6 +816,13 @@ class RoundTripBookingTest {
                     .andExpect(status().isForbidden());
         }
         assertEquals(before, reservations.count());
+        mvc.perform(get("/catalog").param("type", "TRAIN").param("departureDate", travelDate).with(anonymous()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/reservations/book?")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Đổi tài khoản"))));
+        mvc.perform(get("/catalog").param("type", "TRAIN").param("departureDate", travelDate).with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/reservations/book?")));
         mvc.perform(get("/reservations/book").with(traveler()).param("ticketId", available.getId().toString()).with(anonymous()))
                 .andExpect(status().isFound());
         mvc.perform(postSingleSeat(available, new MockHttpSession()).with(anonymous()))

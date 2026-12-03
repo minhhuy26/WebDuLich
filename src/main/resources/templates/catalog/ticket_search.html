@@ -234,6 +234,15 @@
             </div>
         </div>
 
+        <section sec:authorize="isAuthenticated() and !hasAnyAuthority('ROLE_TRAVELER', 'ROLE_AGENT')"
+                 id="booking-account-required" class="alert alert-warning" aria-labelledby="booking-account-title">
+            <div>
+                <strong id="booking-account-title">Đặt vé bằng tài khoản Khách hàng hoặc Đại lý</strong>
+                <p>Đổi tài khoản để chọn hạng vé và giữ chỗ.</p>
+                <form th:replace="~{fragments/fare_option :: switch-account}"></form>
+            </div>
+        </section>
+
         <!-- RESULTS LIST -->
         <div th:if="${#lists.isEmpty(tickets)}" class="card" style="text-align: center; padding: 50px 24px;">
             <div style="width: 54px; height: 54px; background: var(--surface-alt); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; color: var(--text-muted);">
@@ -342,7 +351,11 @@
                         </div>
                         <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
                             <button type="button" class="btn btn-primary btn-sm fare-toggle" data-fare-toggle aria-expanded="false"
-                                    th:aria-controls="${farePanel}">Chọn hạng vé <span aria-hidden="true">⌄</span></button>
+                                    th:aria-controls="${farePanel}">
+                                <span sec:authorize="isAnonymous() or hasAnyAuthority('ROLE_TRAVELER', 'ROLE_AGENT')">Chọn hạng vé</span>
+                                <span sec:authorize="isAuthenticated() and !hasAnyAuthority('ROLE_TRAVELER', 'ROLE_AGENT')">Xem hạng vé</span>
+                                <span aria-hidden="true">⌄</span>
+                            </button>
                         </div>
                     </div>
 
