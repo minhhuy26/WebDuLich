@@ -4,10 +4,9 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
-import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
-import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
@@ -15,7 +14,6 @@ import com.dulich.ticketmanagement.service.strategy.TicketStrategyFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -32,30 +30,42 @@ public class BookingPageService {
     private final FareAvailability availability;
     private final TicketStrategyFactory strategies;
     private final QrCodeService qrCodes;
+    private final CatalogCards cards;
 
     public BookingPageService(TicketCatalogService catalog, FareAvailability availability, TicketStrategyFactory strategies,
-                              QrCodeService qrCodes) {
+                              QrCodeService qrCodes, CatalogCards cards) {
         this.catalog = catalog;
         this.availability = availability;
         this.strategies = strategies;
         this.qrCodes = qrCodes;
+        this.cards = cards;
+    }
+
+    public TripSeat selectedFare(Long ticketId, Long tripId, String seatClass) {
+        if (tripId != null || seatClass != null) return cards.resolve(tripId, seatClass);
+        if (ticketId == null) throw new BusinessException("Vui lòng chọn chuyến và hạng vé.");
+        return catalog.getTicketById(ticketId);
+    }
+
+    public List<CatalogCards.Card> returnCards(ReturnChoices choices) {
+        return cards.build(choices.choices());
     }
 
     public ReturnChoices returnChoices(Long ticketId, LocalDate returnDate, int passengers) {
         TripInventory.checkPartySize(passengers);
-        Ticket outbound = catalog.getTicketById(ticketId);
-        List<Ticket> choices = catalog.getAvailableTicketsByType(outbound.getTransportType()).stream()
+        TripSeat outbound = catalog.getTicketById(ticketId);
+        List<TripSeat> choices = catalog.getAvailableTicketsByType(outbound.getTransportType()).stream()
                 .filter(ticket -> TripInventory.isReturn(outbound, ticket, returnDate))
-                .sorted(Comparator.comparing(Ticket::getEffectiveDepartureTime)).toList();
-        return new ReturnChoices(outbound, availability.availableFares(choices, passengers));
+                .sorted(Comparator.comparing(TripSeat::getEffectiveDepartureTime)).toList();
+        return new ReturnChoices(outbound, availability.availableFares(choices, 1));
     }
 
-    public record ReturnChoices(Ticket outbound, List<Ticket> choices) {}
+    public record ReturnChoices(TripSeat outbound, List<TripSeat> choices) {}
 
     public ReservationRequestDto newRequest(Long ticketId, int passengerCount, Long returnTicketId,
                                              LocalDate returnDate, User customer) {
         TripInventory.checkPartySize(passengerCount);
-        Ticket ticket = catalog.getTicketById(ticketId);
+        TripSeat ticket = catalog.getTicketById(ticketId);
         ReservationRequestDto request = new ReservationRequestDto();
         request.setTicketId(ticket.getId());
         request.setRoundTrip(returnTicketId != null);
@@ -76,81 +86,100 @@ public class BookingPageService {
         for (int i = 0; i < passengerCount; i++) {
             PassengerDto passenger = new PassengerDto();
             passenger.setPassengerType(PassengerType.ADULT);
-            if (i == 0 && customer != null) passenger.setFullName(customer.getFullName());
             request.getPassengers().add(passenger);
         }
         return request;
     }
 
     public BookingForm form(ReservationRequestDto request, boolean preselectSeats) {
-        Ticket outbound = catalog.getTicketById(request.getTicketId());
-        List<Ticket> fares = new ArrayList<>();
+        TripSeat outbound = catalog.getTicketById(request.getTicketId());
+        List<TripSeat> fares = new ArrayList<>();
         fares.add(outbound);
         if (request.getReturnTicketId() != null) {
-            Ticket inbound = catalog.getTicketById(request.getReturnTicketId());
+            TripSeat inbound = catalog.getTicketById(request.getReturnTicketId());
             if (!TripInventory.isReturn(outbound, inbound, request.getReturnDate())) {
                 throw new BusinessException("Chuyến về không phù hợp với chiều đi hoặc ngày về.");
             }
             fares.add(inbound);
         }
-        List<List<Ticket>> legs = new ArrayList<>();
-        Map<Long, Map<PassengerType, BigDecimal>> prices = new LinkedHashMap<>();
-        int partySize = request.getPassengers().size();
-        boolean enoughSeats = partySize >= 1 && partySize <= 5;
-        for (Ticket fare : fares) {
-            List<Ticket> seats = TripInventory.seats(fare, catalog.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime()));
-            List<Ticket> available = TripInventory.available(seats);
+        List<List<SeatOption>> legs = new ArrayList<>();
+        List<Boolean> automaticAllowed = new ArrayList<>();
+        Map<Long, Map<PassengerType, BookingFare>> prices = new LinkedHashMap<>();
+        Map<Long, Map<PassengerType, BookingFare>> automaticPrices = new LinkedHashMap<>();
+        boolean enoughSeats = request.getPassengers().size() >= 1 && request.getPassengers().size() <= 5;
+        for (TripSeat fare : fares) {
+            List<TripSeat> tripSeats = catalog.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime())
+                    .stream().filter(seat -> java.util.Objects.equals(seat.getTrip().getId(), fare.getTrip().getId())).toList();
             boolean returning = !legs.isEmpty();
-            legs.add(seats);
-            enoughSeats = enoughSeats && !availability.availableFares(available, partySize).isEmpty();
+            boolean byClass = returning ? request.getReturnTripId() != null : request.getTripId() != null;
+            List<TripSeat> seats = TripInventory.bookingSeats(fare, tripSeats, byClass);
+            List<TripSeat> available = TripInventory.available(seats);
+            // The aircraft map includes other fares on this exact trip, without making them bookable.
+            var matchingIds = seats.stream().map(TripSeat::getId).collect(java.util.stream.Collectors.toSet());
+            var displayedSeats = !byClass && fare.getTransportType() == TransportType.AIR ? tripSeats : seats;
+            legs.add(displayedSeats.stream().map(seat -> new SeatOption(seat.getId(), seat.getSeatNumber(),
+                    seat.getExtraFee(), matchingIds.contains(seat.getId()), seat.getStatus() == TicketStatus.AVAILABLE)).toList());
+            // Initial search has no ages yet. Recheck exact seat demand after passenger details are entered.
+            enoughSeats = enoughSeats && !availability.availableFares(available, 1).isEmpty();
             var strategy = strategies.getStrategy(fare.getTransportType());
-            for (Ticket seat : available) {
-                Map<PassengerType, BigDecimal> amounts = new EnumMap<>(PassengerType.class);
-                for (PassengerType type : PassengerType.values()) {
-                    amounts.put(type, strategy.calculatePrice(seat, type, seat.getExtraFee()));
-                }
-                prices.put(seat.getId(), amounts);
-            }
-            if (preselectSeats) {
-                for (int i = 0; i < Math.min(partySize, available.size()); i++) {
-                    String number = available.get(i).getSeatNumber();
-                    PassengerDto passenger = request.getPassengers().get(i);
-                    if (returning) passenger.setReturnSeatNumber(number);
-                    else passenger.setSeatNumber(number);
+            boolean allowAuto = strategy.supportsAutomaticSeat() && TripInventory.uniformBase(seats);
+            automaticAllowed.add(allowAuto);
+            for (TripSeat seat : available) prices.put(seat.getId(), quotes(seat, false, strategy));
+            automaticPrices.put(fare.getId(), quotes(fare, true, strategy));
+            if (allowAuto) {
+                if (preselectSeats) {
+                    for (PassengerDto passenger : request.getPassengers()) {
+                        if (returning) passenger.setReturnSeatNumber(BookingFare.AUTO_SEAT);
+                        else passenger.setSeatNumber(BookingFare.AUTO_SEAT);
+                    }
                 }
             }
         }
         List<PassengerType> passengerTypes = outbound.getTransportType() == TransportType.AIR
                 ? List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT)
-                : List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.STUDENT, PassengerType.SENIOR);
-        return new BookingForm(outbound, fares, legs, prices, enoughSeats, passengerTypes);
+                : List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT, PassengerType.STUDENT, PassengerType.SENIOR);
+        return new BookingForm(outbound, fares, legs, automaticAllowed, prices, automaticPrices, enoughSeats, passengerTypes);
     }
 
-    public record BookingForm(Ticket outbound, List<Ticket> fares, List<List<Ticket>> legs,
-                              Map<Long, Map<PassengerType, BigDecimal>> seatPrices, boolean enoughSeats,
-                              List<PassengerType> passengerTypes) {}
+    private Map<PassengerType, BookingFare> quotes(TripSeat ticket, boolean automatic,
+                                                  com.dulich.ticketmanagement.service.strategy.TicketStrategy strategy) {
+        Map<PassengerType, BookingFare> amounts = new EnumMap<>(PassengerType.class);
+        for (PassengerType passenger : PassengerType.values()) {
+            amounts.put(passenger, BookingFare.quote(ticket, passenger, automatic, 0, strategy));
+        }
+        return amounts;
+    }
 
-    public void renderLegacyTicketQrCodes(Reservation reservation) {
-        if (reservation.getTickets() == null) return;
-        for (Ticket ticket : reservation.getTickets()) {
-            String data = ticket.getQrCodeData();
-            if (ticket.getStatus() == TicketStatus.ISSUED && (data == null || !data.startsWith("data:image"))) {
-                String payload = data != null && !data.isEmpty() ? data : "ETICKET:" + ticket.getTicketCode()
-                        + "|RES:" + reservation.getBookingCode() + "|PAX:" + ticket.getPassengerName() + "|SEAT:" + ticket.getSeatNumber();
-                ticket.setQrCodeData(qrCodes.generateBase64QrCode(payload, 200, 200));
-            }
+    public record SeatOption(Long id, String number, java.math.BigDecimal fee, boolean inFare, boolean free) {}
+
+    public record BookingForm(TripSeat outbound, List<TripSeat> fares, List<List<SeatOption>> legs, List<Boolean> automaticAllowed,
+                              Map<Long, Map<PassengerType, BookingFare>> seatPrices,
+                              Map<Long, Map<PassengerType, BookingFare>> automaticPrices, boolean enoughSeats,
+                              List<PassengerType> passengerTypes) {
+        public List<Integer> includedBaggage() {
+            return fares.stream().map(FareBenefits::includedCheckedKg).toList();
         }
     }
 
-    public ExchangeAvailability exchangeAvailability(Reservation reservation, boolean customer, LocalDateTime now) {
-        boolean allowed = customer && reservation.getStatus() == ReservationStatus.CONFIRMED
-                && reservation.getTransDetails().stream().noneMatch(transaction ->
-                        transaction.getPaymentStatus() == PaymentStatus.SUCCESS && transaction.getPaymentCode().matches("VNP[0-9]+"));
-        if (!allowed) return new ExchangeAvailability(false, false);
-        return new ExchangeAvailability(
-                reservation.getTickets().stream().anyMatch(ticket -> !reservation.isReturnTicket(ticket) && ticket.getEffectiveDepartureTime().isAfter(now)),
-                reservation.getTickets().stream().anyMatch(ticket -> reservation.isReturnTicket(ticket) && ticket.getEffectiveDepartureTime().isAfter(now)));
+    public PaymentReview paymentReview(Reservation reservation) {
+        return PaymentReview.from(reservation);
     }
 
-    public record ExchangeAvailability(boolean outbound, boolean returning) {}
+    public List<TicketLeg> issuedLegs(Reservation reservation) {
+        List<Ticket> issued = reservation.getTickets().stream()
+                .filter(ticket -> ticket.getStatus() == TicketStatus.ISSUED).toList();
+        for (Ticket ticket : issued) {
+            String data = ticket.getQrCodeData();
+            if (data != null && data.startsWith("data:image/")) continue;
+            if (data == null || data.isBlank()) {
+                String code = ticket.getTicketCode();
+                if (code == null || code.isBlank()) continue;
+                data = "ETICKET:" + code + "|RES:" + reservation.getBookingCode() + "|PAX:"
+                        + ticket.getPassengerName() + "|SEAT:" + ticket.getCustomerSeatLabel();
+            }
+            ticket.setDisplayQrCodeData(qrCodes.generateBase64QrCode(data, 200, 200));
+        }
+        return TicketLeg.group(reservation.getIsRoundTrip(), issued);
+    }
+
 }

@@ -1,12 +1,12 @@
 package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.entity.FarePolicy;
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.repository.FarePolicyRepository;
-import com.dulich.ticketmanagement.repository.TicketRepository;
+import com.dulich.ticketmanagement.repository.TripSeatRepository;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategyFactory;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
@@ -21,28 +21,31 @@ import java.util.List;
 @Service
 @Transactional
 public class TicketOperationsService {
-    private final TicketRepository tickets;
+    private final TripSeatRepository tickets;
     private final FarePolicyRepository policies;
     private final TicketStrategyFactory strategies;
     private final EntityManager entityManager;
+    private final SqlTransactionLocks locks;
 
-    public TicketOperationsService(TicketRepository tickets, FarePolicyRepository policies,
-                                   TicketStrategyFactory strategies, EntityManager entityManager) {
+    public TicketOperationsService(TripSeatRepository tickets, FarePolicyRepository policies,
+                                   TicketStrategyFactory strategies, EntityManager entityManager, SqlTransactionLocks locks) {
         this.tickets = tickets;
         this.policies = policies;
         this.strategies = strategies;
         this.entityManager = entityManager;
+        this.locks=locks;
     }
 
     @Transactional(readOnly = true)
     public Inventory inventory(TransportType type) {
-        List<Ticket> list = type == null ? tickets.findAll() : tickets.findByTransportTypeAndStatus(type, TicketStatus.AVAILABLE);
-        return new Inventory(list, TripInventory.upcomingTrips(list));
+        List<TripSeat> list = tickets.findInventoryByType(type);
+        var prices=list.stream().collect(java.util.stream.Collectors.toMap(TripSeat::getId,strategies::adultFare));
+        return new Inventory(list, TripInventory.upcomingTrips(list), prices);
     }
 
-    public record Inventory(List<Ticket> tickets, List<Ticket> trips) {}
+    public record Inventory(List<TripSeat> tickets, List<TripSeat> trips, java.util.Map<Long,BigDecimal> prices) {}
 
-    public void createTicket(Ticket form, LocalDate date, int hour, int minute, int durationHours) {
+    public void createTicket(TripSeat form, LocalDate date, int hour, int minute, int durationHours) {
         if (date == null || form.getTransportType() == null || durationHours < 1 || durationHours > 72) {
             throw new BusinessException("Chọn loại vé, ngày đi và thời lượng từ 1 đến 72 giờ.");
         }
@@ -52,7 +55,7 @@ public class TicketOperationsService {
         } catch (DateTimeException ex) {
             throw new BusinessException("Giờ hoặc phút khởi hành không hợp lệ.");
         }
-        Ticket ticket = new Ticket();
+        TripSeat ticket = new TripSeat();
         ticket.setTransportType(form.getTransportType());
         ticket.setVehicleCode(text(form.getVehicleCode(), 50));
         ticket.setVehicleName(text(form.getVehicleName(), 100));
@@ -69,18 +72,21 @@ public class TicketOperationsService {
         if (ticket.getRouteInfo().length() > 200) {
             throw new BusinessException("Tuyến đường quá dài.");
         }
-        ticket.setStatus(TicketStatus.AVAILABLE);
+
         ticket.setBasePrice(amount(form.getBasePrice()));
         ticket.setExtraFee(amount(form.getExtraFee()));
-        ticket.setServiceFee(strategies.getStrategy(ticket.getTransportType()).rules().getServiceFee());
-        ticket.setFinalPrice(strategies.adultFare(ticket));
 
+
+
+        locks.acquire("inventory:"+java.util.UUID.nameUUIDFromBytes((ticket.getTransportType()+"|"+ticket.getVehicleCode()+"|"+departure+"|"+ticket.getDeparturePlace()+"|"+ticket.getArrivalPlace()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        ticket.setSeatNumber(ticket.getSeatNumber().toUpperCase(java.util.Locale.ROOT));
         var existing = tickets.lockTripSeats(ticket);
         if (existing.stream().anyMatch(seat -> seat.getSeatNumber().trim().equalsIgnoreCase(ticket.getSeatNumber()))) {
             throw new BusinessException("Vị trí ghế này đã có trong chuyến.");
         }
         if (!existing.isEmpty()) {
-            Ticket trip = existing.get(0);
+            TripSeat trip = existing.get(0);
+            ticket.setTrip(trip.getTrip());
             ticket.setArrivalTime(trip.getArrivalTime());
             ticket.setScheduleChange(trip.getRevisedDepartureTime(), trip.getScheduleNotice());
         }
@@ -91,7 +97,7 @@ public class TicketOperationsService {
     }
 
     public void changeSchedule(long ticketId, LocalDateTime newDeparture, String note) {
-        Ticket reference = tickets.findById(ticketId)
+        TripSeat reference = tickets.findById(ticketId)
                 .orElseThrow(() -> new BusinessException("Không tìm thấy chuyến đã chọn."));
         var trip = tickets.lockTripSeats(reference);
         entityManager.refresh(reference);
@@ -122,8 +128,7 @@ public class TicketOperationsService {
     public void savePolicy(TransportType type, BigDecimal serviceFee, int early, int standard, int late,
                            int exchange, int advanceHours, int advanceSeats) {
         FarePolicy policy = getPolicy(type);
-        policy.configure(serviceFee, early, standard, type == TransportType.AIR ? standard : late, exchange,
-                type == TransportType.AIR ? advanceHours : 0, type == TransportType.AIR ? advanceSeats : 0);
+        strategies.getStrategy(type).configurePolicy(policy,serviceFee,early,standard,late,exchange,advanceHours,advanceSeats);
         policies.save(policy);
     }
 

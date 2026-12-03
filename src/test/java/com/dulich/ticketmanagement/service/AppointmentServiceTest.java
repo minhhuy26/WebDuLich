@@ -2,7 +2,7 @@ package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.ConsultantWorkingDay;
-import com.dulich.ticketmanagement.entity.ConsultationScheduleLock;
+
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -56,13 +57,14 @@ class AppointmentServiceTest {
     @Mock
     private jakarta.persistence.EntityManager entityManager;
 
+    @Mock private SqlTransactionLocks locks;
+
     @InjectMocks
     private AppointmentServiceImpl appointmentService;
 
     @BeforeEach
-    void setupDatabaseLock() {
-        when(entityManager.find(ConsultationScheduleLock.class, 1, LockModeType.PESSIMISTIC_WRITE))
-                .thenReturn(new ConsultationScheduleLock());
+    void setupDatabaseLock(){
+       lenient().when(workingDayRepository.save(any())).thenAnswer(i->i.getArgument(0));
     }
 
     @Test
@@ -108,7 +110,7 @@ class AppointmentServiceTest {
         when(userRepository.findByRole(UserRole.ROLE_OPERATOR)).thenReturn(List.of(operator(3L), operator(2L), operator(1L)));
         ConsultantWorkingDay dayOff = new ConsultantWorkingDay(operator(1L), slot.toLocalDate());
         when(workingDayRepository.findByOperatorIdAndDate(1L, slot.toLocalDate())).thenReturn(Optional.of(dayOff));
-        when(reservationRepository.findActiveConsultationTimes(2L, 0L, startOfDay, startOfDay.plusDays(1)))
+        when(appointmentRepository.findActiveTimes(2L, 0L, 0L, startOfDay, startOfDay.plusDays(1)))
                 .thenReturn(List.of(slot.minusMinutes(15)));
         when(appointmentRepository.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -126,13 +128,31 @@ class AppointmentServiceTest {
     void standaloneEnforcesDailyLimitAcrossBothKindsOfAppointment() {
         LocalDateTime slot = workingSlot();
         LocalDateTime startOfDay = slot.toLocalDate().atStartOfDay();
-        when(reservationRepository.countConsultationsOnDate(startOfDay, startOfDay.plusDays(1))).thenReturn(12L);
         when(appointmentRepository.countByPreferredDateGreaterThanEqualAndPreferredDateLessThanAndStatusNot(
-                startOfDay, startOfDay.plusDays(1), AppointmentStatus.CANCELLED)).thenReturn(8L);
+                startOfDay, startOfDay.plusDays(1), AppointmentStatus.CANCELLED)).thenReturn(20L);
 
         BusinessException failure = assertThrows(BusinessException.class, () -> appointmentService.scheduleStandalone(form(slot)));
 
         assertTrue(failure.getMessage().contains("20 lượt"));
+        assertTrue(appointmentService.availableSlots(slot.toLocalDate(), null).times().isEmpty());
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    void availabilityHonorsShiftEdgesDaysOffAndOverlappingAppointments() {
+        LocalDateTime slot = workingSlot();
+        var date = slot.toLocalDate();
+        User off = operator(1L);
+        User working = operator(2L);
+        when(userRepository.findByRole(UserRole.ROLE_OPERATOR)).thenReturn(List.of(off, working));
+        when(workingDayRepository.findByOperatorIdAndDate(1L, date)).thenReturn(Optional.of(new ConsultantWorkingDay(off, date)));
+        var shift = new ConsultantWorkingDay(working, date);
+        shift.setHours(LocalTime.of(9, 15), LocalTime.of(11, 30));
+        when(workingDayRepository.findByOperatorIdAndDate(2L, date)).thenReturn(Optional.of(shift));
+        when(appointmentRepository.findActiveTimes(2L, 0L, 0L, date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(slot.plusMinutes(15)));
+
+        assertEquals(List.of("09:30", "11:00"), appointmentService.availableSlots(date, null).times());
         verify(appointmentRepository, never()).save(any());
     }
 

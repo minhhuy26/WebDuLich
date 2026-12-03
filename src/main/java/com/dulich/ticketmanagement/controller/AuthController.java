@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.entity.User;
+import com.dulich.ticketmanagement.dto.RegistrationDto;
 import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
@@ -53,11 +54,12 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public String processRegister(@Valid @ModelAttribute("user") User user,
+    public String processRegister(@Valid @ModelAttribute("user") RegistrationDto form,
                                   BindingResult bindingResult,
                                   @RequestParam(value = "confirmPassword", required = false) String confirmPassword,
                                   @RequestParam(value = "agreeTerms", defaultValue = "false") boolean agreeTerms,
                                   Model model) {
+        User user=form.toEntity();
         var errors = accounts.registrationErrors(user, confirmPassword, agreeTerms);
         if (errors.username() != null) {
             bindingResult.rejectValue("username", "error.username", errors.username());

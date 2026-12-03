@@ -2,7 +2,7 @@ package com.dulich.ticketmanagement.service.strategy;
 
 import com.dulich.ticketmanagement.entity.FarePolicy;
 import com.dulich.ticketmanagement.entity.Reservation;
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TravelItem;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
@@ -53,7 +53,30 @@ public class TrainTicketStrategy implements TicketStrategy {
     }
 
     @Override
-    public BigDecimal calculatePrice(Ticket ticket, PassengerType passengerType, BigDecimal extraFee) {
+    public BigDecimal serviceFee(PassengerType passenger) {
+        return passenger==PassengerType.INFANT?BigDecimal.ZERO:TicketStrategy.super.serviceFee(passenger);
+    }
+
+    private boolean acceptsDeparture(LocalDateTime departure,LocalDateTime now){
+        return departure!=null && !departure.isBefore(now.plusMinutes(30));
+    }
+
+    @Override
+    public boolean canBookAt(TravelItem fare, LocalDateTime now) { return acceptsDeparture(fare.getEffectiveDepartureTime(),now); }
+
+    @Override
+    public void validateDeparture(TravelItem fare, LocalDateTime now) {
+        if(!canBookAt(fare,now)) throw new BusinessException("Vé tàu hỏa chỉ được đặt trước giờ khởi hành tối thiểu 30 phút!");
+    }
+
+    @Override
+    public void configurePolicy(FarePolicy policy,BigDecimal fee,int early,int standard,int late,int exchange,int advanceHours,int advanceSeats){
+        policy.configure(fee,early,standard,late,exchange,0,0);
+    }
+
+    @Override
+    public BigDecimal calculatePrice(TravelItem ticket, PassengerType passengerType, BigDecimal extraFee) {
+        if(passengerType==PassengerType.INFANT) return BigDecimal.ZERO;
         BigDecimal base = ticket.getBasePrice() != null ? ticket.getBasePrice() : BigDecimal.ZERO;
         BigDecimal multiplier = BigDecimal.ONE;
 
@@ -72,13 +95,9 @@ public class TrainTicketStrategy implements TicketStrategy {
     }
 
     @Override
-    public void validateReservation(Reservation reservation, List<Ticket> tickets) {
+    public void validateReservation(Reservation reservation, List<? extends TravelItem> tickets) {
         if (tickets == null || tickets.isEmpty()) {
             throw new BusinessException("Đơn đặt vé tàu hỏa phải có ít nhất 1 chỗ ngồi/giường nằm!");
-        }
-
-        if (tickets.stream().anyMatch(ticket -> ticket.getPassengerType() == PassengerType.INFANT)) {
-            throw new BusinessException("Vé tàu hỏa cần một ghế cho mỗi hành khách. Vui lòng chọn loại vé trẻ em.");
         }
 
         if (reservation.getDeparturePlace() != null && reservation.getDeparturePlace().equalsIgnoreCase(reservation.getArrivalPlace())) {
@@ -86,14 +105,14 @@ public class TrainTicketStrategy implements TicketStrategy {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        if (reservation.getDepartureDate().isBefore(now.plusMinutes(30))) {
+        if (!acceptsDeparture(reservation.getDepartureDate(),now)) {
             throw new BusinessException("Vé tàu hỏa chỉ được đặt trước giờ khởi hành tối thiểu 30 phút!");
         }
     }
 
     @Override
-    public BigDecimal calculateCancellationFee(Reservation reservation) {
-        return rules().cancellationFee(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), LocalDateTime.now());
+    public FarePolicy.CancellationCharge cancellationCharge(Reservation reservation, LocalDateTime now) {
+        return rules().cancellationCharge(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), now, 4);
     }
 
     @Override

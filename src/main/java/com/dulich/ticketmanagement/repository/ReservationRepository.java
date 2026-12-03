@@ -22,12 +22,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
                    @Param("next") ReservationStatus next);
 
     Optional<Reservation> findByBookingCode(String bookingCode);
+    Optional<Reservation> findByUserIdAndRequestKey(Long userId, String requestKey);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Reservation r WHERE r.bookingCode = :code")
     Optional<Reservation> lockByBookingCode(@Param("code") String bookingCode);
 
-    @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.tickets WHERE r.bookingCode = :code")
+    @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.passengers WHERE r.bookingCode = :code")
     Optional<Reservation> findByBookingCodeWithTickets(@Param("code") String code);
 
     List<Reservation> findByCustomerPhoneOrderByCreatedAtDesc(String customerPhone);
@@ -43,13 +44,13 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("""
             SELECT r FROM Reservation r WHERE r.status = :status
               AND (r.holdExpiresAt <= :now OR r.departureDate <= :now OR EXISTS (
-                SELECT t.id FROM Ticket t WHERE t.reservation = r
-                  AND COALESCE(t.revisedDepartureTime, t.departureTime) <= :now
+                SELECT t.id FROM Ticket t WHERE t.passenger.reservation = r
+                  AND COALESCE(t.seat.trip.revisedDepartureTime, t.seat.trip.departureTime) <= :now
               ))
             """)
     List<Reservation> findExpiredReservations(@Param("status") ReservationStatus status, @Param("now") LocalDateTime now);
 
-    @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.tickets LEFT JOIN FETCH r.user ORDER BY r.createdAt DESC")
+    @Query("SELECT r FROM Reservation r LEFT JOIN FETCH r.passengers LEFT JOIN FETCH r.user ORDER BY r.createdAt DESC")
     List<Reservation> findAllWithDetails();
 
     @Query("SELECT COUNT(r) FROM Reservation r WHERE r.status = :status")
@@ -58,33 +59,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Query("SELECT COALESCE(SUM(r.totalAmount), 0) FROM Reservation r WHERE r.status = 'CONFIRMED'")
     java.math.BigDecimal calculateTotalRevenue();
 
-    @org.springframework.transaction.annotation.Transactional
-    @org.springframework.data.jpa.repository.Modifying
-    @Query("UPDATE Reservation r SET r.consultationStatus = 'CANCELLED' WHERE r.status = 'CANCELLED' " +
-           "AND r.hasConsultation = true AND r.consultationStatus IN ('PENDING', 'CONFIRMED')")
-    int cancelOpenConsultationsOnCancelledReservations();
-
+    @Query("SELECT DISTINCT r FROM Reservation r JOIN r.appointments a ORDER BY r.createdAt DESC")
     List<Reservation> findByHasConsultationTrueOrderByCreatedAtDesc();
-
-    List<Reservation> findByHasConsultationTrueAndConsultationStatusOrderByCreatedAtDesc(AppointmentStatus status);
-
-    List<Reservation> findByHasConsultationTrueAndCustomerPhoneOrderByCreatedAtDesc(String customerPhone);
-
-    long countByHasConsultationTrue();
-
-    long countByHasConsultationTrueAndConsultationStatus(AppointmentStatus status);
-
-    @Query("SELECT COUNT(r) FROM Reservation r WHERE r.hasConsultation = true " +
-           "AND r.consultationStatus IN ('PENDING', 'CONFIRMED', 'COMPLETED') AND r.status NOT IN ('CANCELLED', 'EXPIRED') " +
-           "AND r.consultationDate >= :startDate AND r.consultationDate < :endDate")
-    long countConsultationsOnDate(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
-
-    @Query("SELECT r.consultationDate FROM Reservation r WHERE r.assignedConsultant.id = :operatorId " +
-           "AND r.hasConsultation = true AND r.consultationStatus IN ('PENDING', 'CONFIRMED') " +
-           "AND r.status NOT IN ('CANCELLED', 'EXPIRED') AND r.id <> :excludedId " +
-           "AND r.consultationDate >= :start AND r.consultationDate < :end")
-    List<LocalDateTime> findActiveConsultationTimes(@Param("operatorId") long operatorId,
-                                                    @Param("excludedId") long excludedId,
-                                                    @Param("start") LocalDateTime start,
-                                                    @Param("end") LocalDateTime end);
+    @Query("SELECT DISTINCT r FROM Reservation r JOIN r.appointments a WHERE r.customerPhone=:phone ORDER BY r.createdAt DESC")
+    List<Reservation> findByHasConsultationTrueAndCustomerPhoneOrderByCreatedAtDesc(@Param("phone") String phone);
 }

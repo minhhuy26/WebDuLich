@@ -58,16 +58,17 @@ public class FarePolicy {
         this.advanceSeatLimit = seatLimit;
     }
 
-    public BigDecimal cancellationFee(BigDecimal fare, LocalDateTime departure, LocalDateTime now) {
+    public CancellationCharge cancellationCharge(BigDecimal fare, LocalDateTime departure, LocalDateTime now, int lateWindowHours) {
         if (!departure.isAfter(now)) {
             throw new BusinessException("Chuyến đã khởi hành, không thể hoàn hủy vé.");
         }
         long hours = Duration.between(now, departure).toHours();
-        int percent = hours >= 24 ? earlyCancellationPercent
-                : transportType == TransportType.TRAIN && hours < 4 ? lateCancellationPercent
-                : standardCancellationPercent;
-        return fee(fare, percent);
+        if (hours >= 24) return new CancellationCharge(earlyCancellationPercent, 24, null, fee(fare, earlyCancellationPercent));
+        if (hours < lateWindowHours) return new CancellationCharge(lateCancellationPercent, 0, lateWindowHours, fee(fare, lateCancellationPercent));
+        return new CancellationCharge(standardCancellationPercent, lateWindowHours, 24, fee(fare, standardCancellationPercent));
     }
+
+    public record CancellationCharge(int percent, int minHours, Integer maxHours, BigDecimal fee) {}
 
     public boolean limitsAdvanceSales(LocalDateTime departure, LocalDateTime now) {
         return advanceSaleHours > 0 && !departure.isBefore(now.plusHours(advanceSaleHours));

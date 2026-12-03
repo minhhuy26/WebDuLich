@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.entity.Appointment;
+import com.dulich.ticketmanagement.dto.AppointmentBookingDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
@@ -10,7 +11,9 @@ import com.dulich.ticketmanagement.service.AppointmentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,9 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.DayOfWeek;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.LocalDate;
 
 @Controller
 public class AppointmentController {
@@ -45,10 +46,6 @@ public class AppointmentController {
                                       @RequestParam(required = false) String phone,
                                       HttpSession session, Model model) {
         Appointment appointment = new Appointment();
-        LocalDateTime defaultDate = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"))
-                .plusDays(1).toLocalDate().atTime(9, 0);
-        appointment.setPreferredDate(defaultDate.getDayOfWeek() == DayOfWeek.SUNDAY ? defaultDate.plusDays(1) : defaultDate);
-
         if (hasBookingCode(bookingCode)) {
             appointment.setBookingCode(bookingCode.trim());
             findAuthorizedReservation(appointment, phone, session, model);
@@ -58,10 +55,28 @@ public class AppointmentController {
         return showForm(model);
     }
 
+    @GetMapping("/appointments/availability")
+    @ResponseBody
+    public ResponseEntity<AppointmentService.Availability> availableTimes(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String bookingCode, HttpSession session) {
+        Reservation reservation = null;
+        if (hasBookingCode(bookingCode)) {
+            try {
+                reservation = appointmentService.findByBookingCode(bookingCode.trim());
+                if (!bookingAccess.allows(reservation, null, session)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            } catch (ResourceNotFoundException ex) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
+        return ResponseEntity.ok(appointmentService.availableSlots(date, reservation));
+    }
+
     @PostMapping({"/appointments/schedule", "/appointments", "/consultations/schedule", "/consultations"})
-    public String registerAppointment(@Valid @ModelAttribute("appointment") Appointment appointment,
+    public String registerAppointment(@Valid @ModelAttribute("appointment") AppointmentBookingDto form,
                                       BindingResult bindingResult, HttpServletRequest request,
                                       HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+        Appointment appointment=form.toEntity();
         boolean linked = hasBookingCode(appointment.getBookingCode());
         Reservation reservation = linked ? findAuthorizedReservation(appointment, appointment.getPhone(), session, model) : null;
         if (bindingResult.hasErrors() || (linked && reservation == null)) {

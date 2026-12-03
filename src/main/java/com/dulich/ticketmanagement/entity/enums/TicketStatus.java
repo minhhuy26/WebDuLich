@@ -4,7 +4,8 @@ public enum TicketStatus {
     AVAILABLE("Còn trống"),
     HELD("Đang giữ chỗ"),
     ISSUED("Đã xuất vé"),
-    CANCELLED("Đã hủy");
+    CANCELLED("Đã hủy"),
+    REPLACED("Đã đổi sang vé khác");
 
     private final String displayName;
 

@@ -1,9 +1,9 @@
 package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
-import com.dulich.ticketmanagement.repository.TicketRepository;
+import com.dulich.ticketmanagement.repository.TripSeatRepository;
 import com.dulich.ticketmanagement.service.impl.TicketCatalogServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
 class TicketCatalogServiceTest {
 
     @Mock
-    private TicketRepository ticketRepository;
+    private TripSeatRepository ticketRepository;
 
     @InjectMocks
     private TicketCatalogServiceImpl ticketCatalogService;
@@ -37,7 +37,7 @@ class TicketCatalogServiceTest {
         dto.setDeparturePlace("Hà Nội (HAN)");
         dto.setArrivalPlace("Sài Gòn (SGN)");
 
-        Ticket t = new Ticket();
+        TripSeat t = new TripSeat();
         t.setDeparturePlace("Hà Nội (HAN)");
         t.setArrivalPlace("TP. Hồ Chí Minh (SGN)");
         t.setDepartureTime(LocalDateTime.now().plusDays(3));
@@ -46,7 +46,7 @@ class TicketCatalogServiceTest {
                 eq(TransportType.AIR), eq("HAN"), isNull(), eq("SGN"), isNull(), any(), any()))
                 .thenReturn(List.of(t));
 
-        List<Ticket> results = ticketCatalogService.searchTickets(dto);
+        List<TripSeat> results = ticketCatalogService.searchTickets(dto);
 
         assertEquals(1, results.size());
         assertTrue(ticketCatalogService.isExactMatchResult(dto, results));
@@ -59,7 +59,7 @@ class TicketCatalogServiceTest {
         dto.setTransportType(null);
         dto.setDeparturePlace("Ga Hà Nội");
 
-        Ticket train = new Ticket();
+        TripSeat train = new TripSeat();
         train.setTransportType(TransportType.TRAIN);
         train.setDeparturePlace("Ga Hà Nội");
         train.setArrivalPlace("Ga Đà Nẵng");
@@ -69,7 +69,7 @@ class TicketCatalogServiceTest {
                 isNull(), eq("Ga Hà Nội"), isNull(), isNull(), isNull(), any(), any()))
                 .thenReturn(List.of(train));
 
-        List<Ticket> results = ticketCatalogService.searchTickets(dto);
+        List<TripSeat> results = ticketCatalogService.searchTickets(dto);
 
         assertEquals(1, results.size());
         assertEquals(TransportType.TRAIN, results.get(0).getTransportType());
@@ -83,7 +83,7 @@ class TicketCatalogServiceTest {
         dto.setTransportType(TransportType.TRAIN);
         dto.setArrivalPlace("Ga Vinh");
 
-        Ticket fallback = new Ticket();
+        TripSeat fallback = new TripSeat();
         fallback.setTransportType(TransportType.TRAIN);
         fallback.setDeparturePlace("Ga Hà Nội");
         fallback.setArrivalPlace("Ga Đà Nẵng");
@@ -94,7 +94,7 @@ class TicketCatalogServiceTest {
         when(ticketRepository.findAvailableSeats(TransportType.TRAIN))
                 .thenReturn(List.of(fallback));
 
-        List<Ticket> results = ticketCatalogService.searchTickets(dto);
+        List<TripSeat> results = ticketCatalogService.searchTickets(dto);
 
         assertEquals(1, results.size());
         assertFalse(ticketCatalogService.isExactMatchResult(dto, results));

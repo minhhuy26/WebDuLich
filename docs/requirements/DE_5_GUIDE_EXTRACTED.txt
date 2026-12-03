@@ -1,0 +1,468 @@
+===== TRANG 1 =====
+1 
+ 
+CÔNG NGHỆ JAVA – ĐỒ ÁN CUỐI KỲ  
+ĐỀ 5: Quản lý đặt vé du lịch - Đăng ký lịch hẹn tư vấn/đặt giữ chỗ VÀ Xử lý nghiệp vụ 
+cho từng loại vé phân loại theo 4 phương tiện đi lại. 
+Quản lý đặt vé du lịch, phân loại vé theo phương tiện đi lại (1.Vé máy bay, 2.Vé tàu hỏa, 
+3.Vé xe khách, 4.Vé tàu/thuyền)  
+Yêu cầu  
+Viết ứng dụng WEB (Sử dụng Spring Boot, Spring web MVC, SQL Server) quản lý Đặt 
+vé du lịch sử dụng Spring Boot, Spring web MVC, SQL Server. 
+TIÊU CHÍ ĐÁNH GIÁ  
+Bảng tiêu chí đánh giá (Rubric) toàn diện cho đồ án Xây dựng Ứng dụng Web Quản lý đặt vé 
+du lịch (Spring Boot, Spring Web MVC, SQL Server, Thymeleaf), Form đăng nhập,  theo 
+chuẩn phân tầng kiến trúc và luồng nghiệp vụ.Rubric được thiết kế chi tiết theo thang điểm 100 
+(tương ứng thang điểm 10 khi chia cho 10), bao phủ toàn bộ 4 giai đoạn từ Kiến trúc, Luồng quy 
+trình, Mã nguồn chi tiết (Database, Backend, Frontend Thymeleaf) cho đến Kiểm thử & Đóng gói. 
+TỔNG QUAN PHÂN BỔ TRỌNG SỐ ĐIỂM 
+STT Khối Hạng Mục Đánh Giá Trọng số 
+I Thiết kế Khung Kiến trúc Hệ thống & Luồng Nghiệp vụ Đăng kiểm (Framework & Workflow) 15 điểm 
+II Thiết kế & Cấu hình Cơ sở Dữ liệu SQL Server (Database Schema & ORM) 15 điểm 
+III Phân hệ Xác thực, Form Đăng nhập & Phân quyền Đa vai trò (Security & RBAC) 15 điểm 
+IV Tầng Nghiệp vụ (Service Layer) & Quy chuẩn Kiểm định 2/4 Nhóm Phương tiện.  (*) 20 điểm 
+V Trạm Điều phối (Controller), Tiếp nhận Form & Mô hình PRG 15 điểm 
+VI Thiết kế Giao diện Người dùng (Thymeleaf, HTML5 Responsive) & Trả kết quả/Tem số 20 điểm 
+TỔNG 
+Toàn bộ Dự án Hệ thống Quản lý Đăng kiểm Xe 
+  
+100 
+điểm 
+(*) 2 trong 6 loại nhà ở  
+
+===== TRANG 2 =====
+2 
+ 
+KIẾN TRÚC HỆ THỐNG QUẢN LÝ ĐẶT VÉ DU LỊCH  
+ 
+EXPLAINATION  
+Dưới đây là phần giải thích toàn diện về Cấu trúc, Cơ chế hoạt động, Vai trò & Chức năng, Sự 
+tương tác giữa các thành phần và các luồng quy trình nghiệp vụ (Workflows) của hệ thống 
+TRAVEL TICKET BOOKING & MANAGEMENT PORTAL dựa trên sơ đồ kiến trúc.  
+I. CẤU TRÚC HỆ THỐNG (STRUCTURE) 
+Hệ thống được thiết kế theo mô hình kiến trúc phân tầng chuẩn doanh nghiệp (4-Tier 
+Enterprise Architecture) trên nền tảng Spring Boot và Microsoft SQL Server, xử lý bài toán 
+đặt vé trên 4 loại hình phương tiện vận tải (Hàng không, Tàu hỏa, Xe khách, Tàu thủy):  
+ 
+• Tầng 1 - Presentation Tier (User & Admin Interface): Giao diện tương tác người dùng 
+gồm hai phân hệ: Khách hàng/Đại lý bên ngoài (End Users) và Nhân viên quản trị nội bộ 
+(Internal Staff). Sử dụng công nghệ giao diện hiện đại: HTML5, CSS3, JavaScript (React / 
+Angular / Thymeleaf) kết hợp với Spring Web MVC.  
+• Tầng 2 - Application Controller Tier (Spring Web MVC & Security): Chạy trên máy chủ 
+nhúng Embedded Apache Tomcat Server (Port 8080). Tầng này đảm nhận việc định 
+
+
+===== TRANG 3 =====
+3 
+ 
+tuyến request từ giao diện thông qua bộ điều phối trung tâm DispatcherServlet, 
+kiểm soát bảo mật và phân quyền truy cập thông qua Spring Security (RBAC).  
+• Tầng 3 - Business Logic & Service Tier (Spring Boot & Spring Core): Tầng xử lý logic 
+nghiệp vụ trung tâm. Bao gồm cơ chế quản lý giao dịch dữ liệu an toàn (Transaction 
+Management), quản lý vòng đời vé qua máy trạng thái (Workflow & State 
+Machine), hệ thống dịch vụ lõi (AppointmentService, ReservationService, 
+PaymentService) và bộ quy tắc thẩm định nghiệp vụ vận tải đa hình (Strategy 
+Pattern áp dụng cho 4 loại hình vé).  
+• Tầng 4 - Data Access & Persistence Tier (SQL Server Database): Tầng truy xuất và lưu trữ 
+dữ liệu bền vững. Sử dụng Spring Data JPA / Hibernate (ORM) để ánh xạ thực thể, thư 
+viện tối ưu kết nối HikariCP Connection Pooling, và hệ quản trị cơ sở dữ liệu quan hệ 
+Microsoft SQL Server tuân thủ trọn vẹn chuẩn giao dịch ACID.  
+ 
+II. VAI TRÒ & CHỨC NĂNG CỦA TỪNG THÀNH PHẦN (ROLE & 
+FUNCTION) 
+Tầng kiến 
+trúc Thành phần cụ thể Vai trò & Chức năng chi tiết 
+1. 
+Presentation 
+Tier 
+End Users 
+(Travelers/Customers/Agents) 
+Tra cứu thông tin vé (Lookup 
+Tickets), đặt lịch hẹn tư vấn (Book 
+Appointments), đăng ký giữ chỗ đặt 
+vé (Register Reservations), thực 
+hiện thanh toán trực tuyến (Make 
+Payment).   
+ Internal Staff (Agents, 
+Admins, Operators) 
+Quản lý kho vé và chỗ ngồi 
+(Inventory Management), phê duyệt 
+hồ sơ/đơn đặt chỗ (Approve 
+Reservations), thực thi quy tắc 
+nghiệp vụ theo loại hình (Process 
+Business Rules), xuất báo cáo doanh 
+thu & vận hành (Reports).   
+
+===== TRANG 4 =====
+4 
+ 
+Tầng kiến 
+trúc Thành phần cụ thể Vai trò & Chức năng chi tiết 
+2. Controller 
+Tier DispatcherServlet 
+Đóng vai trò Front Controller (bộ 
+điều phối trung tâm tiếp nhận tất cả 
+các HTTP/REST request đến, phân 
+phối chính xác về các Controller phụ 
+trách).   
+ Spring Security (RBAC) 
+Phân quyền truy cập theo vai trò: 
+ROLE_TRAVELER, ROLE_AGENT, 
+ROLE_OPERATOR, ADMIN.   
+ AppointmentController 
+Tiếp nhận và điều phối các yêu cầu 
+liên quan đến đặt lịch hẹn tư vấn 
+(Handle consultation bookings).   
+ ReservationController 
+Xử lý việc tiếp nhận, tạo mới và 
+theo dõi đặt chỗ vé du lịch (Handle 
+ticket reservations).   
+ TicketCatalogController 
+Cung cấp danh mục vé còn khả 
+dụng theo tuyến, ngày giờ, loại 
+phương tiện (Display available 
+tickets).   
+ PaymentController Tiếp nhận và xử lý luồng thanh toán giao dịch đặt vé (Process payments).   
+3. Business 
+Logic Tier Transaction Management 
+Quản lý an toàn giao dịch bằng 
+@Transactional(rollbackFor = 
+Exception.class), bảo đảm tính 
+toàn vẹn dữ liệu khi có lỗi phát sinh 
+trong luồng xử lý đa bước.   
+
+===== TRANG 5 =====
+5 
+ 
+Tầng kiến 
+trúc Thành phần cụ thể Vai trò & Chức năng chi tiết 
+ Workflow & State Machine 
+Quản lý máy trạng thái vòng đời của 
+một lượt đặt chỗ: Khởi tạo  → Đã 
+xác nhận → Đã hủy (Manage 
+Reservation Lifecycle: Created, 
+Confirmed, Cancelled...).   
+ Core Services 
+AppointmentService (nghiệp vụ lịch 
+hẹn), ReservationService (nghiệp 
+vụ đặt chỗ), PaymentService 
+(nghiệp vụ thanh toán và đối soát).   
+ Strategy Pattern (4 Transport Types) 
+Hiện thực hóa các thuật toán 
+nghiệp vụ đặc thù cho từng phương 
+tiện vận chuyển: 
+• AirTicketStrategy: Quy định giá 
+vé/hạng vé (Fare rules), chính sách 
+trễ/delay chuyến bay, phí hủy đổi vé 
+đặc thù, giới hạn đặt chỗ (booking 
+limits).  
+• TrainTicketStrategy: Lựa chọn 
+toa/vị trí ghế ngồi (Seat selection), 
+chỉnh sửa vé, chính sách hoãn 
+chuyến đường sắt.  
+• BusTicketStrategy: Quản lý tuyến 
+đường nội tỉnh/liên tỉnh (Routes), 
+điều kiện vận chuyển hành khách cụ 
+thể.  
+• BoatShipTicketStrategy: Quy 
+định bến cảng (Port rules), phân loại 
+tàu/du thuyền (Vessel type), quản lý 
+
+===== TRANG 6 =====
+6 
+ 
+Tầng kiến 
+trúc Thành phần cụ thể Vai trò & Chức năng chi tiết 
+điều kiện khởi hành theo thời tiết 
+(Weather management).   
+4. Data 
+Persistence 
+Tier 
+HikariCP Connection Pool 
+Quản lý và tái sử dụng kết nối cơ sở 
+dữ liệu hiệu năng cao, tối ưu hóa xử 
+lý tranh chấp khi có lưu lượng truy 
+cập đặt chỗ đồng thời lớn 
+(Concurrency Optimization).   
+ Spring Data JPA Repositories 
+Cung cấp tầng trừu tượng truy cập 
+dữ liệu (sử dụng Generic CRUD, 
+Derived Queries, JPQL và Native 
+SQL). Ánh xạ các thực thể: Tickets, 
+Reservations, Users, TransDetails.   
+ Microsoft SQL Server 
+Cơ sở dữ liệu quan hệ đảm bảo 
+tuân thủ nghiêm ngặt chuẩn ACID 
+(Atomicity, Consistency, Isolation, 
+Durability), bảo vệ tính nhất quán 
+của giao dịch tài chính và trạng thái 
+kho vé.   
+III. CƠ CHẾ HOẠT ĐỘNG (MECHANISM) 
+• Cơ chế truyền thông tin & Chống lặp giao dịch (RESTful & PRG Pattern): Hệ thống 
+giao tiếp bằng HTTP/REST API. Đối với các biểu mẫu giao dịch đặt chỗ, hệ thống áp 
+dụng cơ chế POST/Redirect/GET (PRG): sau khi client gửi phương thức POST để đặt 
+vé/thanh toán, server phản hồi mã Redirect HTTP 303 sang endpoint GET kết quả. Cơ 
+chế này ngăn chặn việc khách hàng vô tình bấm Refresh (F5) khiến lệnh trừ tiền hoặc 
+đặt vé bị nhân đôi.  
+• Cơ chế kiểm soát truy cập dựa trên vai trò (RBAC): Mọi request trước khi tới 
+Controller đều phải đi qua bộ lọc bảo mật của Spring Security. Tùy vào định danh 
+người dùng, hệ thống cấp quyền tương ứng (ROLE_TRAVELER chỉ được xem/đặt vé của 
+
+===== TRANG 7 =====
+7 
+ 
+mình; ROLE_OPERATOR hay ADMIN mới có quyền xem báo cáo, đổi quy tắc nghiệp vụ 
+vé).  
+• Cơ chế linh hoạt mở rộng nghiệp vụ vận tải (Strategy Pattern): Tầng Service định 
+nghĩa một interface chung cho việc tính phí, giữ chỗ và thẩm định vé. Khi có yêu cầu, 
+Service Context dựa trên mã loại phương tiện (Hàng không, Tàu hỏa, Xe khách, Tàu 
+thủy) để kích hoạt chính xác implementation tương ứng (AirTicketStrategy, 
+TrainTicketStrategy,...). Điều này giúp hệ thống dễ dàng mở rộng loại hình phương 
+tiện mới mà không làm sửa đổi logic cũ (tuân thủ nguyên lý Open/Closed Principle).  
+• Cơ chế quản lý trạng thái đơn hàng (State Machine): Đảm bảo vé chuyển trạng thái 
+theo một chiều chặt chẽ: CREATED (Khởi tạo/Chờ thanh toán) $\rightarrow$ 
+CONFIRMED (Đã thanh toán/Thành công) hoặc CANCELLED (Hết hạn giữ chỗ/Hủy bởi 
+khách). Không thể chuyển đổi trạng thái trái quy tắc nghiệp vụ.  
+• Cơ chế bảo toàn giao dịch ACID & Tối ưu đồng thời: Khi khách hàng xác nhận giữ 
+chỗ và thanh toán, nhiều bảng (Reservations, Tickets, TransDetails) phải được cập 
+nhật cùng lúc. Cơ chế @Transactional(rollbackFor = Exception.class) đảm bảo 
+nếu quá trình trừ chỗ hoặc ghi nhận thanh toán gặp sự cố, hệ thống sẽ tự động 
+rollback toàn bộ về trạng thái trước đó, kết hợp HikariCP điều tiết hàng nghìn kết nối 
+đồng thời tránh tình trạng Race Condition.  
+IV. SỰ TƯƠNG TÁC GIỮA CÁC THÀNH PHẦN (INTERACTIONS) 
+Dữ liệu luân chuyển liên tục qua 4 tầng theo chu trình khép kín:  
+[Client / Browser (React/Angular/Thymeleaf)] 
+          │  ▲ 
+          │  │  HTTP Request / Response (RESTful / PRG Pattern) 
+          ▼  │ 
+   [DispatcherServlet (Front Controller)] 
+          │ 
+          ├──► [Spring Security (RBAC: Kiểm tra vai trò & Token)] 
+          ▼ 
+   [Controllers: Appointment / Reservation / TicketCatalog / Payment] 
+          │  ▲ 
+          │  │  Java Method Calls (Data Transfer Objects - DTO) 
+          ▼  │ 
+   [Business Logic & Service Tier] 
+      ├─► [Workflow & State Machine] (Kiểm tra & Cập nhật State) 
+      ├─► [Strategy Pattern (Air / Train / Bus / Boat)] (Tính toán quy tắc riêng) 
+      └─► [Transaction Boundary (@Transactional)] 
+          │  ▲ 
+          │  │  Spring Data JPA / Hibernate (Entity ORM Mapping) 
+          ▼  │ 
+   [Spring Data JPA Repositories (Tickets, Reservations, Users, TransDetails)] 
+          │  ▲ 
+          ▼  │  Connection Acquisition & Release 
+   [HikariCP Connection Pool] 
+          │  ▲ 
+          ▼  │  SQL Queries (ACID Compliance) 
+   [Microsoft SQL Server Database] 
+
+===== TRANG 8 =====
+8 
+ 
+1. Giao tiếp Client → Controller: Người dùng thao tác trên trình duyệt 
+(Thymeleaf/React), gửi yêu cầu HTTP . DispatcherServlet chặn request, chuyển qua 
+Spring Security để xác thực quyền. Khi hợp lệ, request được chuyển về đúng 
+phương thức của Controller tương ứng.  
+2. Giao tiếp Controller → Service: Controller chuyển đổi dữ liệu HTTP Form/JSON thành 
+các đối tượng truyền tải dữ liệu (DTO) và gọi xuống tầng Service bằng các lời gọi hàm 
+thuần túy Java (Java Method Calls). Tầng Controller hoàn toàn không chứa nghiệp vụ 
+tính toán.  
+3. Xử lý nội bộ tại Service: Service nhận DTO, kiểm tra vòng đời vé qua Workflow & 
+State Machine, sau đó gọi Strategy tương ứng để áp dụng quy định riêng của 
+phương tiện đó.  
+4. Giao tiếp Service → Persistence → Database: Service gọi Repository. Spring Data 
+JPA/Hibernate chuyển đổi các thao tác Entity thành câu lệnh SQL, mượn kết nối từ 
+HikariCP Connection Pooling để ghi/đọc dữ liệu vào bảng vật lý của Microsoft SQL 
+Server.  
+5. Phản hồi ngược lên: Dữ liệu Entity từ database được nạp vào Service, đóng gói 
+ngược lại thành DTO hoặc Model, chuyển lên Controller để render view hoặc trả về 
+JSON cho client.  
+ 
+V. PHÂN TÍCH VÀ SƠ ĐỒ WORKFLOW CỦA HỆ THỐNG 
+Dựa trên sơ đồ kiến trúc, hệ thống vận hành xoay quanh 4 luồng quy trình (Workflows) cốt 
+lõi sau:  
+ 
+1. Workflow Đặt vé tổng thể (End-to-End Ticket Reservation & PRG Workflow) 
+Đây là luồng chính khi khách hàng đặt chỗ, áp dụng mẫu thiết kế PRG để tránh gửi trùng dữ 
+liệu.  
+ 
++------------------------------------------------------------------------------+ 
+|                           WORKFLOW 1: TICKET RESERVATION & PRG PATTERN                            
+| 
++------------------------------------------------------------------------------+ 
+ 
+ [Khách hàng (Traveler)] 
+           │ 
+           │  (1) Gửi POST /reservations/book (Dữ liệu chuyến, vị trí ghế, thông 
+tin khách) 
+           ▼ 
+ [DispatcherServlet] ──► [Spring Security: Kiểm tra quyền ROLE_TRAVELER] 
+           │ 
+
+===== TRANG 9 =====
+9 
+ 
+           │  (2) Binding dữ liệu vào ReservationRequestDTO 
+           ▼ 
+ [ReservationController] 
+           │ 
+           │  (3) Java Method Call truyền DTO 
+           ▼ 
+ [ReservationService] ──► Bọc trong @Transactional 
+           │ 
+           ├──► [Workflow & State Machine]: Tạo trạng thái khởi tạo: Status = 
+"CREATED" 
+           │ 
+           ├──► [Phân loại Strategy tương ứng]: 
+           │         ├─ Air: Kiểm tra quy định giá, hạng ghế, delay, booking 
+limit 
+           │         ├─ Train: Kiểm tra tính khả dụng ghế toa tàu, quy định hoãn 
+           │         ├─ Bus: Kiểm tra chặng tuyến đường, điều kiện hành lý 
+           │         └─ Boat/Ship: Kiểm tra điều kiện thời tiết tại cảng, quy tắc 
+tàu 
+           │ 
+           │  (4) Lưu thông tin giữ chỗ & trừ số lượng ghế khả dụng 
+           ▼ 
+ [Spring Data JPA Repositories] ──► [HikariCP] ──► [Microsoft SQL Server] 
+           │ 
+           │  (5) Trả về kết quả thành công kèm Mã Đặt Chỗ (Reservation ID) 
+           ▼ 
+ [ReservationController] 
+           │ 
+           │  (6) Trả về HTTP 303 Redirect: /reservations/{id}/payment-step 
+           ▼ 
+ [Trình duyệt Khách hàng] 
+           │ 
+           │  (7) GET /reservations/{id}/payment-step (Chống F5 gây duplicate 
+booking) 
+           ▼ 
+ [Payment Page]: Hiển thị hóa đơn tạm tính & lựa chọn cổng thanh toán 
+2. Workflow Thẩm định nghiệp vụ đa hình theo 4 loại phương tiện (Transport Appraisal 
+Strategy Workflow) 
+Luồng nghiệp vụ chuyên sâu tại Tầng 3 (Business Logic Tier), phân nhánh thuật toán theo 
+từng loại vé:  
+ 
++------------------------------------------------------------------------------+ 
+|                       WORKFLOW 2: 4 TRANSPORT TYPES STRATEGY APPRAISAL                            
+| 
++-----------------------------------------------------------------------------+ 
+ 
+               [Khách hàng / Nhân viên gửi yêu cầu Thẩm định & Giữ chỗ] 
+                                          │ 
+                                          ▼ 
+                             [ReservationService Context] 
+                                          │ 
+                       Nhận diện loại phương tiện (Transport Type) 
+                                          │ 
+       ┌──────────────────┬───────────────┴───────────────┬──────────────────┐ 
+
+===== TRANG 10 =====
+10 
+ 
+       │                  │                               │                  │ 
+       ▼ (Air)            ▼ (Train)                       ▼ (Bus)            ▼ 
+(Boat/Ship) 
+[AirTicketStrategy] [TrainTicketStrategy]       [BusTicketStrategy] 
+[BoatShipTicketStrategy] 
+       │                  │                               │                  │ 
+• Tra cứu Fare Rules • Xác định cấu hình toa tàu • Kiểm tra tuyến đi • Kiểm tra 
+bến cảng 
+• Tính phí hủy/đổi  • Khóa vị trí ghế đã chọn   • Điều kiện cụ thể   (Port rules) 
+• Kiểm tra hạn mức  • Áp dụng chính sách          về điểm đón/trả   • Xác định 
+phân loại tàu 
+  đặt chỗ theo đợt    hoãn lịch trình tàu         liên tỉnh           (Vessel 
+type) 
+• Kiểm tra cảnh báo                                                 • Kiểm tra 
+điều kiện 
+  delay chuyến bay                                                    thời tiết 
+cho phép 
+       │                  │                               │                  │ 
+       └──────────────────┴───────────────┬───────────────┴──────────────────┘ 
+                                          │ 
+                                          ▼ 
+                       [Kết quả thẩm định hợp lệ (Validation Passed)] 
+                                          │ 
+                                          ▼ 
+                         [State Machine: Xác nhận tính hợp lệ] 
+                                          │ 
+                                          ▼ 
+                     [Ghi nhận dữ liệu vào bảng TransDetails & Tickets] 
+3. Workflow Xử lý Thanh toán & Cập nhật trạng thái vòng đời vé (Payment & State Machine 
+Lifecycle) 
+Quản lý giai đoạn thanh toán, chuyển dịch trạng thái vé và ghi nhận lịch sử giao dịch:  
+ 
++----------------------------------------------------------------------------+ 
+|                        WORKFLOW 3: PAYMENT & STATE MACHINE LIFECYCLE                              
+| 
++---------------------------------------------------------------------------+ 
+ 
+ [Khách hàng (Traveler)] 
+           │ 
+           │  (1) Xác nhận thanh toán: POST /payments/process (Mã đặt chỗ + Thông 
+tin thẻ/Ví) 
+           ▼ 
+ [DispatcherServlet] ──► [PaymentController] 
+           │ 
+           │  (2) Truyền PaymentRequestDTO 
+           ▼ 
+ [PaymentService] ──► Bắt đầu phiên giao dịch: @Transactional(rollbackFor = 
+Exception.class) 
+           │ 
+           ├──► (3) Gọi cổng thanh toán (Payment Gateway API) 
+           │ 
+           ├──► [Nếu thanh toán THẤT BẠI hoặc HẾT HẠN]: 
+           │         ▼ 
+
+===== TRANG 11 =====
+11 
+ 
+           │     [State Machine]: Cập nhật Status = "CANCELLED" 
+           │         ▼ 
+           │     [Inventory Service]: Trả lại ghế trống về bảng Tickets 
+           │ 
+           └──► [Nếu thanh toán THÀNH CÔNG]: 
+                     ▼ 
+                 (4) [State Machine]: Chuyển trạng thái: "CREATED" ──► 
+"CONFIRMED" 
+                     ▼ 
+                 (5) [JPA Repositories]: 
+                     • Tạo bản ghi thanh toán mới trong bảng `TransDetails` 
+                     • Cập nhật cờ thanh toán và trạng thái tại bảng 
+`Reservations` 
+                     • Đánh dấu ghế tại bảng `Tickets` sang "ĐÃ XUẤT VÉ" 
+                     ▼ 
+                 (6) Commit xuống Microsoft SQL Server thông qua HikariCP 
+                     ▼ 
+                 (7) Gửi thông báo & Xuất mã vé điện tử (E-Ticket / QR Code) về 
+giao diện 
+4. Workflow Đặt lịch hẹn tư vấn trực tiếp (Appointment Booking Workflow) 
+Phục vụ nhu cầu khách hàng hoặc đại lý muốn đặt lịch làm việc trực tiếp với điều hành tour 
+hoặc nhân viên tư vấn:  
++------------------------------------------------------------------------------|                             
+WORKFLOW 4: APPOINTMENT CONSULTATION                                  | 
++-----------------------------------------------------------------------------+ 
+ 
+ [Khách hàng / Đại lý (End User)] 
+           │ 
+           │  (1) Gửi form đặt hẹn: POST /appointments/schedule 
+           ▼ 
+ [DispatcherServlet] ──► [AppointmentController] 
+           │ 
+           │  (2) Gọi AppointmentBookingDTO 
+           ▼ 
+ [AppointmentService] 
+           │ 
+           ├──► (3) Kiểm tra lịch làm việc của Cán bộ / Tư vấn viên theo ngày 
+           ├──► (4) Kiểm tra số lượng lượt hẹn khả dụng tại văn phòng 
+           │ 
+           ▼  (5) Lưu lịch hẹn mới (@Transactional) 
+ [Spring Data JPA (Appointment Repository)] ──► [HikariCP] ──► [SQL Server] 
+           │ 
+           ▼  (6) Phản hồi xác nhận 
+ [Internal Staff (Operator / Agent)] ──► Nhận thông báo lịch hẹn trên trang quản 
+trị nội bộ 
+ [End User] ──► Nhận email/mã số hẹn xác nhận qua giao diện Thymeleaf/Web UI 
+================================================= 
+ 

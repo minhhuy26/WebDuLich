@@ -43,6 +43,11 @@ public class PaymentServiceImpl implements PaymentService {
 
         boolean simulateFailure = request.isSimulateFailure();
         PaymentStatus outcome = simulateFailure ? PaymentStatus.FAILED : PaymentStatus.SUCCESS;
+        if (reservation.getStatus() == ReservationStatus.CANCELLED) {
+            return reservation.getTransDetails().stream()
+                    .filter(payment -> payment.getPaymentStatus() == PaymentStatus.FAILED && payment.isSimulatedCheckout())
+                    .findFirst().orElseThrow(() -> new BusinessException("Đơn này không còn chờ thanh toán."));
+        }
         ReservationStatus finalStatus = simulateFailure ? ReservationStatus.CANCELLED : ReservationStatus.CONFIRMED;
         if (reservation.getStatus() == finalStatus) {
             return reservation.getTransDetails().stream()
@@ -71,7 +76,7 @@ public class PaymentServiceImpl implements PaymentService {
         } else {
             reservationService.issueTickets(reservation, payment);
         }
-        payment.setPaymentStatus(outcome);
+        if (payment.getPaymentStatus() == PaymentStatus.PENDING) payment.setPaymentStatus(outcome);
         TransDetail saved = transDetailRepository.save(payment);
         reservation.getTransDetails().add(saved);
         return saved;

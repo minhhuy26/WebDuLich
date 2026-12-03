@@ -25,6 +25,15 @@ public class Reservation {
     @Column(name = "ma_dat_cho", nullable = false, unique = true, length = 30)
     private String bookingCode;
 
+    @Column(name="ma_yeu_cau", length=36)
+    private String requestKey;
+    @Column(name="bam_yeu_cau", length=64)
+    private String requestFingerprint;
+    public String getRequestKey() { return requestKey; }
+    public void setRequestKey(String value) { requestKey=value; }
+    public String getRequestFingerprint() { return requestFingerprint; }
+    public void setRequestFingerprint(String value) { requestFingerprint=value; }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "nguoi_dung_id")
     private User user;
@@ -84,31 +93,22 @@ public class Reservation {
     @Column(name = "ly_do_huy", length = 255)
     private String cancelReason;
 
-    @Column(name = "co_hen_tu_van", nullable = false)
-    private Boolean hasConsultation = false;
-
-    @Column(name = "ngay_hen_tu_van")
-    private LocalDateTime consultationDate;
-
-    @Column(name = "ghi_chu_tu_van", length = 500)
-    private String consultationNotes;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "trang_thai_tu_van", nullable = false, length = 20)
-    private AppointmentStatus consultationStatus = AppointmentStatus.NONE;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "nhan_vien_tu_van_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
-    private User assignedConsultant;
-
+    @OneToMany(mappedBy="reservation",cascade={CascadeType.PERSIST,CascadeType.MERGE})
+    private List<Appointment> appointments=new ArrayList<>();
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="nguoi_duyet_id")
+    private User approvedBy;
+    @Column(name="ngay_duyet") private LocalDateTime approvedAt;
+    @OneToMany(mappedBy="reservation",cascade={CascadeType.PERSIST,CascadeType.MERGE})
+    @OrderBy("sequence ASC")
+    private List<BookingPassenger> passengers=new ArrayList<>();
     @Column(name = "ngay_tao", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "ngay_cap_nhat")
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "reservation", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
-    private List<Ticket> tickets = new ArrayList<>();
+    @Transient
+    private List<Ticket> tickets;
 
     @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<TransDetail> transDetails = new ArrayList<>();
@@ -210,34 +210,26 @@ public class Reservation {
         this.departureDate = departureDate;
     }
 
-    public boolean isReturnTicket(Ticket ticket) {
-        return Boolean.TRUE.equals(isRoundTrip)
-                && TravelPlace.same(arrivalPlace, ticket.getDeparturePlace())
-                && TravelPlace.same(departurePlace, ticket.getArrivalPlace());
-    }
+    public boolean isReturnTicket(Ticket ticket) { return ticket.getReturning(); }
 
     public LocalDateTime getEffectiveDepartureDate() {
-        if (tickets == null) {
-            return departureDate;
-        }
-        return tickets.stream().filter(ticket -> !isReturnTicket(ticket))
+
+        return getTickets().stream().filter(ticket -> !isReturnTicket(ticket))
                 .findFirst().map(Ticket::getEffectiveDepartureTime).orElse(departureDate);
     }
 
     public LocalDateTime getEffectiveReturnDate() {
-        if (tickets == null) {
-            return returnDate;
-        }
-        return tickets.stream().filter(this::isReturnTicket)
+
+        return getTickets().stream().filter(this::isReturnTicket)
                 .findFirst().map(Ticket::getEffectiveDepartureTime).orElse(returnDate);
     }
 
     public boolean hasScheduleConflict() {
-        if (!Boolean.TRUE.equals(isRoundTrip) || tickets == null) {
+        if (!Boolean.TRUE.equals(isRoundTrip) || getTickets().isEmpty()) {
             return false;
         }
         LocalDateTime inbound = getEffectiveReturnDate();
-        return inbound != null && tickets.stream().filter(ticket -> !isReturnTicket(ticket))
+        return inbound != null && getTickets().stream().filter(ticket -> !isReturnTicket(ticket))
                 .anyMatch(ticket -> !inbound.isAfter(ticket.getEffectiveArrivalTime()));
     }
 
@@ -287,8 +279,8 @@ public class Reservation {
 
     public LocalDateTime getPaymentDeadline() {
         LocalDateTime deadline = earlier(holdExpiresAt, departureDate);
-        if (tickets != null) {
-            for (Ticket ticket : tickets) {
+        if (!getTickets().isEmpty()) {
+            for (Ticket ticket : getTickets()) {
                 deadline = earlier(deadline, ticket.getEffectiveDepartureTime());
             }
         }
@@ -328,11 +320,19 @@ public class Reservation {
     }
 
     public List<Ticket> getTickets() {
-        return tickets;
+        return passengers.stream().flatMap(p -> p.getTickets().stream()).filter(t -> t.getStatus()!=com.dulich.ticketmanagement.entity.enums.TicketStatus.REPLACED).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
+
+    public List<Ticket> getTicketHistory(){return passengers.stream().flatMap(p->p.getTickets().stream()).toList();}
 
     public void setTickets(List<Ticket> tickets) {
         this.tickets = tickets;
+        for(Ticket ticket:tickets){
+            BookingPassenger person=ticket.getPassenger();
+            person.setReservation(this);
+            if(!passengers.contains(person)){person.setSequence(passengers.size()+1);passengers.add(person);}
+            if(!person.getTickets().contains(ticket))person.getTickets().add(ticket);
+        }
     }
 
     public List<TransDetail> getTransDetails() {
@@ -344,7 +344,11 @@ public class Reservation {
     }
 
     public void addTicket(Ticket ticket) {
+        if(tickets==null) tickets=getTickets();
         tickets.add(ticket);
+        BookingPassenger person=ticket.getPassenger();
+        if(!passengers.contains(person)){person.setSequence(passengers.size()+1);passengers.add(person);}
+        if(!person.getTickets().contains(ticket))person.getTickets().add(ticket);
         ticket.setReservation(this);
     }
 
@@ -353,43 +357,27 @@ public class Reservation {
         detail.setReservation(this);
     }
 
-    public Boolean getHasConsultation() {
-        return hasConsultation;
+    private Appointment consultation(boolean create){
+        if(appointments.isEmpty()&&create){
+            Appointment a=new Appointment();a.setReservation(this);a.setAppointmentCode("APPT-"+java.util.UUID.randomUUID());
+            appointments.add(a);
+        }
+        return appointments.isEmpty()?null:appointments.get(appointments.size()-1);
     }
-
-    public void setHasConsultation(Boolean hasConsultation) {
-        this.hasConsultation = hasConsultation;
-    }
-
-    public LocalDateTime getConsultationDate() {
-        return consultationDate;
-    }
-
-    public void setConsultationDate(LocalDateTime consultationDate) {
-        this.consultationDate = consultationDate;
-    }
-
-    public String getConsultationNotes() {
-        return consultationNotes;
-    }
-
-    public void setConsultationNotes(String consultationNotes) {
-        this.consultationNotes = consultationNotes;
-    }
-
-    public AppointmentStatus getConsultationStatus() {
-        return consultationStatus;
-    }
-
-    public void setConsultationStatus(AppointmentStatus consultationStatus) {
-        this.consultationStatus = consultationStatus;
-    }
-
-    public User getAssignedConsultant() {
-        return assignedConsultant;
-    }
-
-    public void setAssignedConsultant(User assignedConsultant) {
-        this.assignedConsultant = assignedConsultant;
-    }
+    public List<Appointment> getAppointments(){return appointments;}
+    public Boolean getHasConsultation(){return !appointments.isEmpty();}
+    public String getConsultationCode(){var a=consultation(false);return a==null?null:a.getAppointmentCode();}
+    public void setHasConsultation(Boolean value){if(Boolean.TRUE.equals(value))consultation(true);}
+    public LocalDateTime getConsultationDate(){var a=consultation(false);return a==null?null:a.getPreferredDate();}
+    public void setConsultationDate(LocalDateTime value){consultation(true).setPreferredDate(value);}
+    public String getConsultationNotes(){var a=consultation(false);return a==null?null:a.getNotes();}
+    public void setConsultationNotes(String value){consultation(true).setNotes(value);}
+    public AppointmentStatus getConsultationStatus(){var a=consultation(false);return a==null?AppointmentStatus.NONE:a.getStatus();}
+    public void setConsultationStatus(AppointmentStatus value){if(value!=AppointmentStatus.NONE)consultation(true).setStatus(value);}
+    public User getAssignedConsultant(){var a=consultation(false);return a==null?null:a.getAssignedOperator();}
+    public void setAssignedConsultant(User value){consultation(true).setAssignedOperator(value);}
+    public User getApprovedBy(){return approvedBy;}
+    public LocalDateTime getApprovedAt(){return approvedAt;}
+    public void approve(User staff,LocalDateTime time){this.approvedBy=staff;this.approvedAt=time;}
+    public ReservationApproval getApproval(){return approvedBy==null?null:new ReservationApproval(this,approvedBy,approvedAt);}
 }

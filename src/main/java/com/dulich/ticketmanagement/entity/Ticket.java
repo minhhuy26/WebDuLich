@@ -1,347 +1,130 @@
 package com.dulich.ticketmanagement.entity;
-
-import com.dulich.ticketmanagement.entity.enums.PassengerType;
-import com.dulich.ticketmanagement.entity.enums.TicketStatus;
-import com.dulich.ticketmanagement.entity.enums.TransportType;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-
+import java.time.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.util.*;
+import com.dulich.ticketmanagement.entity.enums.*;
 
 @Entity
-@Table(name = "Ve")
-@org.hibernate.annotations.DynamicUpdate
-public class Ticket {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+@Table(name="Ve")
+public class Ticket implements TravelItem {
+    @Id @GeneratedValue(strategy=GenerationType.IDENTITY)
     private Long id;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "don_dat_cho_id")
-    private Reservation reservation;
-
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "loai_phuong_tien", nullable = false, length = 20)
-    private TransportType transportType;
-
-    @NotBlank
-    @Column(name = "so_hieu_chuyen", nullable = false, length = 50)
-    private String vehicleCode;
-
-    @NotBlank
-    @Column(name = "ten_phuong_tien", nullable = false, length = 100)
-    private String vehicleName;
-
-    @NotBlank
-    @Column(name = "tuyen_duong", nullable = false, length = 200)
-    private String routeInfo;
-
-    @NotBlank
-    @Column(name = "diem_di", nullable = false, length = 100)
-    private String departurePlace;
-
-    @NotBlank
-    @Column(name = "diem_den", nullable = false, length = 100)
-    private String arrivalPlace;
-
-    @NotNull
-    @Column(name = "gio_di", nullable = false)
-    private LocalDateTime departureTime;
-
-    @NotNull
-    @Column(name = "gio_den", nullable = false)
-    private LocalDateTime arrivalTime;
-
-    @Column(name = "gio_di_du_kien")
-    private LocalDateTime revisedDepartureTime;
-
-    @Column(name = "thong_bao_lich", length = 250)
-    private String scheduleNotice;
-
-    @NotBlank
-    @Column(name = "so_ghe", nullable = false, length = 50)
-    private String seatNumber;
-
-    @NotBlank
-    @Column(name = "hang_ve", nullable = false, length = 50)
-    private String seatClass;
-
-    @Column(name = "ten_hanh_khach", length = 100)
-    private String passengerName;
-
-    @Column(name = "so_cccd", length = 30)
-    private String idCard;
-
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "loai_khach", nullable = false, length = 20)
-    private PassengerType passengerType = PassengerType.ADULT;
-
-    @NotNull
-    @Column(name = "gia_goc", nullable = false, precision = 18, scale = 2)
-    private BigDecimal basePrice = BigDecimal.ZERO;
-
-    @NotNull
-    @Column(name = "phi_dich_vu", nullable = false, precision = 18, scale = 2)
-    private BigDecimal serviceFee = BigDecimal.ZERO;
-
-    @NotNull
-    @Column(name = "phu_phi", nullable = false, precision = 18, scale = 2)
-    private BigDecimal extraFee = BigDecimal.ZERO;
-
-    @NotNull
-    @Column(name = "gia_cuoi", nullable = false, precision = 18, scale = 2)
-    private BigDecimal finalPrice = BigDecimal.ZERO;
-
-    @Column(name = "ma_ve_dien_tu", length = 50)
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="cho_chuyen_id",nullable=false)
+    private TripSeat seat = new TripSeat();
+    @ManyToOne(fetch=FetchType.LAZY,cascade={CascadeType.PERSIST,CascadeType.MERGE}) @JoinColumn(name="hanh_khach_id",nullable=false)
+    private BookingPassenger passenger = new BookingPassenger();
+    @Column(name="chieu_ve", nullable=false)
+    private boolean returning = false;
+    @Enumerated(EnumType.STRING) @Column(name="trang_thai",nullable=false,length=20)
+    private TicketStatus status = TicketStatus.HELD;
+    @Column(name="ma_ve_dien_tu", nullable=true,length=50)
     private String ticketCode;
-
-    @Column(name = "du_lieu_qr", length = 100000)
+    @Column(name="du_lieu_qr", nullable=true,length=100000)
     private String qrCodeData;
+    @Transient
+    private String displayQrCodeData;
+    @Column(name="so_ghe_chon", nullable=true,length=50)
+    private String selectedSeatNumber;
+    @Column(name="hanh_ly_kg", nullable=false)
+    private int baggageKg = 0;
+    @Column(name="gia_goc_ap_dung", nullable=false,precision=18,scale=2)
+    private BigDecimal basePrice = BigDecimal.ZERO;
+    @Column(name="phi_dich_vu", nullable=false,precision=18,scale=2)
+    private BigDecimal serviceFee = BigDecimal.ZERO;
+    @Column(name="phu_phi", nullable=false,precision=18,scale=2)
+    private BigDecimal extraFee = BigDecimal.ZERO;
+    @Column(name="phi_hanh_ly", nullable=false,precision=18,scale=2)
+    private BigDecimal baggageFee = BigDecimal.ZERO;
+    @Column(name="gia_cuoi", nullable=false,precision=18,scale=2)
+    private BigDecimal finalPrice = BigDecimal.ZERO;
+    @Column(name="ngay_tao", nullable=false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="ve_truoc_id")
+    private Ticket previousTicket;
+    @ManyToOne(fetch=FetchType.LAZY,cascade={CascadeType.PERSIST,CascadeType.MERGE}) @JoinColumn(name="ve_nguoi_di_kem_id")
+    private Ticket accompanyingTicket;
+    public Ticket getAccompanyingTicket() { return accompanyingTicket; }
+    public void setAccompanyingTicket(Ticket value) { accompanyingTicket=value; }
+    public boolean isSharingSeat() { return accompanyingTicket!=null; }
+    public Long getId() { return id; }
+    public void setId(Long value) { this.id=value; }
+    public TripSeat getSeat() { return seat; }
+    public void setSeat(TripSeat value) { this.seat=value; }
+    public BookingPassenger getPassenger() { return passenger; }
+    public void setPassenger(BookingPassenger value) { this.passenger=value; }
+    public boolean getReturning() { return returning; }
+    public void setReturning(boolean value) { this.returning=value; }
+    public TicketStatus getStatus() { return status; }
+    public void setStatus(TicketStatus value) { this.status=value; }
+    public String getTicketCode() { return ticketCode; }
+    public void setTicketCode(String value) { this.ticketCode=value; }
+    public String getQrCodeData() { return qrCodeData; }
+    public void setQrCodeData(String value) { this.qrCodeData=value; }
+    public String getDisplayQrCodeData() { return displayQrCodeData==null?qrCodeData:displayQrCodeData; }
+    public void setDisplayQrCodeData(String value) { this.displayQrCodeData=value; }
+    public String getSelectedSeatNumber() { return selectedSeatNumber; }
+    public void setSelectedSeatNumber(String value) { this.selectedSeatNumber=value; }
+    public int getBaggageKg() { return baggageKg; }
+    public void setBaggageKg(int value) { this.baggageKg=value; }
+    public BigDecimal getBasePrice() { return basePrice; }
+    public void setBasePrice(BigDecimal value) { this.basePrice=value; }
+    public BigDecimal getServiceFee() { return serviceFee; }
+    public void setServiceFee(BigDecimal value) { this.serviceFee=value; }
+    public BigDecimal getExtraFee() { return extraFee; }
+    public void setExtraFee(BigDecimal value) { this.extraFee=value; }
+    public BigDecimal getBaggageFee() { return baggageFee; }
+    public void setBaggageFee(BigDecimal value) { this.baggageFee=value; }
+    public BigDecimal getFinalPrice() { return finalPrice; }
+    public void setFinalPrice(BigDecimal value) { this.finalPrice=value; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime value) { this.createdAt=value; }
+    public Ticket getPreviousTicket() { return previousTicket; }
+    public void setPreviousTicket(Ticket value) { this.previousTicket=value; }
 
-    @NotNull
-    @Enumerated(EnumType.STRING)
-    @Column(name = "trang_thai", nullable = false, length = 20)
-    private TicketStatus status = TicketStatus.AVAILABLE;
+    public boolean occupiesSeat(){return !isSharingSeat() && (status==TicketStatus.HELD||status==TicketStatus.ISSUED);}
+    public Reservation getReservation(){return passenger.getReservation();}
+    public void setReservation(Reservation value){passenger.setReservation(value);}
+    public String getPassengerName(){return passenger.getFullName();}
+    public void setPassengerName(String v){passenger.setFullName(v);}
+    public String getIdCard(){return passenger.getIdCard();}
+    public void setIdCard(String v){passenger.setIdCard(v);}
+    public PassengerType getPassengerType(){return passenger.getPassengerType();}
+    public void setPassengerType(PassengerType v){passenger.setPassengerType(v);}
+    public PassengerTitle getPassengerTitle(){return passenger.getTitle();}
+    public void setPassengerTitle(PassengerTitle v){passenger.setTitle(v);}
+    public LocalDate getBirthDate(){return passenger.getBirthDate();}
+    public void setBirthDate(LocalDate v){passenger.setBirthDate(v);}
+    public String getCustomerSeatNumber(){return getBirthDate()==null?getSeatNumber():selectedSeatNumber;}
+    public String getCustomerSeatLabel(){return isSharingSeat()?"Không chiếm chỗ riêng · Đi cùng " + accompanyingTicket.getPassengerName():getCustomerSeatNumber()==null?"Phân chỗ khi check-in":getCustomerSeatNumber();}
+    public TransportType getTransportType(){return seat.getTransportType();}
+    public void setTransportType(TransportType v){seat.setTransportType(v);}
+    public String getVehicleCode(){return seat.getVehicleCode();}
+    public void setVehicleCode(String v){seat.setVehicleCode(v);}
+    public String getVehicleName(){return seat.getVehicleName();}
+    public void setVehicleName(String v){seat.setVehicleName(v);}
+    public String getDeparturePlace(){return seat.getDeparturePlace();}
+    public void setDeparturePlace(String v){seat.setDeparturePlace(v);}
+    public String getArrivalPlace(){return seat.getArrivalPlace();}
+    public void setArrivalPlace(String v){seat.setArrivalPlace(v);}
+    public LocalDateTime getDepartureTime(){return seat.getDepartureTime();}
+    public void setDepartureTime(LocalDateTime v){seat.setDepartureTime(v);}
+    public LocalDateTime getArrivalTime(){return seat.getArrivalTime();}
+    public void setArrivalTime(LocalDateTime v){seat.setArrivalTime(v);}
+    public LocalDateTime getRevisedDepartureTime(){return seat.getRevisedDepartureTime();}
+    public void setRevisedDepartureTime(LocalDateTime v){seat.setRevisedDepartureTime(v);}
+    public String getScheduleNotice(){return seat.getScheduleNotice();}
+    public void setScheduleNotice(String v){seat.setScheduleNotice(v);}
+    public String getSeatNumber(){return seat.getSeatNumber();}
+    public void setSeatNumber(String v){seat.setSeatNumber(v);}
+    public String getSeatClass(){return seat.getSeatClass();}
+    public void setSeatClass(String v){seat.setSeatClass(v);}
+    public String getRouteInfo(){return seat.getRouteInfo();}
+    public void setRouteInfo(String v){seat.setRouteInfo(v);}
+    public LocalDateTime getEffectiveDepartureTime(){return seat.getEffectiveDepartureTime();}
+    public LocalDateTime getEffectiveArrivalTime(){return seat.getEffectiveArrivalTime();}
+    public String getDurationLabel(){return seat.getDurationLabel();}
+    public String getSeatClassDisplayName(){return seat.getSeatClassDisplayName();}
+    public void setScheduleChange(LocalDateTime d,String n){seat.setScheduleChange(d,n);}
 
-    @Column(name = "ngay_tao", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-    }
-
-    public Ticket() {
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Reservation getReservation() {
-        return reservation;
-    }
-
-    public void setReservation(Reservation reservation) {
-        this.reservation = reservation;
-    }
-
-    public TransportType getTransportType() {
-        return transportType;
-    }
-
-    public void setTransportType(TransportType transportType) {
-        this.transportType = transportType;
-    }
-
-    public String getVehicleCode() {
-        return vehicleCode;
-    }
-
-    public void setVehicleCode(String vehicleCode) {
-        this.vehicleCode = vehicleCode;
-    }
-
-    public String getVehicleName() {
-        return vehicleName;
-    }
-
-    public void setVehicleName(String vehicleName) {
-        this.vehicleName = vehicleName;
-    }
-
-    public String getRouteInfo() {
-        return routeInfo;
-    }
-
-    public void setRouteInfo(String routeInfo) {
-        this.routeInfo = routeInfo;
-    }
-
-    public String getDeparturePlace() {
-        return departurePlace;
-    }
-
-    public void setDeparturePlace(String departurePlace) {
-        this.departurePlace = departurePlace;
-    }
-
-    public String getArrivalPlace() {
-        return arrivalPlace;
-    }
-
-    public void setArrivalPlace(String arrivalPlace) {
-        this.arrivalPlace = arrivalPlace;
-    }
-
-    public LocalDateTime getDepartureTime() {
-        return departureTime;
-    }
-
-    public void setDepartureTime(LocalDateTime departureTime) {
-        this.departureTime = departureTime;
-    }
-
-    public LocalDateTime getRevisedDepartureTime() { return revisedDepartureTime; }
-
-    public String getScheduleNotice() { return scheduleNotice; }
-
-    public void setScheduleChange(LocalDateTime departure, String notice) {
-        this.revisedDepartureTime = departure;
-        this.scheduleNotice = notice;
-    }
-
-    public LocalDateTime getEffectiveDepartureTime() {
-        return revisedDepartureTime == null ? departureTime : revisedDepartureTime;
-    }
-
-    public LocalDateTime getEffectiveArrivalTime() {
-        if (revisedDepartureTime == null) {
-            return arrivalTime;
-        }
-        return revisedDepartureTime.plus(java.time.Duration.between(departureTime, arrivalTime));
-    }
-
-    public LocalDateTime getArrivalTime() {
-        return arrivalTime;
-    }
-
-    public void setArrivalTime(LocalDateTime arrivalTime) {
-        this.arrivalTime = arrivalTime;
-    }
-
-    public String getSeatNumber() {
-        return seatNumber;
-    }
-
-    public void setSeatNumber(String seatNumber) {
-        this.seatNumber = seatNumber;
-    }
-
-    public String getSeatClass() {
-        return seatClass;
-    }
-
-    public String getSeatClassDisplayName() {
-        if (seatClass == null) return "";
-        switch (seatClass.trim().toUpperCase()) {
-            case "ECONOMY": return "Phổ Thông";
-            case "BUSINESS": return "Thương Gia";
-            case "FIRST": return "Hạng Nhất";
-            case "SOFT_SEAT": return "Ghế Mềm";
-            case "HARD_SEAT": return "Ghế Cứng";
-            case "SLEEPER_4": return "Giường Khoang 4";
-            case "SLEEPER_6": return "Giường Khoang 6";
-            default: return seatClass;
-        }
-    }
-
-    public void setSeatClass(String seatClass) {
-        this.seatClass = seatClass;
-    }
-
-    public String getPassengerName() {
-        return passengerName;
-    }
-
-    public void setPassengerName(String passengerName) {
-        this.passengerName = passengerName;
-    }
-
-    public String getIdCard() {
-        return idCard;
-    }
-
-    public void setIdCard(String idCard) {
-        this.idCard = idCard;
-    }
-
-    public PassengerType getPassengerType() {
-        return passengerType;
-    }
-
-    public void setPassengerType(PassengerType passengerType) {
-        this.passengerType = passengerType;
-    }
-
-    public String getDurationLabel() {
-        long minutes = java.time.Duration.between(departureTime, arrivalTime).toMinutes();
-        long hours = minutes / 60;
-        long remainder = minutes % 60;
-        if (hours == 0) return remainder + " phút";
-        return remainder == 0 ? hours + " giờ" : hours + " giờ " + remainder + " phút";
-    }
-
-    public BigDecimal getBasePrice() {
-        return basePrice;
-    }
-
-    public void setBasePrice(BigDecimal basePrice) {
-        this.basePrice = basePrice;
-    }
-
-    public BigDecimal getServiceFee() {
-        return serviceFee;
-    }
-
-    public void setServiceFee(BigDecimal serviceFee) {
-        this.serviceFee = serviceFee;
-    }
-
-    public BigDecimal getExtraFee() {
-        return extraFee;
-    }
-
-    public void setExtraFee(BigDecimal extraFee) {
-        this.extraFee = extraFee;
-    }
-
-    public BigDecimal getFinalPrice() {
-        return finalPrice;
-    }
-
-    public void setFinalPrice(BigDecimal finalPrice) {
-        this.finalPrice = finalPrice;
-    }
-
-    public String getTicketCode() {
-        return ticketCode;
-    }
-
-    public void setTicketCode(String ticketCode) {
-        this.ticketCode = ticketCode;
-    }
-
-    public String getQrCodeData() {
-        return qrCodeData;
-    }
-
-    public void setQrCodeData(String qrCodeData) {
-        this.qrCodeData = qrCodeData;
-    }
-
-    public TicketStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(TicketStatus status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 }

@@ -1,0 +1,31 @@
+.cancellation-page { background: #f3f7f5; }
+.cancellation-main { padding-block: clamp(1.4rem, 4vw, 2.75rem) 4rem; }
+.cancellation-back { display: inline-flex; align-items: center; min-height: 44px; color: #21573d; font-weight: 750; }
+.cancellation-main h1 { margin: .15rem 0 0; color: var(--dark-charcoal); font-size: clamp(1.65rem, 4vw, 2.3rem); }
+.cancellation-reference { margin: .3rem 0 1.4rem; color: #53685c; font-size: .9rem; overflow-wrap: anywhere; }
+.cancellation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); gap: 1.25rem; align-items: start; }
+.cancellation-information { display: grid; gap: 1rem; min-width: 0; }
+.cancellation-card, .cancellation-summary { padding: clamp(.9rem, 2.7vw, 1.35rem); border-color: #dce7df; }
+.cancellation-main h2 { margin: 0 0 .65rem; color: #193b2d; font-size: 1.12rem; }
+.cancellation-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .9rem; margin-bottom: .65rem; }
+.cancellation-heading h2 { margin: 0; }
+.cancellation-route { display: grid; gap: .25rem; border: 1px solid #e0ebe4; border-radius: .65rem; padding: .7rem .85rem; background: #f5f9f7; overflow-wrap: anywhere; }
+.cancellation-route + .cancellation-route { margin-top: .5rem; }
+.cancellation-route span, .cancellation-route time, .cancellation-people { color: #53685c; font-size: .84rem; }
+.cancellation-route strong { color: #193b2d; }
+.cancellation-people { margin: .55rem 0 0; }
+.cancellation-terms { margin: 0; padding-inline-start: 1.1rem; font-size: .9rem; color: #405e50; }
+.cancellation-terms li + li { margin-top: .45rem; }
+.cancellation-prices { margin: 0 0 .75rem; }
+.cancellation-prices > div { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; padding: .4rem 0; }
+.cancellation-prices dt { color: #405e50; font-size: .88rem; }
+.cancellation-prices dd { margin: 0; color: #193b2d; text-align: right; font-weight: 750; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.cancellation-prices .cancellation-total { padding-top: .7rem; border-top: 1px solid #dce7df; margin-top: .4rem; }
+.cancellation-total dt { font-weight: 750; }
+.cancellation-total dd { color: #167047; font-size: clamp(1.1rem, 2.5vw, 1.4rem); }
+.cancellation-note { margin: 0 0 .8rem; padding: .55rem .7rem; border-radius: .55rem; background: #edf6ef; color: #21573d; font-size: .82rem; }
+.cancellation-actions { display: grid; gap: .55rem; }
+.cancellation-actions .btn { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; white-space: normal; text-align: center; }
+@media (max-width: 760px) {
+    .cancellation-layout { grid-template-columns: minmax(0, 1fr); }
+}

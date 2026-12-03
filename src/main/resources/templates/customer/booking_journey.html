@@ -1,0 +1,18 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="leg(journey, title)" class="my-booking-leg">
+    <div class="my-booking-leg-top">
+        <h3 th:text="${title}"></h3>
+        <span th:if="${journey.timeChanged}" class="badge badge-warning">Đã đổi giờ</span>
+    </div>
+    <strong class="my-booking-route" th:text="|${journey.from} → ${journey.to}|"></strong>
+    <p th:if="${journey.vehicleCode != null}" class="my-booking-carrier">
+        <strong th:text="${journey.vehicleCode}"></strong> <span th:text="${journey.carrier}"></span>
+    </p>
+    <dl class="my-booking-times">
+        <div th:if="${journey.departure != null}">
+            <dt>Đi</dt><dd><time th:datetime="${journey.departure}" th:text="${#temporals.format(journey.departure, 'dd/MM/yyyy HH:mm')}"></time></dd>
+        </div>
+        <div th:if="${journey.arrival != null}">
+            <dt>Đến</dt><dd><time th:datetime="${journey.arrival}" th:text="${#temporals.format(journey.arrival, 'dd/MM/yyyy HH:mm')}"></time></dd>
+        </div>
+    </dl>
+</section>

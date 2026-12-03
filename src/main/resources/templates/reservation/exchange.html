@@ -3,47 +3,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Đổi vé</title>
+    <title>Đổi vé - TobiGo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/exchange.css}">
 </head>
-<body>
-<main class="container" style="max-width: 900px; margin: 0 auto; padding: 32px 16px;">
-    <a class="btn btn-outline btn-sm" th:href="@{/reservations/{code}(code=${reservation.bookingCode})}">Về chi tiết đơn</a>
-    <h1 th:text="${reservation.isRoundTrip ? (returning ? 'Đổi vé chiều về' : 'Đổi vé chiều đi') : 'Đổi vé'}"></h1>
+<body class="exchange-page">
+<header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
+
+<main class="app-container exchange-main" th:with="original=${exchange.original}">
+    <a class="exchange-back" th:href="@{/reservations/{code}(code=${reservation.bookingCode})}">← Về chi tiết đơn</a>
+    <div class="exchange-intro">
+        <h1 th:text="${reservation.isRoundTrip ? (returning ? 'Đổi vé chiều về' : 'Đổi vé chiều đi') : 'Đổi vé'}"></h1>
+        <p>Mã đặt chỗ <strong th:text="${reservation.bookingCode}"></strong> · <span th:text="|${exchange.passengers} khách|"></span></p>
+    </div>
     <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
 
-    <section th:if="${quote != null}" class="card" style="padding: 24px; margin-bottom: 20px;">
-        <h2 th:text="${quote.replacement.vehicleCode + ' · ' + quote.replacement.routeInfo}"></h2>
-        <p th:text="${#temporals.format(quote.replacement.effectiveDepartureTime, 'dd/MM/yyyy HH:mm') + ' · ' + quote.replacement.seatClassDisplayName}"></p>
-        <dl>
-            <dt>Giá chặng cũ</dt>
-            <dd th:text="${#numbers.formatInteger(quote.oldFare, 1, 'POINT') + ' đ'}"></dd>
-            <dt>Giá chặng mới</dt>
-            <dd th:text="${#numbers.formatInteger(quote.newFare, 1, 'POINT') + ' đ'}"></dd>
-            <dt>Phí đổi</dt>
-            <dd th:text="${#numbers.formatInteger(quote.fee, 1, 'POINT') + ' đ'}"></dd>
-            <dt th:text="${quote.adjustment.signum() < 0 ? 'Số tiền hoàn mô phỏng' : 'Số tiền thu thêm mô phỏng'}"></dt>
-            <dd><strong th:text="${#numbers.formatInteger(quote.adjustment.abs(), 1, 'POINT') + ' đ'}"></strong></dd>
-        </dl>
-        <p class="text-muted">Hệ thống sẽ tự xếp ghế cùng hạng trên chuyến mới và cấp lại mã QR.</p>
-        <form method="post" th:action="@{/reservations/{code}/exchange(code=${reservation.bookingCode})}">
-            <input type="hidden" name="returning" th:value="${returning}">
-            <input type="hidden" name="replacementId" th:value="${quote.replacement.id}">
-            <input type="hidden" name="previousSeatId" th:value="${quote.previousSeatId}">
-            <input type="hidden" name="quotedAdjustment" th:value="${quote.adjustment}">
-            <button type="submit" class="btn btn-primary">Xác nhận đổi vé</button>
-        </form>
-    </section>
+    <div class="exchange-layout">
+        <div class="exchange-trips">
+            <section class="card exchange-original" aria-labelledby="exchange-original-title">
+                <div class="exchange-trip-header">
+                    <h2 id="exchange-original-title">Chuyến hiện tại</h2>
+                    <span class="badge badge-neutral" th:text="${original.transportType.shortName}"></span>
+                </div>
+                <div th:replace="~{reservation/exchange :: trip(${original}, ${exchange.fareLabel()})}"></div>
+            </section>
 
-    <h2>Chuyến còn chỗ cùng tuyến</h2>
-    <p th:if="${#lists.isEmpty(choices)}">Chưa có chuyến phù hợp cho số khách trong đơn.</p>
-    <article class="card" th:each="trip : ${choices}" style="padding: 16px; margin-bottom: 12px;">
-        <strong th:text="${trip.vehicleCode + ' · ' + trip.routeInfo}"></strong>
-        <p th:text="${#temporals.format(trip.effectiveDepartureTime, 'dd/MM/yyyy HH:mm') + ' · ' + trip.seatClassDisplayName}"></p>
-        <p th:if="${trip.scheduleNotice != null}" th:text="${trip.scheduleNotice}"></p>
-        <a class="btn btn-outline btn-sm" th:href="@{/reservations/{code}/exchange(code=${reservation.bookingCode},
-                                                             returning=${returning}, replacementId=${trip.id})}">Xem phí đổi</a>
-    </article>
+            <section aria-labelledby="exchange-options-title">
+                <h2 id="exchange-options-title">Chọn chuyến mới cùng tuyến</h2>
+                <p th:if="${exchange.choices.isEmpty()}" class="card exchange-empty">
+                    Chưa có chuyến phù hợp cho toàn bộ hành khách của chặng này.
+                </p>
+                <article th:each="choice : ${exchange.choices}" class="card exchange-option"
+                         th:with="t=${choice.seat}, selected=${quote != null and t.id == quote.replacement.id}"
+                         th:classappend="${selected ? 'exchange-option-selected' : ''}" th:data-exchange-choice="${t.id}">
+                    <div th:replace="~{reservation/exchange :: trip(${t}, ${choice.fareLabel()})}"></div>
+                    <div class="exchange-option-actions">
+                        <span th:if="${selected}" class="badge badge-success">Đang chọn</span>
+                        <a class="btn btn-outline btn-sm" th:aria-current="${selected ? 'true' : null}"
+                           th:href="@{/reservations/{code}/exchange(code=${reservation.bookingCode},returning=${returning},replacementId=${t.id})} + '#exchange-quote'">Xem phí đổi</a>
+                    </div>
+                </article>
+            </section>
+        </div>
+
+        <aside class="card exchange-quote" id="exchange-quote" aria-labelledby="exchange-quote-title" tabindex="-1">
+            <h2 id="exchange-quote-title">Chi tiết đổi vé</h2>
+            <p th:if="${quote != null}" class="exchange-selected" data-selected-trip>
+                Chuyến mới <strong th:text="${quote.replacement.displayVehicleCode}"></strong>
+                <span th:text="|· ${quote.fareLabel()}|"></span>
+                <time th:datetime="${quote.replacement.effectiveDepartureTime}"
+                      th:text="${#temporals.format(quote.replacement.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}"></time>
+            </p>
+            <dl class="exchange-prices">
+                <div><dt>Giá chặng cũ</dt><dd data-exchange-price="old" th:text="${@moneyFormatter.vnd(quote != null ? quote.oldFare : exchange.oldFare)}"></dd></div>
+                <th:block th:if="${quote != null}">
+                    <div><dt>Giá chặng mới</dt><dd data-exchange-price="new" th:text="${@moneyFormatter.vnd(quote.newFare)}"></dd></div>
+                    <div><dt>Phí đổi</dt><dd data-exchange-price="fee" th:text="${@moneyFormatter.vnd(quote.fee)}"></dd></div>
+                    <div class="exchange-total" th:classappend="${quote.adjustment.signum() < 0 ? 'exchange-refund' : ''}">
+                        <dt th:switch="${quote.adjustment.signum()}">
+                            <span th:case="-1">Số tiền hoàn mô phỏng</span>
+                            <span th:case="0">Không phát sinh chênh lệch</span>
+                            <span th:case="*">Số tiền trả thêm mô phỏng</span>
+                        </dt>
+                        <dd data-exchange-price="adjustment" th:text="${@moneyFormatter.vnd(quote.adjustment.abs())}"></dd>
+                    </div>
+                </th:block>
+            </dl>
+            <p th:unless="${quote != null}" class="exchange-note">Chọn một chuyến để xem giá mới, phí đổi và số tiền chênh lệch.</p>
+            <th:block th:if="${quote != null}">
+                <p class="exchange-note">Hệ thống xếp chỗ theo hạng đã chọn và cấp mã QR mới sau khi đổi vé.</p>
+                <p class="exchange-simulation">Giao dịch mô phỏng · Không thu hoặc hoàn tiền thật.</p>
+                <form method="post" th:action="@{/reservations/{code}/exchange(code=${reservation.bookingCode})}">
+                    <input type="hidden" name="returning" th:value="${returning}">
+                    <input type="hidden" name="replacementId" th:value="${quote.replacement.id}">
+                    <input type="hidden" name="previousSeatId" th:value="${quote.previousSeatId}">
+                    <input type="hidden" name="quotedAdjustment" th:value="${quote.adjustment}">
+                    <input type="hidden" name="quoteVersion" th:value="${quote.reviewVersion()}">
+                    <button type="submit" class="btn btn-cta">Xác nhận đổi vé</button>
+                </form>
+            </th:block>
+        </aside>
+    </div>
 </main>
+
+<th:block th:remove="all">
+    <div th:fragment="trip(t, fareLabel)" class="exchange-trip">
+        <strong class="exchange-route" th:text="${t.routeInfo}"></strong>
+        <div class="exchange-trip-meta">
+            <strong th:text="${t.displayVehicleCode}"></strong>
+            <span th:text="${t.displayVehicleName}"></span>
+            <span class="badge badge-neutral" th:text="${fareLabel}"></span>
+        </div>
+        <p class="exchange-times">
+            <span>Đi <time th:datetime="${t.effectiveDepartureTime}" th:text="${#temporals.format(t.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}"></time></span>
+            <span>Đến <time th:datetime="${t.effectiveArrivalTime}" th:text="${#temporals.format(t.effectiveArrivalTime, 'dd/MM/yyyy HH:mm')}"></time></span>
+        </p>
+        <p th:if="${t.revisedDepartureTime != null}" class="exchange-note exchange-updated">
+            <strong>Đã đổi giờ.</strong> <span th:text="${t.scheduleNotice}"></span>
+        </p>
+    </div>
+</th:block>
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
 </body>
 </html>

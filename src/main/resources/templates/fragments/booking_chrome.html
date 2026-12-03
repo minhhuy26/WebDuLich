@@ -1,0 +1,16 @@
+<header xmlns:th="http://www.thymeleaf.org" th:fragment="checkout-header(current)" class="checkout-header no-print">
+    <div class="checkout-header-inner">
+        <a class="checkout-brand" th:href="@{/}" aria-label="TobiGo, trang chủ"><span>T</span> TobiGo</a>
+        <nav aria-label="Tiến trình đặt vé">
+            <ol class="checkout-steps">
+                <li class="step-done"><span class="step-number" aria-hidden="true">✓</span><span>Chọn chuyến</span></li>
+                <li th:class="${current == 2 ? 'step-current' : 'step-done'}" th:attr="aria-current=${current == 2 ? 'step' : null}">
+                    <span class="step-number" aria-hidden="true" th:text="${current == 2 ? '2' : '✓'}">2</span><span>Điền thông tin</span>
+                </li>
+                <li th:class="${current == 3 ? 'step-current' : ''}" th:attr="aria-current=${current == 3 ? 'step' : null}">
+                    <span class="step-number" aria-hidden="true">3</span><span>Thanh toán</span>
+                </li>
+            </ol>
+        </nav>
+    </div>
+</header>

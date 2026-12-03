@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.entity.*;
+import com.dulich.ticketmanagement.dto.TicketInventoryDto;
 import com.dulich.ticketmanagement.entity.enums.*;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
@@ -155,23 +156,24 @@ public class AdminController {
     public String listTickets(@RequestParam(value = "type", required = false) TransportType type, Model model) {
         var inventory = ticketOperations.inventory(type);
         model.addAttribute("tickets", inventory.tickets());
+        model.addAttribute("inventoryPrices", inventory.prices());
         model.addAttribute("trips", inventory.trips());
         model.addAttribute("transportTypes", TransportType.values());
         model.addAttribute("selectedType", type);
-        model.addAttribute("newTicket", new Ticket());
+        model.addAttribute("newTicket", new TicketInventoryDto());
 
         return "admin/manage_tickets";
     }
 
     @PostMapping("/tickets/new")
-    public String createTicket(@ModelAttribute("newTicket") Ticket ticket,
+    public String createTicket(@ModelAttribute("newTicket") TicketInventoryDto ticket,
                                @RequestParam("depDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate depDate,
                                @RequestParam("depHour") int depHour,
                                @RequestParam("depMinute") int depMinute,
                                @RequestParam(value = "durationHours", defaultValue = "3") int durationHours,
                                RedirectAttributes redirectAttributes) {
         try {
-            ticketOperations.createTicket(ticket, depDate, depHour, depMinute, durationHours);
+            ticketOperations.createTicket(ticket.toEntity(), depDate, depHour, depMinute, durationHours);
             redirectAttributes.addFlashAttribute("successMessage", "Đã thêm vé vào kho.");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

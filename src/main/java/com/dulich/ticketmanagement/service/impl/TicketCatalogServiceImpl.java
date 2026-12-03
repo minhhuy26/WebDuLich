@@ -1,10 +1,10 @@
 package com.dulich.ticketmanagement.service.impl;
 
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
-import com.dulich.ticketmanagement.repository.TicketRepository;
+import com.dulich.ticketmanagement.repository.TripSeatRepository;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,15 +24,15 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
 
     private static final Pattern AIRPORT_CODE_PATTERN = Pattern.compile("\\(([A-Z]{3})\\)");
 
-    private final TicketRepository ticketRepository;
+    private final TripSeatRepository ticketRepository;
 
     @Autowired
-    public TicketCatalogServiceImpl(TicketRepository ticketRepository) {
+    public TicketCatalogServiceImpl(TripSeatRepository ticketRepository) {
         this.ticketRepository = ticketRepository;
     }
 
     @Override
-    public List<Ticket> searchTickets(TicketSearchDto searchDto) {
+    public List<TripSeat> searchTickets(TicketSearchDto searchDto) {
         LocalDateTime start = LocalDateTime.now();
         LocalDateTime end = LocalDateTime.now().plusMonths(6);
 
@@ -50,7 +50,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
         String[] arrTerms = resolveSearchTerms(searchDto.getArrivalPlace(), type);
 
         // 1. Thử tìm kiếm theo đúng tiêu chí ngày
-        List<Ticket> results = ticketRepository.searchAvailableTickets(
+        List<TripSeat> results = ticketRepository.searchAvailableTickets(
                 type, depTerms[0], depTerms[1], arrTerms[0], arrTerms[1], start, end);
 
         String seatClass = searchDto.getSeatClass();
@@ -81,7 +81,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
         return results;
     }
 
-    private List<Ticket> matchingClass(List<Ticket> tickets, String seatClass) {
+    private List<TripSeat> matchingClass(List<TripSeat> tickets, String seatClass) {
         if (seatClass == null || seatClass.isBlank()) return tickets;
         String requested = seatClass.trim();
         return tickets.stream()
@@ -161,7 +161,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
     }
 
     @Override
-    public boolean isExactMatchResult(TicketSearchDto searchDto, List<Ticket> results) {
+    public boolean isExactMatchResult(TicketSearchDto searchDto, List<TripSeat> results) {
         if (results == null || results.isEmpty()) {
             return false;
         }
@@ -174,7 +174,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
             return true;
         }
 
-        for (Ticket ticket : results) {
+        for (TripSeat ticket : results) {
             boolean matchesDep = depTerms[0] == null || matchesPlace(ticket.getDeparturePlace(), depTerms);
             boolean matchesArr = arrTerms[0] == null || matchesPlace(ticket.getArrivalPlace(), arrTerms);
             boolean matchesDate = filterDate == null
@@ -196,13 +196,13 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
     }
 
     @Override
-    public Ticket getTicketById(Long id) {
+    public TripSeat getTicketById(Long id) {
         return ticketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin vé với ID: " + id));
     }
 
     @Override
-    public List<Ticket> getTicketsByVehicle(String vehicleCode, LocalDateTime depTime) {
+    public List<TripSeat> getTicketsByVehicle(String vehicleCode, LocalDateTime depTime) {
         return ticketRepository.findByVehicleAndDepartureTime(vehicleCode, depTime);
     }
 
@@ -212,7 +212,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
     }
 
     @Override
-    public List<Ticket> getAvailableTicketsByType(TransportType transportType) {
+    public List<TripSeat> getAvailableTicketsByType(TransportType transportType) {
         return ticketRepository.findAvailableSeats(transportType);
     }
 

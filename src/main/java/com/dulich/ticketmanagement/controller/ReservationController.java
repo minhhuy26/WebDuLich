@@ -4,9 +4,11 @@ import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
+import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.service.AppointmentService;
+import com.dulich.ticketmanagement.service.BookingActions;
 import com.dulich.ticketmanagement.service.BookingPageService;
 import com.dulich.ticketmanagement.service.ReservationService;
 import java.time.LocalDate;
@@ -48,24 +50,38 @@ public class ReservationController {
     }
 
     @GetMapping("/return")
-    public String chooseReturn(@RequestParam Long ticketId, @RequestParam LocalDate returnDate,
+    public String chooseReturn(@RequestParam(required = false) Long ticketId,
+                               @RequestParam(required = false) Long tripId, @RequestParam(required = false) String seatClass,
+                               @RequestParam LocalDate returnDate,
                                @RequestParam(defaultValue = "1") int passengers, Model model) {
-        var page = bookingPages.returnChoices(ticketId, returnDate, passengers);
+        var outbound = bookingPages.selectedFare(ticketId, tripId, seatClass);
+        var page = bookingPages.returnChoices(outbound.getId(), returnDate, passengers);
         model.addAttribute("outbound", page.outbound());
         model.addAttribute("choices", page.choices());
+        model.addAttribute("returnCards", bookingPages.returnCards(page));
+        model.addAttribute("outboundTripId", tripId);
         model.addAttribute("returnDate", returnDate);
         model.addAttribute("passengers", passengers);
         return "reservation/return_trip";
     }
 
     @GetMapping("/book")
-    public String showBookingForm(@RequestParam("ticketId") Long ticketId,
+    public String showBookingForm(@RequestParam(required = false) Long ticketId,
+                                  @RequestParam(required = false) Long tripId, @RequestParam(required = false) String seatClass,
                                   @RequestParam(value = "passengers", defaultValue = "1") int passengerCount,
                                   @RequestParam(required = false) Long returnTicketId,
+                                  @RequestParam(required = false) Long returnTripId, @RequestParam(required = false) String returnSeatClass,
                                   @RequestParam(required = false) LocalDate returnDate,
                                   Model model) {
-        ReservationRequestDto request = bookingPages.newRequest(ticketId, passengerCount, returnTicketId, returnDate,
+        var outbound = bookingPages.selectedFare(ticketId, tripId, seatClass);
+        var inbound = returnTicketId != null || returnTripId != null || returnSeatClass != null
+                ? bookingPages.selectedFare(returnTicketId, returnTripId, returnSeatClass) : null;
+        ReservationRequestDto request = bookingPages.newRequest(outbound.getId(), passengerCount,
+                inbound == null ? null : inbound.getId(), returnDate,
                 bookingAccess.currentUser());
+        request.setTripId(tripId);
+        request.setReturnTripId(returnTripId);
+        request.setReturnSeatClass(inbound == null ? null : inbound.getSeatClass());
         return renderForm(request, model, true);
     }
 
@@ -74,7 +90,14 @@ public class ReservationController {
         model.addAttribute("ticket", form.outbound());
         model.addAttribute("fares", form.fares());
         model.addAttribute("legs", form.legs());
+        model.addAttribute("automaticAllowed", form.automaticAllowed());
+        model.addAttribute("includedBaggage", form.includedBaggage());
         model.addAttribute("seatPrices", form.seatPrices());
+        model.addAttribute("automaticPrices", form.automaticPrices());
+        model.addAttribute("bookingToday", LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+        model.addAttribute("titles", com.dulich.ticketmanagement.entity.enums.PassengerTitle.values());
+        model.addAttribute("baggagePrices", java.util.Map.of(0, com.dulich.ticketmanagement.service.BookingFare.baggageFee(0),
+                20, com.dulich.ticketmanagement.service.BookingFare.baggageFee(20), 30, com.dulich.ticketmanagement.service.BookingFare.baggageFee(30)));
         model.addAttribute("enoughSeats", form.enoughSeats());
         model.addAttribute("bookingRequest", request);
         model.addAttribute("passengerTypes", form.passengerTypes());
@@ -85,6 +108,7 @@ public class ReservationController {
     @PostMapping("/book")
     public ModelAndView createBooking(@Valid @ModelAttribute("bookingRequest") ReservationRequestDto bookingRequest,
                                 BindingResult bindingResult,
+                                @RequestParam("requestKey") String requestKey,
                                 HttpSession session,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
@@ -95,9 +119,6 @@ public class ReservationController {
 
         try {
             User currentUser = bookingAccess.currentUser();
-            if (currentUser == null) {
-                return new ModelAndView("redirect:/login");
-            }
             Reservation reservation = reservationService.createHoldReservation(bookingRequest, currentUser);
 
             // Cho phép session xem đơn vé
@@ -112,6 +133,9 @@ public class ReservationController {
             return new ModelAndView(paymentStep);
         } catch (BusinessException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
+            if (ex instanceof com.dulich.ticketmanagement.exception.BookingQuoteChangedException) {
+                model.addAttribute("fareChanged", true);
+            }
             return new ModelAndView(renderForm(bookingRequest, model, false));
         }
     }
@@ -120,6 +144,7 @@ public class ReservationController {
     @GetMapping({"/{code}", "/{code}/payment-step"})
     public String viewReservationDetail(@PathVariable("code") String bookingCode,
                                         @RequestParam(value = "phone", required = false) String phone,
+                                        @RequestParam(defaultValue = "false") boolean print,
                                         HttpSession session,
                                         Model model,
                                         RedirectAttributes redirectAttributes) {
@@ -134,24 +159,31 @@ public class ReservationController {
         // Kiểm tra quyền sở hữu đơn đặt vé (Chặn lỗ hổng IDOR / Truy cập trái phép)
         if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "Vui lòng đăng nhập đúng tài khoản đã đặt vé. Đơn vãng lai cũ tra cứu bằng mã đơn và số điện thoại.");
+                    "Vui lòng đăng nhập đúng tài khoản đã đặt vé. Đơn vãng lai tra cứu bằng mã đơn và số điện thoại.");
             return "redirect:/my-bookings/lookup?code=" + bookingCode;
         }
-
-        bookingPages.renderLegacyTicketQrCodes(reservation);
 
         model.addAttribute("reservation", reservation);
         LocalDateTime paymentDeadline = reservation.getPaymentDeadline();
         model.addAttribute("expiresAtMillis", paymentDeadline == null ? 0L :
                 paymentDeadline.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
         LocalDateTime now = LocalDateTime.now();
-        model.addAttribute("now", now);
         Authentication viewer = SecurityContextHolder.getContext().getAuthentication();
         boolean customer = viewer != null && viewer.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_TRAVELER") || authority.getAuthority().equals("ROLE_AGENT"));
-        var exchanges = bookingPages.exchangeAvailability(reservation, customer, now);
-        model.addAttribute("canExchangeOut", exchanges.outbound());
-        model.addAttribute("canExchangeReturn", exchanges.returning());
+        var actions = BookingActions.forOrder(reservation, customer, now);
+        model.addAttribute("canCancel", actions.cancel());
+        model.addAttribute("canExchangeOut", actions.exchangeOutbound());
+        model.addAttribute("canExchangeReturn", actions.exchangeReturn());
+        if (reservation.getStatus() == ReservationStatus.CREATED) {
+            var review = bookingPages.paymentReview(reservation);
+            model.addAttribute("paymentReview", review);
+            model.addAttribute("canPayHold", review.hasTickets() && actions.cancel());
+        } else if (reservation.getStatus() == ReservationStatus.CONFIRMED) {
+            model.addAttribute("issuedLegs", bookingPages.issuedLegs(reservation));
+            model.addAttribute("hasIssuedTickets", actions.print());
+            model.addAttribute("printTicketsOnLoad", print && actions.print());
+        }
         model.addAttribute("paymentMethods", PaymentMethod.values());
 
         return "reservation/booking_detail";
@@ -169,7 +201,7 @@ public class ReservationController {
             }
             model.addAttribute("reservation", reservation);
             model.addAttribute("returning", returning);
-            model.addAttribute("choices", reservationService.exchangeOptions(code, returning));
+            model.addAttribute("exchange", reservationService.exchangeOptions(code, returning));
             if (replacementId != null) {
                 try {
                     model.addAttribute("quote", reservationService.quoteExchange(code, returning, replacementId));
@@ -190,18 +222,19 @@ public class ReservationController {
     public RedirectView exchangeTickets(@PathVariable("code") String code,
                                         @RequestParam boolean returning, @RequestParam long replacementId,
                                         @RequestParam long previousSeatId, @RequestParam java.math.BigDecimal quotedAdjustment,
+                                        @RequestParam(required = false) String quoteVersion,
                                         HttpSession session, RedirectAttributes flash) {
         try {
             Reservation reservation = reservationService.getByBookingCode(code);
             if (!bookingAccess.allows(reservation, null, session)) {
                 return seeOther("/my-bookings");
             }
-            reservationService.exchangeTickets(code, returning, replacementId, previousSeatId, quotedAdjustment);
+            reservationService.exchangeTickets(code, returning, replacementId, previousSeatId, quotedAdjustment, quoteVersion);
             flash.addFlashAttribute("successMessage", "Đã đổi vé. Mã QR mới đã được phát hành.");
             return seeOther("/reservations/" + code);
         } catch (BusinessException ex) {
             flash.addFlashAttribute("errorMessage", ex.getMessage());
-            return seeOther("/reservations/" + code + "/exchange?returning=" + returning + "&replacementId=" + replacementId);
+            return seeOther("/reservations/" + code + "/exchange?returning=" + returning + "&replacementId=" + replacementId + "#exchange-quote");
         } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
             return seeOther("/my-bookings");
         }
@@ -213,11 +246,31 @@ public class ReservationController {
         return redirect;
     }
 
-    // 4. HỦY ĐƠN ĐẶT CHỖ (POST /reservations/{code}/cancel)
+    @GetMapping("/{code}/cancel")
+    public String reviewCancellation(@PathVariable("code") String bookingCode,
+                                     @RequestParam(required = false) String phone,
+                                     HttpSession session, Model model, RedirectAttributes flash) {
+        Reservation reservation;
+        try {
+            reservation = reservationService.getByBookingCode(bookingCode);
+        } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/my-bookings/lookup";
+        }
+        if (!bookingAccess.allows(reservation, phone, session)) {
+            flash.addFlashAttribute("errorMessage", "Vui lòng xác minh quyền truy cập đơn vé.");
+            return "redirect:/my-bookings/lookup?code=" + bookingCode;
+        }
+        model.addAttribute("reservation", reservation);
+        model.addAttribute("quote", reservationService.quoteCancellation(reservation));
+        return "reservation/cancellation_review";
+    }
+
     @PostMapping("/{code}/cancel")
-    public String cancelReservation(@PathVariable("code") String bookingCode,
+    public RedirectView cancelReservation(@PathVariable("code") String bookingCode,
                                     @RequestParam(value = "phone", required = false) String phone,
                                     @RequestParam(value = "reason", required = false) String reason,
+                                    @RequestParam(required = false) String quoteVersion,
                                     HttpSession session,
                                     RedirectAttributes redirectAttributes) {
         Reservation reservation;
@@ -225,24 +278,28 @@ public class ReservationController {
             reservation = reservationService.getByBookingCode(bookingCode);
         } catch (com.dulich.ticketmanagement.exception.ResourceNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/my-bookings/lookup";
+            return seeOther("/my-bookings/lookup");
         }
 
         // Kiểm tra quyền sở hữu trước khi thực hiện hủy đơn
         if (!bookingAccess.allows(reservation, phone, session)) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Quý khách không có quyền hủy đơn đặt vé này!");
-            return "redirect:/my-bookings/lookup?code=" + bookingCode;
+            return seeOther("/my-bookings/lookup?code=" + bookingCode);
         }
 
+        if (quoteVersion == null || quoteVersion.isBlank()) {
+            return seeOther("/reservations/" + bookingCode + "/cancel");
+        }
         try {
-            Reservation cancelled = reservationService.cancelReservation(bookingCode, reason);
+            Reservation cancelled = reservationService.cancelReservation(bookingCode, reason, quoteVersion);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã hủy thành công đơn vé: " + cancelled.getBookingCode());
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return seeOther("/reservations/" + bookingCode + "/cancel");
         }
-        return "redirect:/reservations/" + bookingCode;
+        return seeOther("/reservations/" + bookingCode);
     }
 
     // 5. ĐĂNG KÝ HẸN TƯ VẤN CHO CHUYẾN ĐI (CHỈ XUẤT HIỆN SAU KHI ĐẶT VÉ XONG)
@@ -269,9 +326,9 @@ public class ReservationController {
         }
 
         try {
-            appointmentService.scheduleConsultation(bookingCode, consultationDate, notes);
+            Reservation scheduled = appointmentService.scheduleConsultation(bookingCode, consultationDate, notes);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Đăng ký lịch hẹn tư vấn chuyến đi thành công! Chuyên viên VietTravel Hub sẽ liên hệ hỗ trợ bạn.");
+                    "Đã ghi nhận lịch hẹn tư vấn. Mã lịch hẹn " + scheduled.getConsultationCode() + ".");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

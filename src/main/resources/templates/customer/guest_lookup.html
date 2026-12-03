@@ -2,68 +2,46 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tra Cứu Đơn Đặt Vé - TobiGo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tra cứu đơn vé - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <script th:src="@{/js/app.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/booking-lookup.css}">
 </head>
-<body>
+<body class="lookup-page">
+<header th:replace="~{fragments/header :: app-navbar('lookup')}"></header>
 
-    <!-- NAVBAR -->
-    <header th:replace="~{fragments/header :: app-navbar('lookup')}"></header>
-
-    <div class="app-container" style="padding-top: 40px; padding-bottom: 70px; max-width: 860px;">
-
-        <!-- BREADCRUMB -->
-        <nav style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
-            <a href="/" style="color: var(--primary); text-decoration: none;">Trang chủ</a> / 
-            <strong>Tra cứu đơn đặt chỗ</strong>
-        </nav>
-
-        <!-- FLASH MESSAGES -->
-        <div th:if="${errorMessage}" class="alert alert-danger" style="margin-bottom: 20px;" th:text="${errorMessage}"></div>
-        <div th:if="${successMessage}" class="alert alert-success" style="margin-bottom: 20px;" th:text="${successMessage}"></div>
-
-        <div style="text-align: center; margin-bottom: 32px;">
-            <div style="width: 52px; height: 52px; background: var(--primary-subtle); color: var(--primary); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/></svg>
-            </div>
-            <h1 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">
-                Tra Cứu Thông Tin Đơn Đặt Vé &amp; Mã QR
-            </h1>
-            <p style="font-size: 14.5px; color: var(--text-muted); max-width: 600px; margin: 0 auto;">
-                Nhập mã đặt chỗ và số điện thoại để tra cứu đơn vãng lai cũ. Nếu đơn gắn với tài khoản, hãy <a th:href="@{/login}">đăng nhập</a> rồi mở Đơn của tôi.
-            </p>
-        </div>
-
-        <!-- SEARCH FORM CARD -->
-        <div class="card" style="padding: 32px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); margin-bottom: 32px;">
-            <form method="post" th:action="@{/my-bookings/lookup}">
-                <div class="lookup-fields">
-                    <div>
-                        <label class="form-label" style="font-weight: 600;">Mã đơn đặt chỗ (Booking Code)</label>
-                        <input type="text" name="code" required th:value="${code}" class="form-control" placeholder="VD: RES-202611-0001" style="font-family: var(--font-mono); font-size: 14px;" />
-                    </div>
-                    <div>
-                        <label class="form-label" style="font-weight: 600;">Số điện thoại đặt vé</label>
-                        <input type="tel" name="phone" required th:value="${phone}" class="form-control" placeholder="VD: 0912345678" />
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-weight: 700;">
-                            Tra Cứu ➔
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
-
+<main class="app-container lookup-main lookup-form-page">
+    <div class="lookup-intro">
+        <h1>Tra cứu đơn vé</h1>
+        <p>Dùng mã đặt chỗ và số điện thoại đã nhập khi đặt vé.</p>
     </div>
+    <div class="card lookup-form-card">
+        <p th:if="${errorMessage}" id="lookup-error" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
+        <p th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></p>
+        <form method="post" th:action="@{/my-bookings/lookup}" class="lookup-verification" th:aria-describedby="${errorMessage != null ? 'lookup-error' : null}">
+            <div>
+                <label class="form-label" for="lookup-code">Mã đặt chỗ</label>
+                <input type="text" name="code" id="lookup-code" class="form-control" required maxlength="30"
+                       autocapitalize="characters" spellcheck="false" th:value="${lookup.code}" placeholder="RES-202612-ABC123" aria-describedby="lookup-code-help">
+                <small id="lookup-code-help">Mã có trong thông tin xác nhận đặt chỗ.</small>
+            </div>
+            <div>
+                <label class="form-label" for="lookup-phone">Số điện thoại</label>
+                <input type="tel" name="phone" id="lookup-phone" class="form-control" required maxlength="35"
+                       inputmode="tel" autocomplete="tel" th:value="${lookup.phone}" placeholder="0912 345 678">
+            </div>
+            <button type="submit" class="btn btn-primary">Tra cứu đơn</button>
+        </form>
+        <p class="lookup-account-hint">
+            Đơn gắn với tài khoản cần được tra cứu sau khi đăng nhập bằng tài khoản đã đặt.
+            <a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a>
+        </p>
+    </div>
+</main>
 
-    <!-- FOOTER -->
-    <footer th:replace="~{fragments/footer :: app-footer}"></footer>
-
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
 </body>
 </html>

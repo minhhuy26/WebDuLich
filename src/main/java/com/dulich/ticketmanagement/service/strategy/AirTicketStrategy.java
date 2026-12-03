@@ -2,7 +2,7 @@ package com.dulich.ticketmanagement.service.strategy;
 
 import com.dulich.ticketmanagement.entity.FarePolicy;
 import com.dulich.ticketmanagement.entity.Reservation;
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TravelItem;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
@@ -29,7 +29,7 @@ public class AirTicketStrategy implements TicketStrategy {
 
     public static final BigDecimal AIRPORT_TAX_FEE = new BigDecimal("120000");
     private static final Pattern CCCD_PATTERN = Pattern.compile("^[0-9]{12}$");
-    private static final Pattern PASSPORT_PATTERN = Pattern.compile("^[A-Z][0-9]{7,8}$");
+    private static final Pattern PASSPORT_PATTERN = Pattern.compile("^[A-Z0-9]{8,9}$");
 
     private final FarePolicyRepository policies;
 
@@ -54,7 +54,39 @@ public class AirTicketStrategy implements TicketStrategy {
     }
 
     @Override
-    public BigDecimal calculatePrice(Ticket ticket, PassengerType passengerType, BigDecimal extraFee) {
+    public boolean supportsAutomaticSeat() {
+        return true;
+    }
+
+    @Override
+    public java.util.Optional<LocalDateTime> occupancyRequiredFrom(LocalDateTime now) {
+        int hours=rules().getAdvanceSaleHours();
+        return hours>0?java.util.Optional.of(now.plusHours(hours)):java.util.Optional.empty();
+    }
+
+    @Override
+    public boolean hasCapacity(TravelItem fare, LocalDateTime now, long occupied, int passengers) {
+        return rules().hasAdvanceCapacity(fare.getEffectiveDepartureTime(),now,occupied,passengers);
+    }
+
+    @Override
+    public void validateCapacity(TravelItem fare, LocalDateTime now, long occupied, int passengers) {
+        if(!hasCapacity(fare,now,occupied,passengers)) throw new BusinessException("Chuyến bay không còn đủ chỗ trong đợt mở bán sớm. Vui lòng chọn chuyến khác.");
+    }
+
+    @Override
+    public void configurePolicy(FarePolicy policy, BigDecimal fee, int early, int standard, int late,
+                                 int exchange, int advanceHours, int advanceSeats) {
+        policy.configure(fee,early,standard,standard,exchange,advanceHours,advanceSeats);
+    }
+
+    @Override
+    public BigDecimal serviceFee(PassengerType passenger) {
+        return passenger == PassengerType.INFANT ? BigDecimal.ZERO : TicketStrategy.super.serviceFee(passenger);
+    }
+
+    @Override
+    public BigDecimal calculatePrice(TravelItem ticket, PassengerType passengerType, BigDecimal extraFee) {
         BigDecimal base = ticket.getBasePrice() != null ? ticket.getBasePrice() : BigDecimal.ZERO;
         BigDecimal multiplier = BigDecimal.ONE;
 
@@ -65,14 +97,14 @@ public class AirTicketStrategy implements TicketStrategy {
         }
 
         BigDecimal calculatedBase = base.multiply(multiplier).setScale(0, RoundingMode.HALF_UP);
-        BigDecimal serviceFee = (passengerType == PassengerType.INFANT) ? BigDecimal.ZERO : rules().getServiceFee();
+        BigDecimal serviceFee = serviceFee(passengerType);
         BigDecimal extra = extraFee != null ? extraFee : BigDecimal.ZERO;
 
         return calculatedBase.add(serviceFee).add(extra);
     }
 
     @Override
-    public void validateReservation(Reservation reservation, List<Ticket> tickets) {
+    public void validateReservation(Reservation reservation, List<? extends TravelItem> tickets) {
         if (tickets == null || tickets.isEmpty()) {
             throw new BusinessException("Đơn đặt vé máy bay phải chọn ít nhất 1 chỗ ngồi!");
         }
@@ -80,15 +112,17 @@ public class AirTicketStrategy implements TicketStrategy {
         int adultCount = 0;
         int infantCount = 0;
 
-        for (Ticket t : tickets) {
+        for (TravelItem t : tickets) {
             if (t.getPassengerType() == PassengerType.ADULT) {
                 adultCount++;
+                // Fare-adult starts at 12, while this form requires document numbers from age 14.
+                if(t.getBirthDate()!=null && java.time.Period.between(t.getBirthDate(),t.getEffectiveDepartureTime().toLocalDate()).getYears()<14) continue;
                 if (t.getIdCard() == null || t.getIdCard().trim().isEmpty()) {
                     throw new BusinessException("Hành khách người lớn (" + t.getPassengerName() + ") bắt buộc phải nhập số CCCD hoặc Hộ chiếu!");
                 }
                 String idCard = t.getIdCard().trim().toUpperCase();
                 if (!CCCD_PATTERN.matcher(idCard).matches() && !PASSPORT_PATTERN.matcher(idCard).matches()) {
-                    throw new BusinessException("Số giấy tờ '" + idCard + "' của khách " + t.getPassengerName() + " không hợp lệ (CCCD phải gồm 12 chữ số, Hộ chiếu 1 chữ cái và 7-8 số)!");
+                    throw new BusinessException("Giấy tờ của " + t.getPassengerName() + " cần là CCCD 12 chữ số hoặc hộ chiếu 8–9 ký tự.");
                 }
             } else if (t.getPassengerType() == PassengerType.INFANT) {
                 infantCount++;
@@ -105,8 +139,8 @@ public class AirTicketStrategy implements TicketStrategy {
     }
 
     @Override
-    public BigDecimal calculateCancellationFee(Reservation reservation) {
-        return rules().cancellationFee(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), LocalDateTime.now());
+    public FarePolicy.CancellationCharge cancellationCharge(Reservation reservation, LocalDateTime now) {
+        return rules().cancellationCharge(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), now, 0);
     }
 
     @Override

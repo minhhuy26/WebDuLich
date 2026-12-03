@@ -12,24 +12,14 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "PheDuyetDonDatCho")
 public class ReservationApproval {
 
-    @Id
-    @Column(name = "don_dat_cho_id")
     private Long reservationId;
 
-    @MapsId
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "don_dat_cho_id")
     private Reservation reservation;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "nguoi_duyet_id", nullable = false)
     private User approvedBy;
 
-    @Column(name = "ngay_duyet", nullable = false)
     private LocalDateTime approvedAt;
 
     protected ReservationApproval() {

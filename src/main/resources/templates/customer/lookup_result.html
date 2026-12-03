@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kết quả tra cứu đơn vé - TobiGo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/my-bookings.css}">
+    <link rel="stylesheet" th:href="@{/css/booking-v2.css}">
+    <link rel="stylesheet" th:href="@{/css/booking-lookup.css}">
+</head>
+<body class="lookup-page">
+<header th:replace="~{fragments/header :: app-navbar('lookup')}"></header>
+
+<main class="app-container lookup-main" th:with="order=${item.order}, state=${item.actions.status.name()}" th:data-lookup-status="${state}">
+    <a class="lookup-back" th:href="@{/my-bookings/lookup}">← Tra cứu đơn khác</a>
+    <div class="lookup-result-header">
+        <div class="lookup-intro">
+            <h1>Kết quả tra cứu</h1>
+            <p>Mã đặt chỗ <strong th:text="${order.bookingCode}"></strong></p>
+        </div>
+        <a class="btn btn-outline" th:href="@{/reservations/{code}(code=${order.bookingCode})}">Xem chi tiết đơn</a>
+    </div>
+
+    <section class="card lookup-summary" aria-labelledby="lookup-journey-title">
+        <div class="lookup-summary-top">
+            <h2 id="lookup-journey-title">Hành trình</h2>
+            <div class="lookup-tags">
+                <span class="badge badge-neutral" th:text="${order.transportType.shortName}"></span>
+                <span th:replace="~{customer/booking_status :: badge(${state}, ${item.actions.print})}"></span>
+            </div>
+        </div>
+        <div class="my-booking-journeys" th:classappend="${item.inbound != null ? 'my-booking-round-trip' : ''}">
+            <section th:replace="~{customer/booking_journey :: leg(${item.outbound}, 'Chiều đi')}"></section>
+            <th:block th:if="${item.inbound != null}"><section th:replace="~{customer/booking_journey :: leg(${item.inbound}, 'Chiều về')}"></section></th:block>
+        </div>
+        <p th:if="${state == 'CREATED'}" class="lookup-note">
+            Giữ chỗ đến <time th:datetime="${item.holdDeadline}" th:text="${#temporals.format(item.holdDeadline, 'dd/MM/yyyy HH:mm')}"></time>.
+            Mã QR sẽ xuất hiện sau khi thanh toán mô phỏng thành công.
+        </p>
+        <p th:if="${state == 'CONFIRMED' and !item.actions.print}" class="lookup-note">Đơn đã xác nhận. Chưa có vé điện tử trong dữ liệu đã lưu.</p>
+        <p th:if="${item.scheduleConflict and (state == 'CREATED' or state == 'CONFIRMED')}" class="lookup-note" role="status">
+            Giờ đến của chiều đi hiện trùng hoặc muộn hơn giờ khởi hành chiều về.
+        </p>
+    </section>
+
+    <section th:if="${item.actions.print}" class="lookup-tickets" aria-labelledby="lookup-tickets-title">
+        <h2 id="lookup-tickets-title">Mã QR vé điện tử</h2>
+        <section th:each="leg : ${issuedLegs}" th:if="${!leg.tickets.isEmpty()}" class="lookup-ticket-leg"
+                 th:with="direction=${leg.returning ? 'Chiều về' : 'Chiều đi'}, heading=${leg.returning ? 'lookup-tickets-inbound' : 'lookup-tickets-outbound'}"
+                 th:aria-labelledby="${heading}">
+            <h3 th:id="${heading}" th:text="${direction}"></h3>
+            <div class="lookup-ticket-grid">
+                <article th:each="row : ${leg.tickets}" th:with="ticket=${row.ticket}" class="card lookup-ticket">
+                    <div>
+                        <h4 th:text="${ticket.passengerName ?: 'Hành khách'}"></h4>
+                        <p th:text="|${row.fareLabel} · ${ticket.customerSeatLabel}|"></p>
+                        <p th:if="${ticket.ticketCode}" class="lookup-ticket-code" th:text="${ticket.ticketCode}"></p>
+                    </div>
+                    <th:block th:replace="~{reservation/issued_tickets :: qr(${ticket}, ${direction})}"></th:block>
+                </article>
+            </div>
+        </section>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
+</body>
+</html>

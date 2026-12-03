@@ -42,12 +42,36 @@ public class BookingAccess {
         if (Boolean.TRUE.equals(session.getAttribute(key))) {
             return true;
         }
-        String normalized = phone == null ? "" : phone.replaceAll("[^0-9]", "");
-        if (!normalized.isEmpty() && reservation.getCustomerPhone() != null
-                && normalized.equals(reservation.getCustomerPhone().replaceAll("[^0-9]", ""))) {
+        if (matchesPhone(reservation, phone)) {
             session.setAttribute(key, true);
             return true;
         }
         return false;
+    }
+
+    public boolean verifyLookup(Reservation reservation, String phone, HttpSession session) {
+        if (phone == null || !phone.matches("[0-9+().\\s-]+") || !matchesPhone(reservation, phone)) return false;
+        if (reservation.getUser() != null && !allows(reservation, null, session)) return false;
+        if (reservation.getUser() == null) {
+            session.setAttribute("AUTH_BOOKING_" + reservation.getBookingCode(), true);
+        }
+        session.setAttribute("LOOKUP_BOOKING_" + reservation.getBookingCode(), true);
+        return true;
+    }
+
+    public boolean allowsLookupResult(Reservation reservation, HttpSession session) {
+        return Boolean.TRUE.equals(session.getAttribute("LOOKUP_BOOKING_" + reservation.getBookingCode()))
+                && allows(reservation, null, session);
+    }
+
+    private boolean matchesPhone(Reservation reservation, String phone) {
+        String normalized = normalizePhone(phone);
+        return !normalized.isEmpty() && normalized.equals(normalizePhone(reservation.getCustomerPhone()));
+    }
+
+    private String normalizePhone(String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+        if (digits.matches("84[1-9][0-9]{8}")) return "0" + digits.substring(2);
+        return digits;
     }
 }

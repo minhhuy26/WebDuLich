@@ -1,0 +1,8 @@
+# 100x hashes source and review evidence as bytes. Keep those inputs stable across checkouts.
+/src/**/*.java text eol=lf
+/src/main/resources/static/js/*.js text eol=lf
+/src/main/resources/static/css/booking-v2.css text eol=lf
+/src/main/resources/application.properties text eol=lf
+/src/main/resources/templates/**/*.html text eol=lf
+/verify/** text=auto eol=lf
+/.100x/** text=auto eol=lf

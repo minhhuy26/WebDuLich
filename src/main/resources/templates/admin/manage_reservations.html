@@ -84,7 +84,7 @@
                             <td><span th:text="${r.departurePlace}">Hà Nội</span> ➔ <span th:text="${r.arrivalPlace}">Sài Gòn</span></td>
                             <td th:text="${#temporals.format(r.effectiveDepartureDate, 'dd/MM/yyyy HH:mm')}">12/11/2026</td>
                             <td th:text="${r.passengerCount}">1</td>
-                            <td><strong style="color: var(--accent);" th:text="${#numbers.formatDecimal(r.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,620,000 đ</strong></td>
+                            <td><strong style="color: var(--accent);" th:text="${@moneyFormatter.vnd(r.totalAmount)}">1.620.000 đ</strong></td>
                             <td>
                                 <span th:if="${r.status.name() == 'CREATED'}" class="badge badge-warning">Đang giữ chỗ</span>
                                 <span th:if="${r.status.name() == 'CONFIRMED'}" class="badge badge-success">Đã xuất vé</span>
