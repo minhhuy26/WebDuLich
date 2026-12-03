@@ -7,11 +7,13 @@ import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.repository.*;
 import com.dulich.ticketmanagement.service.*;
 import jakarta.persistence.EntityManager;
+import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
@@ -39,13 +41,20 @@ class NormalizedDatabaseIntegrationTest {
     @MockBean EmailService email;
     @MockBean TaskScheduler scheduler;
     @SpyBean QrCodeService qr;
+    @Value("${spring.jpa.properties.hibernate.default_schema:dbo}")
+    private String applicationSchema;
     private final List<Long> fixtureUsers=new ArrayList<>();
     private final List<Long> fixtureAppointments=new ArrayList<>();
     private final List<Long> fixtureSeats=new ArrayList<>();
 
-    @BeforeEach void requireIsolatedDatabase(){tx(()->{
-        assertTrue(em.createNativeQuery("SELECT DB_NAME()").getSingleResult().toString().matches("Db10Tests_[a-f0-9]{12}"),"Committed integration fixtures require the isolated Db10Tests database");return null;
-    });}
+    @BeforeEach void requireIsolatedDatabase() {
+        tx(() -> {
+            String catalog = em.unwrap(Session.class).doReturningWork(connection -> connection.getCatalog());
+            assertTrue(catalog != null && catalog.toLowerCase(Locale.ROOT).matches("db10tests_[a-f0-9]{12}"),
+                    "Committed integration fixtures require the isolated Db10Tests database");
+            return null;
+        });
+    }
 
     @AfterEach void removeCommittedFixtures(){tx(()->{
         for(Long id:fixtureAppointments) em.createNativeQuery("DELETE FROM LichHenTuVan WHERE id=:id").setParameter("id",id).executeUpdate();
@@ -162,10 +171,18 @@ class NormalizedDatabaseIntegrationTest {
             assertEquals(oldQr,order.getTicketHistory().stream().filter(t->t.getStatus()==TicketStatus.REPLACED).map(Ticket::getQrCodeData).toList());
             assertEquals(TicketStatus.AVAILABLE,seats.findById(original.seat().getId()).orElseThrow().getStatus());return null;});
     }
-    @Test void schemaContainsOnlyTheTenApprovedApplicationTables(){tx(()->{
-        var actual=em.createNativeQuery("SELECT name FROM sys.tables WHERE is_ms_shipped=0 AND name<>'sysdiagrams'").getResultList();
-        assertEquals(Set.of("NguoiDung","ChuyenDi","ChoChuyen","DonDatCho","HanhKhachDatCho","Ve","GiaoDich","LichLamViecTuVan","LichHenTuVan","QuyTacGiaVe"),new HashSet<>(actual));return null;
-    });}
+    @Test void schemaContainsOnlyTheTenApprovedApplicationTables() {
+        tx(() -> {
+            var actual = em.createNativeQuery("""
+                    SELECT LOWER(table_name) FROM information_schema.tables
+                    WHERE table_schema = :schema AND table_type = 'BASE TABLE' AND LOWER(table_name) <> 'sysdiagrams'
+                    """).setParameter("schema", applicationSchema).getResultList();
+            assertEquals(Set.of("nguoidung", "chuyendi", "chochuyen", "dondatcho", "hanhkhachdatcho",
+                    "ve", "giaodich", "lichlamviectuvan", "lichhentuvan", "quytacgiave"), new HashSet<>(actual));
+            return null;
+        });
+    }
+
     @Test void twoConcurrentTransactionsCannotSellTheSamePhysicalPosition() throws Exception {
         Fixture fixture=fixture();var ready=new CountDownLatch(2);var start=new CountDownLatch(1);var pool=Executors.newFixedThreadPool(2);
         try {

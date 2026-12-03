@@ -1,0 +1,29 @@
+# Bản demo TobiGo trên Render
+
+Ngày 04/12/2026, chủ dự án xác nhận Render là môi trường demo bổ sung và dùng PostgreSQL qua profile render. Bản nộp Đề 5 vẫn chạy SQL Server theo [quy trình DB10](DB10.md). Cả hai môi trường dùng thanh toán mô phỏng.
+
+## Sao lưu và thử migration
+
+Bản PostgreSQL cũ lưu dữ liệu trong schema public. Migration tạo schema tobigo 10.2 và sao chép dữ liệu đã chuyển đổi sang schema mới trong một giao dịch. Các bảng cũ, gồm cả bảng bản tin, vẫn nằm trong public. Ứng dụng chỉ dùng schema tobigo và kiểm tra phiên bản khi khởi động. Nếu migration đã thành công, chạy lại script sẽ giữ nguyên dữ liệu.
+
+1. Dùng pg_dump để xuất toàn bộ PostgreSQL cũ thành bản sao lưu định dạng custom. Dùng kết nối ngoài của PostgreSQL và cung cấp thông tin xác thực bằng phương thức của psql hoặc pg_dump. Lưu file sao lưu ngoài Git. [Hướng dẫn sao lưu của Render](https://render.com/docs/postgresql-backups)
+2. Phục hồi file bằng pg_restore vào một database thử riêng. Chạy lệnh dưới đây từ thư mục gốc dự án với $trialDb là kết nối đến bản phục hồi. Lệnh cũng dùng được cho database mới rỗng.
+3. Kiểm tra số lượng tài khoản, đơn, giao dịch, chỗ và lịch hẹn. Mở vài đơn cũ để đối chiếu ID, giá, trạng thái, mã vé và QR. Nếu script dừng do dữ liệu mâu thuẫn, kiểm tra bản phục hồi trước khi tiếp tục.
+4. Tạm dừng ghi trên bản cũ, sao lưu lần cuối và chạy cùng script trên PostgreSQL của Render. Deploy khi migration đã hoàn tất. Giữ schema public và các bản sao lưu để đối chiếu. Nếu đã có giao dịch mới trong tobigo, sao lưu cả giao dịch đó trước khi đổi lại bản ứng dụng.
+
+```powershell
+psql --dbname $trialDb --file src/main/resources/sql/postgres/migrate.psql
+```
+
+## Cấu hình dịch vụ web
+
+| Biến | Giá trị |
+| --- | --- |
+| SPRING_PROFILES_ACTIVE | render |
+| SPRING_DATASOURCE_URL | URL JDBC PostgreSQL của database đã chạy migration, dạng jdbc:postgresql://HOST:5432/DATABASE |
+| SPRING_DATASOURCE_USERNAME | Tài khoản PostgreSQL của dịch vụ |
+| SPRING_DATASOURCE_PASSWORD | Mật khẩu PostgreSQL của dịch vụ |
+
+Các biến TOBIGO_JDBC_URL, TOBIGO_DB_USER và TOBIGO_DB_PASSWORD tiếp tục dùng được khi không đặt biến SPRING tương ứng. Giữ các thông tin xác thực trong Render Environment. Dùng kết nối có xác thực TLS khi đi qua mạng công khai.
+
+Sau deploy, mở trang chủ, tìm chuyến Air và Train và kiểm tra một đơn cũ. Thử đặt vé, thanh toán mô phỏng và đặt lịch bằng dữ liệu thử. Danh mục giữ lịch chạy cũ đã có trong PostgreSQL. Chuyến đã khởi hành vẫn xuất hiện trong lịch sử theo trạng thái cũ.

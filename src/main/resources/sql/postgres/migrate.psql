@@ -1,0 +1,21 @@
+\set ON_ERROR_STOP on
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtext('tobigo:postgres-schema-migration'));
+SELECT COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace') = 'TobiGo schema 10.2', false) AS current_schema \gset
+\if :current_schema
+    \echo TobiGo schema 10.2 is already installed.
+\else
+    SELECT to_regclass('public.nguoidung') IS NOT NULL
+        OR to_regclass('public.dondatcho') IS NOT NULL
+        OR to_regclass('public.ve') IS NOT NULL
+        OR to_regclass('public.giaodich') IS NOT NULL AS legacy_exists \gset
+
+    \ir schema.sql
+
+    \if :legacy_exists
+        \ir copy-legacy.sql
+    \endif
+
+    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.2';
+\endif
+COMMIT;

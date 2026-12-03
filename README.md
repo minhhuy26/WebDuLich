@@ -98,6 +98,8 @@ Tại trang chủ chọn **Khứ hồi**, nhập ngày đi và ngày về, chọ
 - Đăng ký lịch hẹn tư vấn: [http://localhost:8080/appointments/schedule](http://localhost:8080/appointments/schedule)
 - Trang quản trị điều hành (Admin & Operator): [http://localhost:8080/admin](http://localhost:8080/admin)
 
+Bản demo ngoài Đề 5 dùng [profile PostgreSQL riêng cho Render](docs/RENDER.md).
+
 ## 5. Demo thanh toán, tư vấn và quản trị
 
 ### Thanh toán mô phỏng trên localhost

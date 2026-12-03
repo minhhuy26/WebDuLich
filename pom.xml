@@ -55,7 +55,14 @@
             <scope>runtime</scope>
         </dependency>
 
-<!-- Spring Boot DevTools (Optional developer convenience) -->
+        <!-- PostgreSQL JDBC driver for the optional Render profile -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Spring Boot DevTools (Optional developer convenience) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
