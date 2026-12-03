@@ -1,0 +1,148 @@
+BÁO CÁO ĐỐI CHIẾU PDF VÀ AGENTS.md
+LƯU Ý: Đây là audit trước migration. Xem 2026-12-03-db10-migration.md cùng thư mục để biết trạng thái đã sửa và giới hạn còn lại sau chuyển DB 10 bảng.
+Dự án: D:\BT\Web-Du-Lich
+Ngày kiểm tra: 03/12/2026 (Asia/Saigon)
+Mã nguồn tại HEAD: 5f783e5; kèm các quy tắc và tài liệu chuẩn hiện có trên đĩa.
+
+KẾT LUẬN
+
+Chưa đủ căn cứ kết luận dự án tuân thủ hoàn toàn. Các chức năng chính đã có và bộ kiểm thử hiện tại chạy thành công, nhưng còn các điểm khác đặc tả hoặc chưa thống nhất với quy tắc dự án.
+
+Phạm vi chính xác: vé máy bay (Air) và vé tàu hỏa (Train), theo xác nhận trực tiếp của chủ dự án. Bus và Boat/Ship không phải phần còn thiếu.
+
+Nguồn chuẩn: docs/requirements/DE.5 GUIDE QL DAT VE DU LICH (1).pdf, 11 trang; AGENTS.md. Giữ nguyên PDF, SHA-256: D02C1F8B5C89F39E18D397DA034DF1A0995EB7BE11BE5BED07A6E545CA3BCD61.
+
+1. CÁC ĐIỂM THIẾU, LỆCH VÀ CẦN CHỐT
+
+F01 - CAO - Luồng thanh toán chưa gọi cổng thanh toán
+Căn cứ: PDF trang 10-11, Workflow 3, bước gọi Payment Gateway API.
+Mã: src/main/java/com/dulich/ticketmanagement/service/impl/PaymentServiceImpl.java:44-72.
+Giao diện: src/main/resources/templates/reservation/booking_detail.html:367-402.
+Hiện trạng: kết quả phụ thuộc trường simulateFailure do người dùng gửi. Giao dịch có tham chiếu SIM-, rồi gọi issueTickets/rejectPayment. Không tìm thấy adapter gọi cổng hoặc endpoint xử lý kết quả cổng trong mã nguồn hoạt động.
+Đã đo: chọn VNPAY trên cả Air và Train vẫn thanh toán mô phỏng, HTTP 303, phát hành QR ngay trong ứng dụng.
+Ảnh hưởng: mô phỏng đúng việc cập nhật trạng thái và xuất vé không chứng minh được bước xác thực/đối soát thanh toán từ cổng. Chưa đáp ứng đầy đủ luồng API mà PDF mô tả; không bắt buộc thu tiền thật để kiểm chứng, có thể dùng sandbox.
+Hướng xử lý: bổ sung adapter sandbox, xác minh kết quả từ cổng và chống xử lý lặp; tách rõ mô phỏng. Nếu chỉ nộp bản mô phỏng, cần ngoại lệ được chủ dự án xác nhận và phản ánh trong tài liệu.
+
+F02 - CAO - Khách vãng lai được đặt vé và thanh toán ngoài bước kiểm tra vai trò của Workflow 1
+Căn cứ: PDF trang 8-9 kiểm tra ROLE_TRAVELER trước khi tạo đặt chỗ; AGENTS.md phần Đặt chỗ và PRG.
+Mã: src/main/java/com/dulich/ticketmanagement/config/SecurityConfig.java:35-40; config/BookingAccess.java:35-56.
+Hiện trạng: biểu thức cấp quyền nhận isAnonymous(); các đường reservations/payments chung permitAll rồi kiểm tra quyền sở hữu ở ứng dụng.
+Đã đo: phiên không đăng nhập đặt Air và Train thành công, đi tới payment-step, thanh toán mô phỏng và nhận QR.
+Phân biệt: BookingAccess vẫn kiểm tra tài khoản chủ đơn hoặc phiên/mã đơn/số điện thoại cho đơn vãng lai. Đây là khác biệt về điều kiện đăng nhập/vai trò so với luồng PDF, không có nghĩa mọi người đọc được mọi đơn.
+Hướng xử lý: yêu cầu tài khoản với vai trò đặt vé phù hợp, hoặc ghi nhận rõ ngoại lệ khách vãng lai được chủ dự án chấp thuận. Không tự loại ROLE_AGENT, vì PDF cũng có nhóm End User là đại lý.
+
+F03 - VỪA, CÓ ĐIỀU KIỆN - Cấu hình Render dùng PostgreSQL
+Căn cứ: PDF trang 1-3 và 6 yêu cầu Microsoft SQL Server; AGENTS.md phần Công nghệ và kiến trúc.
+Mã: src/main/resources/application-render.properties:9-12; pom.xml:58-64; config/RenderSeedConfig.java.
+Hiện trạng: profile render chọn PostgreSQL driver/dialect, kèm schema và seeder riêng.
+Phân biệt: cấu hình mặc định và SQL Server local đáp ứng stack; profile render không được kích hoạt trong lần kiểm tra này. Chỉ có thể kết luận nhánh triển khai này sẽ khác stack khi sử dụng, không kết luận bản local đang dùng sai CSDL hoặc production hiện đang chạy PostgreSQL.
+Hướng xử lý: dùng SQL Server ở môi trường nộp bài/triển khai chuẩn; tách rõ profile ngoài đặc tả hoặc bỏ nó khỏi đường triển khai chuẩn.
+
+F04 - VỪA - Một số form binding trực tiếp Entity thay vì DTO
+Căn cứ: PDF trang 8, giao tiếp Controller -> Service; AGENTS.md yêu cầu binding Form/JSON sang DTO.
+Mã:
+- controller/AppointmentController.java:62 nhận Appointment.
+- controller/AuthController.java:56 nhận User.
+- controller/AdminController.java:167 nhận Ticket.
+(Các đường trên nằm dưới src/main/java/com/dulich/ticketmanagement.)
+Hiện trạng: đặt vé và thanh toán dùng DTO; lịch hẹn và một số màn hình tài khoản/kho vé còn nhận Entity.
+Phân biệt: AppointmentController có danh sách allowedFields; các service tài khoản/kho vé sao chép trường được chọn. Chưa chứng minh được lỗ hổng ghi đè Entity từ phát hiện này; vấn đề xác nhận được là chưa đồng bộ đúng quy ước DTO.
+Hướng xử lý: thêm DTO cho lịch hẹn và các form liên quan, mapping trong Service.
+
+F05 - VỪA - Quy tắc riêng của phương tiện chưa được gom đầy đủ vào Strategy
+Căn cứ: PDF trang 7 và 9-10 về Strategy/OCP; GEMINI.md yêu cầu không rải logic đặc thù qua if/else.
+Mã:
+- service/impl/ReservationServiceImpl.java:136 có giới hạn 30 phút của Train; :183 có hạn mức bán sớm của Air.
+- service/FareAvailability.java:31-45 có các nhánh giới hạn bán Air.
+- service/TripInventory.java:87-90 lặp điều kiện Train trước 30 phút.
+- service/TicketOperationsService.java:125-126 lựa chọn quy tắc theo AIR.
+Hiện trạng: AirTicketStrategy/TrainTicketStrategy và Factory đã tồn tại, phần tính giá/hủy/thẩm định có dùng Strategy; chưa phải thiếu toàn bộ mẫu thiết kế.
+Ảnh hưởng: cùng một quy tắc vận tải còn phải sửa ở nhiều lớp, chưa tách hoàn toàn theo quy định dự án. Không đánh đồng mọi kiểm tra type để hiển thị giao diện với vi phạm Strategy.
+Hướng xử lý: đưa các điều kiện bán/khả dụng đặc thù qua hợp đồng Strategy dùng chung, giữ điều phối kho vé chung ở Service.
+
+F06 - THẤP - Luồng hủy đơn dùng HTTP 302, chưa thống nhất HTTP 303
+Căn cứ: PDF trang 6 mô tả POST đặt vé/thanh toán -> HTTP 303 -> GET.
+Mã: controller/ReservationController.java:222-250 trả chuỗi redirect mặc định khi hủy.
+Đã đo: hủy Air và Train đều trả HTTP 302; tạo giữ chỗ và thanh toán trả HTTP 303 đúng tài liệu.
+Phân biệt: 302 vẫn đang chuyển sang GET trên trình duyệt thử nghiệm; chưa quan sát việc gửi lặp giao dịch. Đây là thiếu nhất quán ở thao tác hủy thuộc luồng đặt vé, không phải toàn bộ PRG bị hỏng.
+Hướng xử lý: dùng helper seeOther/RedirectView HTTP 303 cho POST hủy. Các thao tác quản trị cũng còn trả redirect mặc định; PDF không nêu chi tiết mọi POST quản trị nên không kết luận chúng đều vi phạm riêng.
+
+F07 - VỪA - Tài liệu/báo cáo chưa đồng bộ với mã hiện tại
+Căn cứ: AGENTS.md áp dụng cho tài liệu, báo cáo; không dùng tài liệu cũ để thay thế PDF.
+Các ví dụ đã đọc:
+- Bao_Cao_Phan_III_IV_Security_Service_Layer.docx, đoạn 88 mô tả VNPAY IPN/Return; đoạn 137 gọi issueVnpayTickets. Mã hiện tại chỉ có processPayment mô phỏng và issueTickets.
+- Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich_Final.docx, đoạn 15 mô tả tối ưu từ 5 bảng xuống 4 và lịch hẹn chỉ sau đặt vé. Mã hiện tại có lịch hẹn độc lập, ca làm, khóa lịch, phê duyệt và quy tắc giá bổ sung.
+- PRODUCT.md:34 ghi tàu giữ chỗ 10 phút, trong khi service/impl/ReservationServiceImpl.java:130 tạo hạn 15 phút cho cả hai loại. PRODUCT.md:23,28-29 còn mô tả cước km, SMS và tích lũy điểm như khả năng sản phẩm; chưa tìm thấy triển khai tương ứng trong ứng dụng đang chạy. Đây là lệch mô tả sản phẩm, không tự nâng thành chức năng bắt buộc của PDF.
+Ảnh hưởng: báo cáo có thể tuyên bố chức năng không tồn tại hoặc mô tả sai thiết kế khi bảo vệ đồ án.
+Hướng xử lý: xác định bản báo cáo sẽ nộp, đồng bộ luồng thanh toán, các lớp/phương thức, danh mục bảng và thời hạn giữ chỗ; đánh dấu các bản cũ để không bị dùng nhầm. PDF không giới hạn tổng số bảng là bốn; thêm bảng nghiệp vụ không tự thân là lệch đề.
+
+F08 - CẦN CHỐT QUY TẮC - Hủy vé đã xác nhận chưa thống nhất với mô tả State Machine đang ghi
+Căn cứ: PDF trang 5 có mô tả khái quát xác nhận rồi hủy, còn trang 7/10-11 mô tả CREATED -> CONFIRMED hoặc CANCELLED. AGENTS.md đã ghi nhận điểm này và yêu cầu hỏi nếu thay đổi phụ thuộc cách hiểu.
+Mã: service/impl/ReservationServiceImpl.java:335-398 cho hủy CONFIRMED, tính phí/hoàn tiền; :591-595 chỉ kiểm tra trạng thái chưa bị thay đổi đồng thời, không định nghĩa riêng tập cạnh hợp lệ của State Machine.
+Đã đo: cả Air và Train đều chuyển CONFIRMED -> CANCELLED thành công. test ReservationServiceTest và các ca SQL cũng xác nhận hành vi này.
+Kết luận giới hạn: hành vi hiện tại khác sơ đồ hai nhánh đơn giản, nhưng PDF có chính sách hủy/đổi và câu mô tả cho phép cách hiểu rộng hơn. Không kết luận đây chắc chắn là nghiệp vụ sai hoặc tự xóa chức năng hoàn hủy.
+Hướng xử lý: chủ dự án xác nhận có giữ hủy sau thanh toán hay không, rồi đồng bộ AGENTS.md, sơ đồ, guard chuyển trạng thái và kiểm thử. Các phần độc lập vẫn có thể tiếp tục được kiểm tra/sửa theo yêu cầu.
+
+2. NHỮNG PHẦN ĐÃ CÓ VÀ CÓ BẰNG CHỨNG KIỂM TRA
+
+- Stack mặc định: Java 17, Spring Boot, Spring Web MVC, Spring Security, Spring Data JPA/Hibernate, HikariCP, Microsoft SQL Server, Thymeleaf.
+- Hai phương tiện Air/Train; enum và các đường giao diện đúng phạm vi đã xác nhận.
+- Kiến trúc Controller/Service/Repository/Entity; kiểm tra phụ thuộc tĩnh xác nhận cả 9 Controller không phụ thuộc trực tiếp Repository/JDBC/JPA. Giới hạn của kiểm tra này: không tự chứng minh toàn bộ phân tầng/DTO đã đúng, xem F04/F05.
+- Ba Service cốt lõi ReservationServiceImpl, PaymentServiceImpl, AppointmentServiceImpl có @Transactional(rollbackFor = Exception.class).
+- Có AirTicketStrategy, TrainTicketStrategy và Factory; có quy tắc giá, thẩm định, hủy/đổi, hạn mức Air, toa/ghế Train và đổi lịch chuyến.
+- Giữ chỗ, tính giá từ phía server, kiểm tra lại báo giá, giữ ghế nguyên tử, khóa bi quan kho chuyến/đơn, xử lý hết hạn, trả ghế và phát hành E-Ticket/QR đã có ca kiểm thử.
+- Tạo giữ chỗ và thanh toán dùng HTTP 303; mã đặt chỗ và bước thanh toán hoạt động trên cả hai phương tiện.
+- Bốn vai trò đăng nhập; Traveler/Agent bị chặn khu quản trị tài khoản; Operator được vận hành nhưng không quản trị tài khoản; Admin được quản trị tài khoản. POST thiếu CSRF bị chặn HTTP 403 trong các ca kiểm tra.
+- Lịch hẹn độc lập và gắn đơn: kiểm tra ca làm, xung đột, khả dụng; có phân công chuyên viên, mã hẹn, thông báo dashboard và quản lý lịch. Một phiên khác không xem được xác nhận lịch độc lập của phiên đã đặt.
+- Duyệt nghiệp vụ đơn, xuất báo cáo vận hành/doanh thu CSV và kiểm soát truy cập có các ca tích hợp SQL.
+- Trang công khai trên 1440px/390px và các trang quản trị đã kiểm tra trả HTTP 200, không thấy tràn ngang ở mức trang. Ảnh giao diện đã được mở kiểm tra. Không ghi nhận lỗi JavaScript pageerror trong ca trình duyệt tổng hợp cuối.
+
+3. KIỂM TRA ĐÃ CHẠY LẦN NÀY
+
+A. Maven kiểm thử toàn bộ, có bật các ca SQL:
+  .maven-user/wrapper/dists/apache-maven-3.8.5-bin/5i5jha092a3i37g0paqnfr15e0/apache-maven-3.8.5/bin/mvn.cmd -o -Dmaven.repo.local=C:\Users\Admin\.m2\repository -Dbooking.sql.tests=true test
+  Kết quả: 81 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+  Nhật ký: target/compliance-audit/maven-integration.log.
+  Ghi chú: lần chạy mặc định đầu có 25 ca SQL bị bỏ qua; con số 81 ở trên là lần chạy cuối đã bật đầy đủ các ca đó, không cộng hai lần.
+
+B. Đóng gói:
+  Maven -o -Dmaven.repo.local=C:\Users\Admin\.m2\repository -DskipTests package.
+  BUILD SUCCESS; dùng JAR vừa đóng gói cho kiểm tra trình duyệt.
+  Nhật ký: target/compliance-audit/maven-package.log.
+
+C. Kiểm tra tĩnh Controller:
+  node verify/controller-layer.cjs
+  PASS cả 9 Controller.
+
+D. Trình duyệt:
+  node verify/home-dates.cjs: 4 tổ hợp Air/Train trên 1440x900 và 390x844 PASS.
+  node verify/return-date.cjs: 4 tổ hợp chuyến đi/về và liên kết quay lại PASS.
+  target/compliance-audit/browser-audit.cjs: trang công khai, 4 vai trò, bảo vệ CSRF, tạo/chi trả mô phỏng/hủy vé của cả hai phương tiện PASS theo hành vi hiện tại; đồng thời ghi nhận các khác biệt F01/F02/F06/F08.
+  target/compliance-audit/appointment-audit.cjs: lịch độc lập, mã xác nhận, chặn phiên khác, thông báo Operator PASS.
+  Nhật ký và ảnh: target/compliance-audit/; bảng ảnh contact-sheet.png.
+  Ca tổng hợp ban đầu chờ tổng tiền tàu trước khi chọn ghế nên timeout ở mã kiểm tra. Đã sửa điều kiện chờ trong mã kiểm tra, chạy lại thành công; không sửa ứng dụng để làm ca đó qua.
+
+E. Đọc CSDL hiện có, chỉ SELECT metadata và thống kê tổng hợp:
+  DatVeDuLich: đã đối chiếu 99 cột ở 9 bảng nghiệp vụ được chọn, gồm bốn bảng lõi và các bảng phụ liên quan.
+  0 đơn CONFIRMED không có vé ISSUED.
+  0 đơn CONFIRMED có số vé ISSUED khác số khách nhân số chặng.
+  0 ghế HELD/ISSUED không gắn đơn.
+  0 đơn CANCELLED vẫn gắn ghế HELD/ISSUED.
+  Đây là bốn kiểm tra nhất quán, không phải chứng minh toàn bộ dữ liệu hợp lệ.
+  Bằng chứng: target/compliance-audit/existing-schema.csv và existing-integrity.csv.
+
+F. Tài liệu:
+  Đọc nội dung văn bản của 13 tệp DOCX ở thư mục gốc/docs, cùng README, PRODUCT, GEMINI, đặc tả kiến trúc và AGENTS.md. Không thực hiện soát bố cục từng trang Word; ví dụ sai khác nội dung ghi ở F07.
+
+4. GIỚI HẠN VÀ BÀN GIAO
+
+- Test xanh chứng minh các tình huống đã viết hoạt động theo mã hiện tại; chưa chứng minh mã tuân thủ toàn bộ yêu cầu PDF. Một số test đang chủ động xác nhận hành vi khác luồng PDF, như đặt vé vãng lai và hủy sau xác nhận.
+- Chưa gửi email SMTP thật, chưa gọi cổng thanh toán bên ngoài, chưa chạy profile Render/PostgreSQL, chưa kiểm tra môi trường production, chưa thử tải hoặc chứng minh đầy đủ mọi tranh chấp đồng thời.
+- Kiểm tra UI dùng dữ liệu thử và chặn tài nguyên bên ngoài; không coi kết quả này là đánh giá đầy đủ mọi thiết bị, trình duyệt hoặc mọi cỡ chữ.
+- Không sửa mã nguồn ứng dụng hoặc dữ liệu DatVeDuLich. Các thử nghiệm ghi dữ liệu chỉ chạy trên CSDL CodexCompliance_6881b609a6cf mới tạo riêng; máy chủ kiểm tra dùng cổng 8097. Việc dừng máy chủ và xóa CSDL này được xác minh trước khi bàn giao.
+- Các tệp AGENTS.md, GEMINI.md, đặc tả bổ sung và PDF hiện đang chưa được Git theo dõi. Chúng có trên máy hiện tại; cần đưa vào phiên bản quản lý mã nguồn khi chuẩn bị commit để đi cùng dự án sang checkout/máy khác. Lần kiểm tra này không tự commit.
+- Tệp báo cáo này là đầu ra kiểm tra; các log/ảnh và mã kiểm tra tạm nằm trong target/compliance-audit, thư mục được Git bỏ qua.
+
+THỨ TỰ XỬ LÝ ĐỀ XUẤT
+
+Ưu tiên thanh toán và điều kiện đăng nhập; chốt sơ đồ hủy/hoàn vé; thống nhất môi trường SQL Server; hoàn thiện DTO và Strategy; đồng bộ HTTP 303 và các báo cáo. Không mở rộng thêm Bus/Boat.

@@ -12,6 +12,8 @@ Thiết kế đã được chủ dự án chấp thuận, theo PDF Đề 5 và `
 
 Kho chỗ tách khỏi lịch sử vé; hành khách dùng chung cho hai chiều; lịch hẹn độc lập và gắn đơn dùng chung bảng; phê duyệt nằm trong đơn. Không có chức năng đăng ký bản tin. Xem [giải thích bảng, quan hệ, bản chụp lịch sử và quy trình migration](docs/DB10.md).
 
+Báo cáo hiện hành có [bản HTML/PDF và hướng dẫn tạo lại](docs/REPORTS.md), gồm ERD và đủ mười bảng. Các báo cáo Word bốn bảng được giữ nguyên trong kho lịch sử; các entry point sinh báo cáo cũ đã chuyển sang trình sinh DB10.
+
 ---
 
 ## 2. Kiến Trúc Hướng Đối Tượng & Mẫu Thiết Kế (Design Patterns)

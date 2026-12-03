@@ -1,0 +1,92 @@
+[
+  {
+    "Original": "Bao_Cao_Do_An_Mon_Hoc_Cong_Nghe_Java_ChuanMuc.docx",
+    "Archived": "docs\\archive\\pre-db10\\Bao_Cao_Do_An_Mon_Hoc_Cong_Nghe_Java_ChuanMuc.docx",
+    "SHA256": "F45077A7780D59430D06B6B7DB925FB2063A5987477C2C97473692F491EECD80"
+  },
+  {
+    "Original": "Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich.docx",
+    "Archived": "docs\\archive\\pre-db10\\Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich.docx",
+    "SHA256": "8E65482BF06F80C955886EB2D93632572FA02BF73A5F0F11DE1791C4CB7CE716"
+  },
+  {
+    "Original": "Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich_Final.docx",
+    "Archived": "docs\\archive\\pre-db10\\Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich_Final.docx",
+    "SHA256": "8E65482BF06F80C955886EB2D93632572FA02BF73A5F0F11DE1791C4CB7CE716"
+  },
+  {
+    "Original": "Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich_v2.docx",
+    "Archived": "docs\\archive\\pre-db10\\Bao_Cao_Thiet_Ke_CSDL_Va_Thiet_Ke_Cac_Lop_Dich_Vu_Web_Du_Lich_v2.docx",
+    "SHA256": "8E65482BF06F80C955886EB2D93632572FA02BF73A5F0F11DE1791C4CB7CE716"
+  },
+  {
+    "Original": "Kien_Truc_Va_Thiet_Ke_He_Thong_Web_Du_Lich.docx",
+    "Archived": "docs\\archive\\pre-db10\\Kien_Truc_Va_Thiet_Ke_He_Thong_Web_Du_Lich.docx",
+    "SHA256": "3DAC48027171B77F83CD80D72557BCDC76B5BF7A67241012CBA470A8A792CACC"
+  },
+  {
+    "Original": "build_comprehensive_final_report.py",
+    "Archived": "docs\\archive\\pre-db10\\build_comprehensive_final_report.py",
+    "SHA256": "5D9243AFD075BF0EF502DD6192CF101856D17EA57A7DD2429FF0EF9A5A9820FA"
+  },
+  {
+    "Original": "create_full_project_report.py",
+    "Archived": "docs\\archive\\pre-db10\\create_full_project_report.py",
+    "SHA256": "D8FB0633C733F3DD6F006E838D7A379857F5C7268AB3E0A4F745914B1BF78D22"
+  },
+  {
+    "Original": "generate_comprehensive_report.py",
+    "Archived": "docs\\archive\\pre-db10\\generate_comprehensive_report.py",
+    "SHA256": "CE0F7E0388774474AB175C27787A7D284F2D79D404BAF38A868A9C983D94B160"
+  },
+  {
+    "Original": "generate_report_doc.py",
+    "Archived": "docs\\archive\\pre-db10\\generate_report_doc.py",
+    "SHA256": "950EFD693644B1A27BB33455D5F83F30B984C93D120847F98DB1338AD228F0A0"
+  },
+  {
+    "Original": "generate_standard_report.py",
+    "Archived": "docs\\archive\\pre-db10\\generate_standard_report.py",
+    "SHA256": "BC5F4523CE1F4BBB47D7F419FEFD3E564FF441F650CA9CB295FCE7A6BC2C1C4A"
+  },
+  {
+    "Original": "docs/generate_db_service_report.py",
+    "Archived": "docs\\archive\\pre-db10\\docs\\generate_db_service_report.py",
+    "SHA256": "A43B34A74F88706DF6817114FE9EBEB7464FD5B2C00D5B799CF1F01441523AB2"
+  },
+  {
+    "Original": "docs/generate_db_service_report_humanized.py",
+    "Archived": "docs\\archive\\pre-db10\\docs\\generate_db_service_report_humanized.py",
+    "SHA256": "E5ABAC87629450B7E2E847A7FF31148AF7F6B4823114A6663C3D00A07D9E1B46"
+  },
+  {
+    "Original": "docs/generate_full_report.py",
+    "Archived": "docs\\archive\\pre-db10\\docs\\generate_full_report.py",
+    "SHA256": "F7441B3ED30A9685AEFC05E5F11D7B2AEC4128F00133EF0C4BFBA04177D3CAD7"
+  },
+  {
+    "Original": "report_sections_ch1.py",
+    "Archived": "docs\\archive\\pre-db10\\report_sections_ch1.py",
+    "SHA256": "E62CC0457A32CA79B0737243A2ACF7BEAF01FE6F6DCB03A844C7C0A91B3BB42A"
+  },
+  {
+    "Original": "report_sections_ch2.py",
+    "Archived": "docs\\archive\\pre-db10\\report_sections_ch2.py",
+    "SHA256": "56EEDA33F173CE31AF2FDA633EF0027899360EB8E2A7CE9409127FE4EA318BEE"
+  },
+  {
+    "Original": "report_sections_ch3.py",
+    "Archived": "docs\\archive\\pre-db10\\report_sections_ch3.py",
+    "SHA256": "9291253F820D3DC50A34FE5966251113212AF57DD38F6D9BE9B1DCDE5EA2096A"
+  },
+  {
+    "Original": "report_sections_ch4.py",
+    "Archived": "docs\\archive\\pre-db10\\report_sections_ch4.py",
+    "SHA256": "2EA5BDBCF0945CAECF9609B7E01F805591E6032B1E64F529A5A85A85116C9BC7"
+  },
+  {
+    "Original": "docs/report_helpers.py",
+    "Archived": "docs\\archive\\pre-db10\\docs\\report_helpers.py",
+    "SHA256": "7F4A919FB5B78AFF727A29356B9B5C01BAD70FF0C5580F272A765752E3544903"
+  }
+]
