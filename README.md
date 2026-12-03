@@ -4,22 +4,13 @@
 Ứng dụng web quản lý đặt vé du lịch và đăng ký lịch hẹn tư vấn phục vụ **2 nhóm phương tiện vận tải trọng yếu**: **1. Vé máy bay (Air), 2. Vé tàu hỏa (Train)** theo đúng Rubric IV (2/4 Nhóm Phương tiện) trong đề cương đồ án tốt nghiệp của Giảng viên.
 Xây dựng trên nền tảng **Java 17, Spring Boot 3.2.5, Spring Web MVC, Spring Security 6, Spring Data JPA, Thymeleaf và Microsoft SQL Server**.
 
-> Hệ thống dùng bốn bảng lõi cho tài khoản, đơn đặt chỗ, vé và giao dịch. Bảng nghiệp vụ bổ sung lưu lịch hẹn độc lập, ca làm việc của tư vấn viên và thông tin phê duyệt.
+## 1. Cơ sở dữ liệu 10 bảng (SQL Server)
 
----
+Thiết kế đã được chủ dự án chấp thuận, theo PDF Đề 5 và `AGENTS.md`:
 
-## 1. Thiết Kế Cơ Sở Dữ Liệu 4 Bảng Cốt Lõi Tinh Gọn (SQL Server)
+`NguoiDung`, `ChuyenDi`, `ChoChuyen`, `DonDatCho`, `HanhKhachDatCho`, `Ve`, `GiaoDich`, `LichLamViecTuVan`, `LichHenTuVan`, `QuyTacGiaVe`.
 
-Các bảng lõi có quan hệ sau.
-
-| STT | Bảng | Khóa chính / Khóa ngoại | Chức năng chính trong hệ thống |
-| :---: | :--- | :--- | :--- |
-| **1** | **`NguoiDung`** | `PK: id` | Tài khoản & Phân quyền RBAC 4 vai trò: `ROLE_TRAVELER`, `ROLE_AGENT`, `ROLE_OPERATOR`, `ROLE_ADMIN`. |
-| **2** | **`DonDatCho`** | `PK: id`<br>`FK: nguoi_dung_id -> NguoiDung` | Đơn giữ chỗ tối đa 15 phút, theo dõi trạng thái và dữ liệu tư vấn gắn với đơn vé. |
-| **3** | **`Ve`** | `PK: id`<br>`FK: don_dat_cho_id -> DonDatCho` | Kho chỗ ngồi khả dụng & chi tiết vé của từng hành khách, lưu số ghế, giá vé, mã vé điện tử và dữ liệu ảnh QR Code. |
-| **4** | **`GiaoDich`** | `PK: id`<br>`FK: don_dat_cho_id -> DonDatCho` | Lưu trạng thái giao dịch, số tiền và mã tham chiếu. |
-
-`LichHenTuVan` lưu lịch hẹn độc lập, `LichLamViecTuVan` lưu ca làm theo ngày, `KhoaLichTuVan` điều phối khi nhiều lượt đặt lịch cùng lúc và `PheDuyetDonDatCho` lưu người duyệt cùng thời điểm duyệt.
+Kho chỗ tách khỏi lịch sử vé; hành khách dùng chung cho hai chiều; lịch hẹn độc lập và gắn đơn dùng chung bảng; phê duyệt nằm trong đơn. Không có chức năng đăng ký bản tin. Xem [giải thích bảng, quan hệ, bản chụp lịch sử và quy trình migration](docs/DB10.md).
 
 ---
 
@@ -60,10 +51,12 @@ Các bảng lõi có quan hệ sau.
 
 ### Bước 1: Tạo Database trong SQL Server
 Với database mới, mở **SQL Server Management Studio (SSMS)**, tạo database `DatVeDuLich` rồi chạy:
-- `src/main/resources/sql/schema.sql` (Tạo bốn bảng lõi và các ràng buộc).
-- `src/main/resources/sql/data.sql` (Nạp dữ liệu mẫu 2 phương tiện và tài khoản).
+- `src/main/resources/sql/schema.sql` (Tạo đúng 10 bảng và các ràng buộc).
+- `src/main/resources/sql/data.sql` (Tùy chọn tài khoản mẫu khi bảng tài khoản trống), rồi `demo_round_trip.sql` cho chuyến/chỗ mẫu.
 
-Với database đang dùng, khởi động ứng dụng để chạy `booking-workflows-sqlserver.sql`, tạo các bảng bổ sung và giữ dữ liệu. `schema.sql` và `data.sql` là script đặt lại dữ liệu mẫu.
+Với database cũ, dừng ứng dụng và làm theo [quy trình sao lưu, thử chuyển đổi, đối chiếu và migration](docs/DB10.md). Không khởi động mã mới trên schema cũ. Ứng dụng không tự sửa schema; không dùng các script bootstrap cũ. Các script mẫu mới không xóa dữ liệu hiện có.
+
+Bản sửa luồng đặt vé yêu cầu schema **10.2**, vẫn đúng 10 bảng. Nếu DB đang ở 10.1, làm theo [migration có backup và quy tắc tuổi/trẻ đi chung/hành lý/chống trùng](docs/audits/2026-12-03-booking-flow.md); không chạy lại migration V10 hoặc seed đè DB cũ. Vé, giá, hành lý và QR đã lưu được giữ nguyên; quy tắc mới áp dụng khi tạo/đổi vé. Mức 75% cho trẻ em máy bay là quy tắc mô phỏng của đồ án.
 
 ### Bước 2: Thiết lập mật khẩu SQL Server
 - Trên **PowerShell**:
@@ -80,16 +73,22 @@ Với database đang dùng, khởi động ứng dụng để chạy `booking-wo
 .\mvnw.cmd spring-boot:run
 ```
 
+Khi chạy trên một tên miền hoặc dưới một đường dẫn riêng, đặt `APP_PUBLIC_BASE_URL`
+thành URL đầy đủ của TobiGo để liên kết tra cứu trong email mở đúng ứng dụng.
+Ví dụ `https://tickets.example.com/tobigo`. Máy cục bộ mặc định dùng cổng của Spring.
+
 ### Lịch mẫu để báo cáo khứ hồi
 
-Trên cơ sở dữ liệu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script có thể chạy lại trong cùng ngày và giữ nguyên các đơn, vé và ghế đã bán. Hai hành trình mẫu có tối đa 5 ghế mỗi chiều.
+Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ thêm chuyến/chỗ mẫu còn thiếu, có thể chạy lại trong cùng ngày. Mỗi chiều máy bay có 72 ghế Phổ thông và 8 ghế Thương gia. Mỗi chiều tàu có 2 toa ghế mềm, 20 ghế mỗi toa, và 16 giường khoang 4. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn ghế cụ thể để chốt giá.
 
 | Phương tiện | Chiều đi, sau ngày chạy 2 ngày | Chiều về, sau ngày chạy 5 ngày |
 | --- | --- | --- |
 | Máy bay | VN320 Hà Nội → TP. Hồ Chí Minh, 09:00 | VN321 TP. Hồ Chí Minh → Hà Nội, 16:00 |
 | Tàu hỏa | SE7 Hà Nội → Đà Nẵng, 08:00 | SE8 Đà Nẵng → Hà Nội, 14:00 |
 
-Đăng nhập bằng tài khoản Khách hàng hoặc Đại lý. Tại trang chủ chọn **Khứ hồi**, nhập ngày đi và ngày về, chọn chuyến cho từng chiều rồi chọn ghế cho từng khách. Sau khi giữ chỗ, chọn phương thức và bấm **Mô phỏng thanh toán**. Mở **Đơn của tôi** để xem hoặc đổi vé. Đơn vãng lai cũ vẫn tra cứu bằng mã đơn và số điện thoại.
+Tại trang chủ chọn **Khứ hồi**, nhập ngày đi và ngày về, chọn chuyến cho từng chiều rồi điền thông tin và chọn vị trí cho từng khách. Đặt mới yêu cầu đăng nhập tài khoản Khách hàng hoặc Đại lý. Sau khi giữ chỗ, chọn phương thức và bấm **Mô phỏng thanh toán**. Mở **Đơn của tôi** để xem hoặc đổi vé đã đặt bằng tài khoản. Các đơn khách vãng lai có từ phiên bản cũ vẫn được tra cứu bằng mã đơn và số điện thoại.
+
+Ở bước điền thông tin, dùng số điện thoại 10 chữ số bắt đầu bằng `0`. Chọn ngày sinh phù hợp với đối tượng của cả hai chặng. Hành khách máy bay có chỗ riêng có thể chọn phân chỗ khi check-in với phí chọn ghế bằng 0; vé tàu có chỗ riêng cần chọn toa/vị trí cụ thể. Trẻ đi chung chọn người từ đủ 18 tuổi, không giữ thêm vị trí. Gói hành lý mua thêm 20 kg và 30 kg giá 200.000 đ và 350.000 đ chỉ áp dụng cho hành khách máy bay có chỗ riêng, tính từng chặng; vé tàu không bán các gói này. Đồng hồ đếm ngược bắt đầu sau khi hệ thống giữ chỗ và mở bước thanh toán.
 
 ### Bước 4: Truy cập ứng dụng
 - Trang chủ người dùng: [http://localhost:8080](http://localhost:8080)
@@ -100,6 +99,8 @@ Trên cơ sở dữ liệu đã có bảng, chạy `src/main/resources/sql/demo_
 ## 5. Demo thanh toán, tư vấn và quản trị
 
 ### Thanh toán mô phỏng trên localhost
+
+Chủ dự án chốt tiếp tục dùng giả lập ngày 03/12/2026. Đây là lựa chọn triển khai cho bước Gateway API trong PDF; ứng dụng không thu tiền thật và không yêu cầu tài khoản Sandbox.
 
 Khởi động bằng `.\mvnw.cmd spring-boot:run`. Đăng nhập với vai trò Khách hàng hoặc Đại lý trên [localhost](http://localhost:8080), đặt giữ chỗ rồi chọn một phương thức thanh toán trên trang chi tiết đơn.
 
@@ -112,7 +113,7 @@ Sau nhánh thất bại, mở lại đúng chuyến và chọn lại ghế vừa
 
 ### Đổi vé, thay đổi lịch và quy tắc giá
 
-- Với cơ sở dữ liệu mới đã nạp `data.sql` và `demo_round_trip.sql`, dùng chuyến bay **VN321 → VN211** (TP. Hồ Chí Minh → Hà Nội) hoặc chuyến tàu **SE8 → SE4** (Đà Nẵng → Hà Nội). Tìm VN321 hoặc SE8 theo ngày cách ngày chạy script 5 ngày, đặt vé một chiều và thanh toán mô phỏng thành công.
+- Để trình bày đổi vé, nhân viên thêm một chuyến tương lai khác cùng phương tiện/tuyến ở **Quản trị → Kho vé**; đặt và thanh toán chuyến ban đầu rồi chọn chuyến mới trong màn hình đổi vé. Script khứ hồi chỉ thêm VN320/VN321/SE7/SE8, không tự tạo chuyến đổi cùng tuyến.
 - Trong chi tiết đơn đã xuất vé, lưu mã vé hoặc xem QR trước, chọn **Đổi vé**, chọn chuyến thay thế trong danh sách cùng tuyến rồi xem phí và chênh lệch trước khi xác nhận. Kiểm tra mã vé và QR mới trên cùng mã đặt chỗ. Với đơn khứ hồi, có thể đổi từng chiều. Hệ thống xếp ghế mới, trả ghế cũ và ghi thu hoặc hoàn chênh lệch mô phỏng.
 - Trong **Quản trị → Kho vé**, nhân viên điều hành và quản trị viên có thể ghi giờ mới và lý do trễ chuyến bay hoặc hoãn tàu. Giờ dự kiến xuất hiện trong danh mục và trên vé. Việc cập nhật giờ không gia hạn thời gian giữ chỗ đã thông báo.
 - Trong **Kho vé → Chỉnh quy tắc giá và phí**, có thể đặt phí dịch vụ, tỷ lệ hủy, phí đổi và hạn mức mở bán sớm cho máy bay. Đề không quy định các con số, nên bản demo đặt mặc định phí đổi máy bay 10%, tàu hỏa 5%, tối đa 30 ghế mỗi chuyến trong đợt sớm khi còn ít nhất 48 giờ.

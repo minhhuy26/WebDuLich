@@ -9,23 +9,7 @@
     <footer th:fragment="app-footer" class="app-footer">
         
         <!-- TobiGo FLOATING NEWSLETTER CARD -->
-        <div id="newsletter" class="app-container golobe-newsletter-wrap">
-            <div class="golobe-newsletter-card">
-                <div class="golobe-newsletter-content">
-                    <div class="golobe-newsletter-title">Đăng Ký Nhận Bản Tin</div>
-                    <p class="golobe-newsletter-sub">
-                        <strong>TobiGo Travel:</strong> Nhận ngay các ưu đãi giảm giá vé máy bay, vé tàu hỏa và cẩm nang du lịch độc quyền sớm nhất mỗi tuần!
-                    </p>
-                    <p th:if="${newsletterMessage}" th:text="${newsletterMessage}" role="status"></p>
-                </div>
-                <form class="golobe-newsletter-form" method="post" th:action="@{/newsletter}">
-                    <input name="email" maxlength="254" aria-label="Email nhận bản tin" type="email" class="golobe-newsletter-input" placeholder="Nhập địa chỉ email của bạn..." required />
-                    <button type="submit" class="btn btn-cta" style="height: 46px; padding: 0 24px; font-weight: 700;">
-                        Đăng Ký
-                    </button>
-                </form>
-            </div>
-        </div>
+
 
         <!-- TRUST BADGES BAR -->
         <div class="footer-trust-bar" style="padding-top: 80px;">
@@ -36,8 +20,8 @@
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         </div>
                         <div>
-                            <strong>Vé Chính Hãng 100%</strong>
-                            <span>Kết nối trực tiếp Hàng không &amp; Đường sắt VN</span>
+                            <strong>Danh mục Air và Train</strong>
+                            <span>Tra cứu chuyến, hạng chỗ và giá vé trong hệ thống</span>
                         </div>
                     </div>
                     <div class="trust-item">
@@ -63,8 +47,8 @@
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                         </div>
                         <div>
-                            <strong>Hỗ Trợ Tận Tâm 24/7</strong>
-                            <span>Hotline 1900 6868 sẵn sàng tư vấn &amp; đổi vé</span>
+                            <strong>Hỗ trợ đặt vé</strong>
+                            <span>Đăng ký lịch hẹn với chuyên viên</span>
                         </div>
                     </div>
                 </div>
@@ -93,7 +77,7 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                             </div>
                             <div>
-                                <small>Tổng đài CSKH 24/7</small>
+                                <small>Liên hệ hỗ trợ</small>
                                 <strong>1900 6868</strong>
                             </div>
                         </div>
@@ -141,9 +125,9 @@
 
                     <!-- COL 4: PARTNERS & SECURE PAYMENTS -->
                     <div class="footer-col">
-                        <h4 class="footer-heading">Đối Tác &amp; Thanh Toán</h4>
+                        <h4 class="footer-heading">Phương tiện &amp; Thanh toán</h4>
                         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
-                            Hợp tác cùng các hãng vận tải hàng đầu:
+                            Danh mục vé máy bay và tàu hỏa trong đồ án:
                         </p>
                         
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
@@ -153,18 +137,16 @@
                             <span class="badge" style="background: var(--train-subtle); color: var(--train-accent); border: 1px solid var(--train-border);">Đường Sắt VN</span>
                         </div>
 
-                        <h4 class="footer-heading" style="margin-top: 18px;">Cổng Thanh Toán</h4>
+                        <h4 class="footer-heading" style="margin-top: 18px;">Thanh toán mô phỏng</h4>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;">
-                            <span class="badge badge-neutral">VNPAY-QR</span>
-                            <span class="badge badge-neutral">ATM / Napas</span>
-                            <span class="badge badge-neutral">Visa</span>
-                            <span class="badge badge-neutral">Mastercard</span>
-                            <span class="badge badge-neutral">VietQR 24/7</span>
+                            <span class="badge badge-neutral">Thành công</span>
+                            <span class="badge badge-neutral">Thất bại</span>
+                            <span class="badge badge-neutral">Hoàn tiền</span>
                         </div>
 
                         <div style="font-size: 12px; color: var(--success); display: flex; align-items: center; gap: 6px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-                            <span>Mã hóa SSL 256-bit bảo mật giao dịch</span>
+                            <span>Chỉ ghi nhận giả lập, không thu tiền thực tế</span>
                         </div>
                     </div>
                 </div>

@@ -17,8 +17,15 @@ public class DatabaseConfig {
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
 
     @Bean
-    public CommandLineRunner reconcileCancelledConsultations(ReservationRepository reservations) {
-        return args -> reservations.cancelOpenConsultationsOnCancelledReservations();
+    public CommandLineRunner requireApprovedSchema(DataSource dataSource) {
+        return args -> {
+            try (Connection connection=dataSource.getConnection();var statement=connection.createStatement();
+                 var result=statement.executeQuery("SELECT CAST(value AS NVARCHAR(30)) FROM sys.extended_properties WHERE class=0 AND name='WebDuLich.SchemaVersion'")) {
+                if(!result.next() || !"10.2".equals(result.getString(1))) {
+                    throw new IllegalStateException("CSDL cần schema 10.2 cho luồng đặt vé. Chạy migration có sao lưu theo README trước khi khởi động.");
+                }
+            }
+        };
     }
 
     @Bean

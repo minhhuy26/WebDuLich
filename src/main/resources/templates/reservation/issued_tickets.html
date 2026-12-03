@@ -1,0 +1,73 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <section th:fragment="tickets" id="issued-ticket-list" aria-label="Vé điện tử theo hành trình">
+        <div th:if="${hasIssuedTickets}" class="ticket-print-only ticket-print-title">
+            <strong>TobiGo · Vé điện tử</strong>
+            <span>Mã đặt chỗ <b th:text="${reservation.bookingCode}"></b></span>
+        </div>
+        <p th:unless="${hasIssuedTickets}" class="checkout-panel">Đơn này chưa có vé điện tử trong dữ liệu đã lưu.</p>
+        <section th:if="${hasIssuedTickets}" th:each="leg : ${issuedLegs}" class="issued-leg"
+                 th:with="trip=${leg.trip()}, direction=${leg.returning ? 'Chiều về' : 'Chiều đi'}, legId=${leg.returning ? 'issued-inbound' : 'issued-outbound'}"
+                 th:id="${legId}" th:aria-labelledby="|${legId}-title|">
+            <header class="issued-leg-heading no-print">
+                <div class="issued-leg-label">
+                    <h2 th:id="|${legId}-title|" th:text="${direction}"></h2>
+                    <span th:if="${trip != null}" class="checkout-transport"
+                          th:classappend="${trip.transportType.name() == 'TRAIN' ? 'checkout-transport-train' : ''}"
+                          th:text="${trip.transportType.shortName}"></span>
+                </div>
+                <div th:if="${trip != null}">
+                    <div th:replace="~{reservation/issued_tickets :: journey(${trip})}"></div>
+                </div>
+            </header>
+            <p th:if="${trip == null}" class="text-muted no-print">Chưa có vé điện tử đã lưu cho chiều này.</p>
+            <article th:each="row : ${leg.tickets}" th:with="t=${row.ticket}" class="issued-ticket checkout-panel" data-issued-ticket>
+                <div class="issued-ticket-info">
+                    <div class="ticket-print-only issued-print-trip">
+                        <strong th:text="|${direction} · ${t.transportType.shortName}|"></strong>
+                        <div th:replace="~{reservation/issued_tickets :: journey(${t})}"></div>
+                    </div>
+                    <h3 class="issued-passenger" th:text="${t.passengerName ?: 'Chưa có tên trong dữ liệu đã lưu'}"></h3>
+                    <p class="issued-passenger-type" th:text="${t.transportType.name() == 'TRAIN' and t.passengerType.name() == 'INFANT' ? 'Trẻ dưới 6 tuổi' : t.passengerType.displayName}"></p>
+                    <dl class="issued-ticket-details">
+                        <div><dt>Hạng vé</dt><dd data-issued-fare th:text="${row.fareLabel}"></dd></div>
+                        <div><dt>Vị trí chỗ</dt><dd data-issued-seat th:text="${t.customerSeatLabel}"></dd></div>
+                        <div th:if="${t.transportType.name() == 'AIR' and t.baggageKg > 0}">
+                            <dt>Hành lý ký gửi mua thêm</dt><dd th:text="|${t.baggageKg} kg|"></dd>
+                        </div>
+                        <div class="no-print">
+                            <dt>Giấy tờ</dt><dd th:text="${t.idCard ?: 'Mang giấy tờ hợp lệ khi đi'}"></dd>
+                        </div>
+                    </dl>
+                    <p class="issued-ticket-code">
+                        <span>Mã vé điện tử</span>
+                        <strong th:text="${t.ticketCode ?: 'Chưa có mã vé trong dữ liệu đã lưu'}"></strong>
+                    </p>
+                </div>
+                <th:block th:replace="~{reservation/issued_tickets :: qr(${t}, ${direction})}"></th:block>
+            </article>
+        </section>
+    </section>
+
+    <th:block th:fragment="qr(ticket, direction)">
+        <figure class="issued-ticket-qr" th:if="${!#strings.isEmpty(ticket.displayQrCodeData)}">
+            <img th:src="${ticket.displayQrCodeData}" width="144" height="144"
+                 th:alt="|Mã QR Code Vé Điện Tử · ${direction} · ${ticket.passengerName ?: 'Hành khách'}|">
+            <figcaption>Quét mã vé</figcaption>
+        </figure>
+        <p th:if="${#strings.isEmpty(ticket.displayQrCodeData)}" class="issued-ticket-qr-missing">Chưa có mã QR trong dữ liệu đã lưu.</p>
+    </th:block>
+
+    <div th:fragment="journey(t)" class="issued-trip">
+        <strong class="issued-route" th:text="${t.routeInfo}"></strong>
+        <p class="issued-trip-code"><b th:text="${t.displayVehicleCode}"></b> <span th:text="${t.displayVehicleName}"></span></p>
+        <p class="issued-trip-times">
+            <span>Đi <time th:datetime="${t.effectiveDepartureTime}" th:text="${#temporals.format(t.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}"></time></span>
+            <span>Đến <time th:datetime="${t.effectiveArrivalTime}" th:text="${#temporals.format(t.effectiveArrivalTime, 'dd/MM/yyyy HH:mm')}"></time></span>
+        </p>
+        <p th:if="${t.revisedDepartureTime != null}" class="issued-schedule-notice">
+            <strong th:text="${t.transportType.name() == 'AIR' ? 'Chuyến bay trễ' : 'Chuyến tàu hoãn'}"></strong>
+            <span th:text="${t.scheduleNotice}"></span>
+            <span>Giờ theo lịch <del th:text="${#temporals.format(t.departureTime, 'dd/MM/yyyy HH:mm')}"></del></span>
+        </p>
+    </div>
+</th:block>

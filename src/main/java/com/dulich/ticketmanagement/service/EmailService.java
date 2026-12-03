@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.entity.Reservation;
+import com.dulich.ticketmanagement.entity.Appointment;
 
 public interface EmailService {
 
@@ -11,4 +12,6 @@ public interface EmailService {
     void sendReservationCancelledEmail(Reservation reservation);
 
     void sendConsultationConfirmedEmail(Reservation reservation);
+
+    void sendStandaloneConsultationConfirmedEmail(Appointment appointment);
 }

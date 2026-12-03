@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.TransDetail;
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
@@ -13,7 +14,7 @@ import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.repository.ReservationRepository;
-import com.dulich.ticketmanagement.repository.TicketRepository;
+import com.dulich.ticketmanagement.repository.TripSeatRepository;
 import com.dulich.ticketmanagement.repository.TransDetailRepository;
 import com.dulich.ticketmanagement.service.impl.ReservationServiceImpl;
 import com.dulich.ticketmanagement.service.strategy.AirTicketStrategy;
@@ -44,7 +45,7 @@ class ReservationServiceTest {
     private ReservationRepository reservationRepository;
 
     @Mock
-    private TicketRepository ticketRepository;
+    private TripSeatRepository ticketRepository;
 
     @Mock
     private TransDetailRepository transDetailRepository;
@@ -64,6 +65,8 @@ class ReservationServiceTest {
     @InjectMocks
     private ReservationServiceImpl reservationService;
 
+    @Mock private com.dulich.ticketmanagement.service.SqlTransactionLocks transactionLocks;
+    private com.dulich.ticketmanagement.entity.User booker() { var user=new com.dulich.ticketmanagement.entity.User(); user.setId(1L); return user; }
     private AirTicketStrategy airStrategy;
 
     @BeforeEach
@@ -76,7 +79,7 @@ class ReservationServiceTest {
     void testCreateHoldReservationSuccess() {
         // Arrange
         Long ticketId = 10L;
-        Ticket sampleTicket = new Ticket();
+        TripSeat sampleTicket = new TripSeat();
         sampleTicket.setId(ticketId);
         sampleTicket.setTransportType(TransportType.AIR);
         sampleTicket.setSeatNumber("12A");
@@ -87,7 +90,7 @@ class ReservationServiceTest {
         sampleTicket.setArrivalPlace("Sài Gòn");
         sampleTicket.setDepartureTime(LocalDateTime.now().plusDays(2));
         sampleTicket.setBasePrice(new BigDecimal("1500000"));
-        sampleTicket.setStatus(TicketStatus.AVAILABLE);
+
 
         when(ticketRepository.findById(ticketId)).thenReturn(Optional.of(sampleTicket));
         when(strategyFactory.getStrategy(TransportType.AIR)).thenReturn(airStrategy);
@@ -109,8 +112,10 @@ class ReservationServiceTest {
         request.setCustomerName("Trần Văn An");
         request.setCustomerPhone("0912345678");
         request.setCustomerEmail("an.tran@gmail.com");
+        request.setQuotedTotal(new BigDecimal("1620000"));
 
         PassengerDto passenger = new PassengerDto();
+        adultDetails(passenger);
         passenger.setFullName("Trần Văn An");
         passenger.setIdCard("001200001234");
         passenger.setPassengerType(PassengerType.ADULT);
@@ -119,10 +124,9 @@ class ReservationServiceTest {
 
         when(ticketRepository.lockTripSeats(sampleTicket))
                 .thenReturn(List.of(sampleTicket));
-        when(ticketRepository.claimSeat(ticketId, TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(1);
 
         // Act
-        Reservation result = reservationService.createHoldReservation(request, null);
+        Reservation result = reservationService.createHoldReservation(request, booker());
 
         // Assert
         assertNotNull(result);
@@ -138,11 +142,11 @@ class ReservationServiceTest {
     @DisplayName("Đặt giữ chỗ thất bại: Báo lỗi khi vé gốc trong kho đã bị giữ hoặc đã bán")
     void testCreateHoldReservationFailsWhenTicketNotAvailable() {
         Long ticketId = 20L;
-        Ticket sampleTicket = new Ticket();
+        TripSeat sampleTicket = new TripSeat();
         sampleTicket.setId(ticketId);
         sampleTicket.setDepartureTime(LocalDateTime.now().plusDays(2));
         sampleTicket.setTransportType(TransportType.AIR);
-        sampleTicket.setStatus(TicketStatus.HELD); // Already held by someone else
+        occupy(sampleTicket,TicketStatus.HELD); // Already held by someone else
 
         when(ticketRepository.findById(ticketId)).thenReturn(Optional.of(sampleTicket));
 
@@ -158,16 +162,16 @@ class ReservationServiceTest {
         request.setPassengers(List.of(new PassengerDto()));
 
         assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
-                () -> reservationService.createHoldReservation(request, null));
+                () -> reservationService.createHoldReservation(request, booker()));
     }
 
     @Test
     @DisplayName("Đặt giữ chỗ thất bại: Báo lỗi khi 2 hành khách chọn cùng một vị trí ghế")
     void testCreateHoldReservationFailsWhenDuplicateSeats() {
         Long ticketId = 30L;
-        Ticket sampleTicket = new Ticket();
+        TripSeat sampleTicket = new TripSeat();
         sampleTicket.setId(ticketId);
-        sampleTicket.setStatus(TicketStatus.AVAILABLE);
+
         sampleTicket.setSeatNumber("12A");
         sampleTicket.setTransportType(TransportType.AIR);
         sampleTicket.setVehicleCode("VN210");
@@ -177,7 +181,6 @@ class ReservationServiceTest {
         sampleTicket.setSeatClass("ECONOMY");
         when(ticketRepository.lockTripSeats(sampleTicket))
                 .thenReturn(List.of(sampleTicket));
-        when(ticketRepository.claimSeat(ticketId, TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(1);
         sampleTicket.setBasePrice(new BigDecimal("1500000"));
 
         when(ticketRepository.findById(ticketId)).thenReturn(Optional.of(sampleTicket));
@@ -195,12 +198,14 @@ class ReservationServiceTest {
         request.setCustomerEmail("an.tran@gmail.com");
 
         PassengerDto p1 = new PassengerDto();
+        adultDetails(p1);
         p1.setFullName("Khách Một");
         p1.setIdCard("001200001234");
         p1.setPassengerType(PassengerType.ADULT);
         p1.setSeatNumber("12A");
 
         PassengerDto p2 = new PassengerDto();
+        adultDetails(p2);
         p2.setFullName("Khách Hai");
         p2.setIdCard("001200005678");
         p2.setPassengerType(PassengerType.ADULT);
@@ -210,7 +215,7 @@ class ReservationServiceTest {
 
         com.dulich.ticketmanagement.exception.BusinessException ex = assertThrows(
                 com.dulich.ticketmanagement.exception.BusinessException.class,
-                () -> reservationService.createHoldReservation(request, null));
+                () -> reservationService.createHoldReservation(request, booker()));
 
         assertTrue(ex.getMessage().contains("Trùng lặp"));
     }
@@ -218,16 +223,15 @@ class ReservationServiceTest {
     @Test
     void cannotSaveAnOrderWhenTheReturnSeatWasTakenAfterSelection() {
         LocalDateTime departure = LocalDate.now().plusDays(2).atTime(9, 0);
-        Ticket out = inventorySeat(101L, "VN320", departure, "Hà Nội (HAN)", "TP. Hồ Chí Minh (SGN)");
-        Ticket back = inventorySeat(102L, "VN321", departure.plusDays(2), "Sài Gòn (SGN)", "Hà Nội (HAN)");
-        for (Ticket ticket : List.of(out, back)) {
+        TripSeat out = inventorySeat(101L, "VN320", departure, "Hà Nội (HAN)", "TP. Hồ Chí Minh (SGN)");
+        TripSeat back = inventorySeat(102L, "VN321", departure.plusDays(2), "Sài Gòn (SGN)", "Hà Nội (HAN)");
+        for (TripSeat ticket : List.of(out, back)) {
             when(ticketRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
             when(ticketRepository.lockTripSeats(ticket))
                     .thenReturn(List.of(ticket));
         }
         when(strategyFactory.getStrategy(TransportType.AIR)).thenReturn(airStrategy);
-        when(ticketRepository.claimSeat(out.getId(), TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(1);
-        when(ticketRepository.claimSeat(back.getId(), TicketStatus.AVAILABLE, TicketStatus.HELD)).thenReturn(0);
+        occupy(back,TicketStatus.HELD);
         var request = new ReservationRequestDto();
         request.setTicketId(out.getId());
         request.setRoundTrip(true);
@@ -236,16 +240,26 @@ class ReservationServiceTest {
         request.setCustomerName("Demo");
         request.setCustomerEmail("demo@example.invalid");
         request.setCustomerPhone("0900000000");
+        request.setQuotedTotal(new BigDecimal("1240000"));
         var passenger = new PassengerDto("Demo", "001200001234", PassengerType.ADULT, "12A");
+        adultDetails(passenger);
         passenger.setReturnSeatNumber("12A");
         request.setPassengers(List.of(passenger));
-        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
-                () -> reservationService.createHoldReservation(request, null));
-        verifyNoInteractions(reservationRepository, emailService);
+        var error = assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
+                () -> reservationService.createHoldReservation(request, booker()));
+        assertTrue(error.getMessage().contains("vừa được giữ"));
+        verify(reservationRepository,never()).save(any());
+        verifyNoInteractions(emailService);
     }
 
-    private Ticket inventorySeat(Long id, String code, LocalDateTime departure, String from, String to) {
-        Ticket ticket = new Ticket();
+    private void occupy(TripSeat seat,TicketStatus status){Ticket sale=new Ticket();sale.setSeat(seat);sale.setStatus(status);seat.getTickets().add(sale);}
+    private void adultDetails(PassengerDto passenger) {
+        passenger.setTitle(com.dulich.ticketmanagement.entity.enums.PassengerTitle.MALE);
+        passenger.setBirthDate(LocalDate.of(1990, 1, 1));
+    }
+
+    private TripSeat inventorySeat(Long id, String code, LocalDateTime departure, String from, String to) {
+        TripSeat ticket = new TripSeat();
         ticket.setId(id);
         ticket.setTransportType(TransportType.AIR);
         ticket.setVehicleCode(code);
@@ -255,13 +269,12 @@ class ReservationServiceTest {
         ticket.setArrivalPlace(to);
         ticket.setSeatClass("ECONOMY");
         ticket.setSeatNumber("12A");
-        ticket.setStatus(TicketStatus.AVAILABLE);
         ticket.setBasePrice(BigDecimal.valueOf(500000));
         return ticket;
     }
 
     @Test
-    void expiredOrderCannotIssueTickets() {
+    void expiredOrderCancelsAndReleasesTicketsWithoutIssuingQr() {
         Reservation expired = new Reservation();
         expired.setId(100L);
         expired.setStatus(ReservationStatus.CREATED);
@@ -271,9 +284,12 @@ class ReservationServiceTest {
         expired.setTickets(List.of(heldSeat));
         TransDetail payment = new TransDetail(expired, "VNP100", expired.getTotalAmount(), PaymentMethod.VNPAY,
                 PaymentStatus.PENDING, null, null);
-        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
-                () -> reservationService.issueTickets(expired, payment));
-        verifyNoInteractions(reservationRepository, qrCodeService, transDetailRepository);
+        when(reservationRepository.transition(100L,ReservationStatus.CREATED,ReservationStatus.CANCELLED)).thenReturn(1);
+        reservationService.issueTickets(expired,payment);
+        assertEquals(ReservationStatus.CANCELLED,expired.getStatus());
+        assertEquals(TicketStatus.CANCELLED,heldSeat.getStatus());
+        assertEquals(PaymentStatus.FAILED,payment.getPaymentStatus());
+        verifyNoInteractions(qrCodeService,transDetailRepository);
     }
 
     @Test
@@ -293,8 +309,10 @@ class ReservationServiceTest {
 
         Ticket t = new Ticket();
         t.setId(1L);
+        t.setTransportType(TransportType.AIR);
         t.setStatus(TicketStatus.ISSUED);
         t.setSeatNumber("14A");
+        t.setPassengerType(PassengerType.INFANT);
         res.setTickets(List.of(t));
 
         when(reservationRepository.findByBookingCodeWithTickets(bookingCode)).thenReturn(Optional.of(res));
@@ -307,7 +325,9 @@ class ReservationServiceTest {
         assertNotNull(cancelled);
         assertEquals(ReservationStatus.CANCELLED, cancelled.getStatus());
         assertEquals(AppointmentStatus.CANCELLED, cancelled.getConsultationStatus());
-        assertEquals(TicketStatus.AVAILABLE, t.getStatus());
+        assertEquals(TicketStatus.CANCELLED, t.getStatus());
+        assertEquals(PassengerType.INFANT,t.getPassengerType());
+        assertEquals(BigDecimal.ZERO,t.getServiceFee());
         // Phải ghi nhận giao dịch REFUNDED trong transDetailRepository
         verify(transDetailRepository, times(1)).save(any(com.dulich.ticketmanagement.entity.TransDetail.class));
         verify(emailService, times(1)).sendReservationCancelledEmail(any(Reservation.class));

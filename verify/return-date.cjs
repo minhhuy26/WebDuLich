@@ -40,18 +40,39 @@ async function check(page, kind, outboundCode, returnCode) {
   await search.locator('button[type=submit]').click();
   await page.waitForURL(url => url.pathname === '/catalog');
   assert.equal(await page.locator('#catalogSearchForm').getByLabel('Ngày về', {exact: true}).inputValue(), day(5).text);
-  const trip = page.locator('[data-code="' + outboundCode + '"]').getByRole('link', {name: /Chọn chiều đi/});
-  await trip.click();
+  const trip = page.locator('[data-code="' + outboundCode + '"]');
+  const outboundClass = kind === 'flight' ? 'BUSINESS' : 'SLEEPER_4';
+  const returnClass = kind === 'flight' ? 'ECONOMY' : 'SOFT_SEAT';
+  const toggle = trip.locator('[data-fare-toggle]');
+  const outboundFare = trip.locator(`[data-fare-class="${outboundClass}"]`);
+  assert.equal(await trip.count(), 1);
+  assert.match(await trip.innerText(), /Còn \d+ chỗ/);
+  assert.equal(await outboundFare.isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await trip.locator('[data-fare-class]').count(), 2);
+  assert.match(await outboundFare.innerText(), kind === 'flight' ? /20 kg ký gửi/ : /khoang 4 chỗ/);
+  assert.equal(await outboundFare.evaluate(row => row.scrollWidth > row.clientWidth + 2), false);
+  if (process.env.DATE_SCREENSHOTS) {
+    fs.mkdirSync(process.env.DATE_SCREENSHOTS, {recursive: true});
+    await trip.screenshot({path: path.join(process.env.DATE_SCREENSHOTS, `fares-${kind}-${page.viewportSize().width}.png`)});
+  }
+  await outboundFare.locator('a').click();
   await page.waitForURL(url => url.pathname === '/reservations/return');
   const original = new URL(page.url()).searchParams;
   const input = page.getByLabel('Ngày về', {exact: true});
   assert.equal(await input.inputValue(), day(5).text, 'Return step must display the same date in dd/mm/yyyy');
-  const option = page.locator('article').filter({hasText: returnCode}).getByRole('link', {name: 'Chọn chuyến về'});
+  const returnCard = page.locator('article').filter({hasText: returnCode});
+  const returnToggle = returnCard.locator('[data-fare-toggle]');
+  await returnToggle.click();
+  const option = returnCard.locator(`[data-fare-class="${returnClass}"] a`);
   assert(await option.isVisible());
   const booking = new URL(await option.getAttribute('href'), base);
-  assert.equal(booking.searchParams.get('ticketId'), original.get('ticketId'));
+  assert.equal(booking.searchParams.get('tripId'), original.get('tripId'));
+  assert.equal(booking.searchParams.get('seatClass'), outboundClass);
+  assert.equal(booking.searchParams.get('returnSeatClass'), returnClass);
   assert.equal(booking.searchParams.get('returnDate'), day(5).iso);
-  assert(booking.searchParams.get('returnTicketId'));
+  assert(booking.searchParams.get('returnTripId'));
   if (process.env.DATE_SCREENSHOTS) {
     fs.mkdirSync(process.env.DATE_SCREENSHOTS, {recursive: true});
     await page.evaluate(() => document.fonts.ready);
@@ -71,10 +92,54 @@ async function check(page, kind, outboundCode, returnCode) {
   await form.getByRole('button', {name: 'Tìm chuyến về'}).click();
   await page.waitForURL(url => url.searchParams.get('returnDate') === day(arrival).iso);
   assert.equal(await input.inputValue(), day(arrival).text);
-  assert.equal(new URL(page.url()).searchParams.get('ticketId'), original.get('ticketId'));
+  assert.equal(new URL(page.url()).searchParams.get('tripId'), original.get('tripId'));
+  assert.equal(new URL(page.url()).searchParams.get('seatClass'), outboundClass);
   await input.fill(day(5).text);
   await form.getByRole('button', {name: 'Tìm chuyến về'}).click();
+  await returnToggle.click();
   assert(await option.isVisible());
+  await option.click();
+  await page.waitForURL(url => url.pathname === '/reservations/book');
+  assert.equal(await page.locator('#checkoutForm [name="seatClass"]').inputValue(), outboundClass);
+  assert.equal(await page.locator('#checkoutForm [name="returnSeatClass"]').inputValue(), returnClass);
+  const seats = page.locator('#seatDialog [data-seat]');
+  const buttons = page.locator('.checkout-seat-button');
+  await buttons.nth(0).click();
+  assert.equal(await seats.count(), kind === 'flight' ? 8 : 16);
+  assert.match(await seats.first().getAttribute('data-seat'), kind === 'flight' ? /^1[A-F]$/ : /^Toa 3 - Giường /);
+  await page.keyboard.press('Escape');
+  await buttons.nth(1).click();
+  assert.equal(await seats.count(), kind === 'flight' ? 72 : 20);
+  assert.match(await seats.first().getAttribute('data-seat'), kind === 'flight' ? /^12[A-F]$/ : /^Toa 1 - Ghế /);
+}
+
+async function checkCheckoutBackLink(page, kind, outboundCode, roundTrip) {
+  const params = new URLSearchParams({
+    type: kind === 'flight' ? 'AIR' : 'TRAIN',
+    departureDate: day(2).iso,
+    passengers: '2',
+    roundTrip: String(roundTrip)
+  });
+  if (roundTrip) params.set('returnDate', day(5).iso);
+  await page.goto(base + '/catalog?' + params);
+  const trip = page.locator('[data-code="' + outboundCode + '"]');
+  const fareClass = kind === 'flight' ? 'ECONOMY' : 'SOFT_SEAT';
+  await trip.locator('[data-fare-toggle]').click();
+  await trip.locator(`[data-fare-class="${fareClass}"] a`).click();
+  if (roundTrip) {
+    const returnCard = page.locator('article:has([data-fare-toggle])').first();
+    await returnCard.locator('[data-fare-toggle]').click();
+    await returnCard.locator(`[data-fare-class="${fareClass}"] a`).click();
+  }
+  await page.waitForURL(url => url.pathname === '/reservations/book');
+  const checkout = page.locator('a.checkout-back');
+  const back = new URL(await checkout.getAttribute('href'), base);
+  for (const [key, value] of params) {
+    assert.equal(back.searchParams.get(key), value, 'Checkout must preserve ' + key + ' when going back');
+  }
+  await checkout.click();
+  await page.waitForURL(url => url.pathname === '/catalog');
+  assert.equal(await page.locator('form#catalogSearchForm [name="passengers"]').inputValue(), '2');
 }
 
 (async () => {
@@ -85,6 +150,8 @@ async function check(page, kind, outboundCode, returnCode) {
       await signIn(page);
       for (const itinerary of [['flight', 'VN320', 'VN321'], ['train', 'SE7', 'SE8']]) {
         await check(page, ...itinerary);
+        await checkCheckoutBackLink(page, itinerary[0], itinerary[1], false);
+        await checkCheckoutBackLink(page, itinerary[0], itinerary[1], true);
         console.log('PASS', itinerary.join(' '), width + 'x' + height);
       }
       await page.close();

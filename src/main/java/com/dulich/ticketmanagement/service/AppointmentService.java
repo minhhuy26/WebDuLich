@@ -24,6 +24,10 @@ public interface AppointmentService {
 
     Appointment scheduleStandalone(Appointment appointment);
 
+    Availability availableSlots(LocalDate date, Reservation reservation);
+
+    record Availability(List<String> times, String message) {}
+
     Appointment findStandaloneByCode(String code);
 
     List<Appointment> findStandalone(String phone);
@@ -35,4 +39,6 @@ public interface AppointmentService {
     List<ConsultantWorkingDay> findUpcomingWorkingDays();
 
     long count();
+
+    long countPending();
 }

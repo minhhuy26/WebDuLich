@@ -1,5 +1,6 @@
 package com.dulich.ticketmanagement.service;
 
+import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.ReservationApproval;
 import com.dulich.ticketmanagement.entity.TransDetail;
@@ -7,10 +8,13 @@ import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
+import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.entity.enums.UserRole;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.repository.ReservationRepository;
+import com.dulich.ticketmanagement.repository.TripSeatRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Service;
@@ -33,11 +37,49 @@ public class AdminOperationsService {
 
     private final EntityManager entityManager;
     private final UserRepository userRepository;
+    private final ReservationRepository reservations;
+    private final TripSeatRepository tickets;
+    private final AppointmentService appointments;
 
-    public AdminOperationsService(EntityManager entityManager, UserRepository userRepository) {
+    public AdminOperationsService(EntityManager entityManager, UserRepository userRepository,
+                                  ReservationRepository reservations, TripSeatRepository tickets, AppointmentService appointments) {
         this.entityManager = entityManager;
         this.userRepository = userRepository;
+        this.reservations = reservations;
+        this.tickets = tickets;
+        this.appointments = appointments;
     }
+
+    public Dashboard dashboard() {
+        BigDecimal revenue = reservations.calculateTotalRevenue();
+        return new Dashboard(reservations.count(), reservations.countByStatus(ReservationStatus.CONFIRMED),
+                reservations.countByStatus(ReservationStatus.CREATED), revenue == null ? BigDecimal.ZERO : revenue,
+                appointments.count(), appointments.countPending(), tickets.count(), userRepository.count(),
+                reservations.findAllWithDetails().stream().limit(10).toList(),
+                appointments.findAll().stream().limit(5).toList(),
+                appointments.findStandalone(null).stream().limit(5).toList());
+    }
+
+    public record Dashboard(long totalReservations, long confirmedCount, long holdingCount, BigDecimal totalRevenue,
+                            long totalAppointments, long pendingAppointments, long totalTickets, long totalUsers,
+                            List<Reservation> recentReservations, List<Reservation> recentAppointments,
+                            List<Appointment> recentStandaloneAppointments) {}
+
+    public ReservationsPage listReservations(TransportType type, ReservationStatus status) {
+        List<Reservation> orders;
+        if (type != null) {
+            orders = reservations.findByTransportTypeOrderByCreatedAtDesc(type);
+        } else if (status != null) {
+            orders = reservations.findByStatusOrderByCreatedAtDesc(status);
+        } else {
+            orders = reservations.findAllWithDetails();
+        }
+        Map<Long, ReservationApproval> approvals = approvals();
+        return new ReservationsPage(orders, approvals, approvableIds(orders, approvals.keySet()));
+    }
+
+    public record ReservationsPage(List<Reservation> reservations, Map<Long, ReservationApproval> approvals,
+                                   Set<Long> approvableIds) {}
 
     @Transactional
     public void approveReservation(String bookingCode, String staffUsername) {
@@ -57,9 +99,7 @@ public class AdminOperationsService {
         if (!canApprove(reservation, now)) {
             throw new BusinessException("Đơn đã hủy, hết thời gian giữ chỗ hoặc đã khởi hành.");
         }
-        if (entityManager.find(ReservationApproval.class, reservation.getId()) == null) {
-            entityManager.persist(new ReservationApproval(reservation, approver, now));
-        }
+        if(reservation.getApprovedBy()==null) reservation.approve(approver,now);
     }
 
     public Set<Long> approvableIds(List<Reservation> reservations, Set<Long> approvedIds) {
@@ -70,11 +110,9 @@ public class AdminOperationsService {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    public Map<Long, ReservationApproval> approvals() {
-        return entityManager.createQuery("""
-                SELECT a FROM ReservationApproval a JOIN FETCH a.approvedBy
-                """, ReservationApproval.class).getResultList().stream()
-                .collect(Collectors.toMap(ReservationApproval::getReservationId, Function.identity()));
+    public Map<Long,ReservationApproval> approvals(){
+      return reservations.findAllWithDetails().stream().filter(r->r.getApprovedBy()!=null)
+        .collect(Collectors.toMap(Reservation::getId,Reservation::getApproval));
     }
 
     public String exportRevenue(LocalDate from, LocalDate through) {
@@ -117,12 +155,7 @@ public class AdminOperationsService {
                 ORDER BY r.createdAt, r.id
                 """, Reservation.class)
                 .setParameter("start", period.start()).setParameter("end", period.end()).getResultList();
-        Map<Long, ReservationApproval> approvals = entityManager.createQuery("""
-                SELECT a FROM ReservationApproval a JOIN FETCH a.approvedBy
-                WHERE a.reservation.createdAt >= :start AND a.reservation.createdAt < :end
-                """, ReservationApproval.class)
-                .setParameter("start", period.start()).setParameter("end", period.end()).getResultList().stream()
-                .collect(Collectors.toMap(ReservationApproval::getReservationId, Function.identity()));
+        Map<Long,ReservationApproval> approvals=approvals();
 
         StringBuilder csv = new StringBuilder("\uFEFF");
         row(csv, "Ngày tạo đơn", "Mã đơn", "Phương tiện", "Điểm đi", "Điểm đến", "Khởi hành", "Số khách",

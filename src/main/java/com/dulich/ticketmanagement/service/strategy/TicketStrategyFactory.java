@@ -4,7 +4,7 @@ import com.dulich.ticketmanagement.entity.enums.TransportType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TravelItem;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,8 +27,14 @@ public class TicketStrategyFactory {
                 .collect(Collectors.toMap(TicketStrategy::getTransportType, Function.identity()));
     }
 
-    public BigDecimal adultFare(Ticket ticket) {
+    public BigDecimal adultFare(TravelItem ticket) {
         return getStrategy(ticket.getTransportType()).calculatePrice(ticket, PassengerType.ADULT, ticket.getExtraFee());
+    }
+
+    public BigDecimal startingAdultFare(TravelItem ticket) {
+        TicketStrategy strategy = getStrategy(ticket.getTransportType());
+        return strategy.calculatePrice(ticket, PassengerType.ADULT,
+                strategy.supportsAutomaticSeat() ? BigDecimal.ZERO : ticket.getExtraFee());
     }
 
     public TicketStrategy getStrategy(TransportType type) {

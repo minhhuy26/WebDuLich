@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đặt lịch tư vấn chuyến đi - TobiGo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/appointment-slots.css}">
     <script th:src="@{/js/appointment-date.js}" defer></script>
     <style>
         #appointment-form :is(input, select, summary, button) { min-height: 44px; }
@@ -62,11 +63,12 @@
                             <div class="text-danger" th:errors="*{transportType}"></div>
                         </div>
                     </th:block>
-                    <div class="form-group">
-                        <label class="form-label" for="preferredDate">Ngày và giờ hẹn</label>
+                    <div class="form-group" th:data-appointment-availability="@{/appointments/availability}"
+                         th:data-appointment-booking="${reservation != null ? reservation.bookingCode : null}">
+                        <label class="form-label" for="preferredDate" data-slot-fallback>Ngày và giờ hẹn</label>
                         <input type="datetime-local" th:field="*{preferredDate}" th:attr="step=${reservation == null ? '1800' : '60'}"
-                               aria-describedby="appointment-hours appointment-date-preview" data-appointment-date="appointment-date-preview" class="form-control" required>
-                        <output id="appointment-date-preview" for="preferredDate" class="text-muted" style="font-size: 13px;"></output>
+                               aria-describedby="appointment-hours" data-slot-value class="form-control" required>
+                        <div th:replace="~{fragments/appointment_slots :: controls('preferredDate')}"></div>
                         <div class="text-danger" th:errors="*{preferredDate}"></div>
                     </div>
                     <div class="form-group">

@@ -1,14 +1,15 @@
 package com.dulich.ticketmanagement.controller;
 
+import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.UserRole;
 import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.service.UserAccountService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -33,13 +34,13 @@ class AuthControllerTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @InjectMocks
     private AuthController authController;
 
     private User sampleUser;
 
     @BeforeEach
     void setUp() {
+        authController = new AuthController(new UserAccountService(userRepository, passwordEncoder), new BookingAccess(userRepository));
         sampleUser = new User();
         sampleUser.setId(1L);
         sampleUser.setUsername("traveler_an");

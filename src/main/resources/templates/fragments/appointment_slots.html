@@ -1,0 +1,13 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="controls(id)" class="appointment-slot-controls" data-slot-controls hidden>
+    <div>
+        <label class="form-label" th:for="|${id}-day|">Ngày hẹn</label>
+        <input class="form-control" th:id="|${id}-day|" type="date" data-slot-date required disabled>
+    </div>
+    <div>
+        <label class="form-label" th:for="|${id}-time|">Giờ còn trống</label>
+        <select class="form-select" th:id="|${id}-time|" data-slot-time th:aria-describedby="|${id}-status|" required disabled>
+            <option value="">Chọn giờ hẹn</option>
+        </select>
+    </div>
+    <p class="appointment-slot-status" th:id="|${id}-status|" data-slot-status role="status"></p>
+</div>

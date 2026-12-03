@@ -1,0 +1,6 @@
+<span xmlns:th="http://www.thymeleaf.org" th:fragment="badge(state, issued)" th:switch="${state}">
+    <span th:case="'CREATED'" class="badge badge-warning">Đang giữ chỗ</span>
+    <span th:case="'CONFIRMED'" class="badge badge-success" th:text="${issued ? 'Đã xuất vé' : 'Đã xác nhận'}"></span>
+    <span th:case="'CANCELLED'" class="badge badge-danger">Đã hủy</span>
+    <span th:case="'EXPIRED'" class="badge badge-neutral">Hết hạn giữ chỗ</span>
+</span>

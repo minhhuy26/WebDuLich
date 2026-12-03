@@ -62,13 +62,22 @@ public class Appointment {
     @Column(name = "trang_thai", nullable = false, length = 20)
     private AppointmentStatus status = AppointmentStatus.PENDING;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "nhan_vien_id", nullable = false)
-    private User assignedOperator;
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="don_dat_cho_id")
+    private Reservation reservation;
+    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="lich_lam_viec_id")
+    private ConsultantWorkingDay workingDay;
+    @Transient private User assignedOperator;
 
     @Column(name = "ngay_tao", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    public Reservation getReservation(){return reservation;}
+    public void setReservation(Reservation value){reservation=value;}
+    public ConsultantWorkingDay getWorkingDay(){return workingDay;}
+    public void setWorkingDay(ConsultantWorkingDay value){workingDay=value;}
+    @PrePersist private void prepareLinked(){
+      if(reservation!=null){customerName=reservation.getCustomerName();phone=reservation.getCustomerPhone();email=reservation.getCustomerEmail();transportType=reservation.getTransportType();}
+    }
     public Appointment() {
     }
 
@@ -82,6 +91,7 @@ public class Appointment {
         Appointment a = new Appointment();
         a.setId(r.getId());
         a.setBookingCode(r.getBookingCode());
+        a.setAppointmentCode(r.getConsultationCode());
         a.setCustomerName(r.getCustomerName());
         a.setPhone(r.getCustomerPhone());
         a.setEmail(r.getCustomerEmail());
@@ -103,7 +113,7 @@ public class Appointment {
     }
 
     public String getBookingCode() {
-        return bookingCode;
+        return reservation==null?bookingCode:reservation.getBookingCode();
     }
 
     public void setBookingCode(String bookingCode) {
@@ -175,7 +185,7 @@ public class Appointment {
     }
 
     public User getAssignedOperator() {
-        return assignedOperator;
+        return workingDay==null?assignedOperator:workingDay.getOperator();
     }
 
     public void setAssignedOperator(User assignedOperator) {

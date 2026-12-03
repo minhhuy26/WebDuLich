@@ -1,6 +1,6 @@
 package com.dulich.ticketmanagement.controller;
 
-import com.dulich.ticketmanagement.repository.UserRepository;
+import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,7 +20,7 @@ class AppointmentControllerTest {
     @Test
     void onlyInternalStaffCanListStandaloneConsultations() {
         AppointmentService service = mock(AppointmentService.class);
-        AppointmentController controller = new AppointmentController(service, mock(UserRepository.class));
+        AppointmentController controller = new AppointmentController(service, mock(BookingAccess.class));
         String phone = "0901234567";
 
         ConcurrentModel agentModel = new ConcurrentModel();

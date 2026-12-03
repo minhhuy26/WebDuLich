@@ -1978,6 +1978,31 @@ main.main-content {
   border-top: 2px solid var(--border-strong);
 }
 .ticket-price { text-align: right; }
+.ticket-seats-left { color: var(--text-secondary); font-size: .85rem; }
+.fare-toggle { font-weight: 700; }
+.fare-toggle span { display: inline-block; margin-left: .25rem; }
+.fare-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+.fare-options { margin-top: 1rem; padding-top: .35rem; border-top: 1px solid var(--border-subtle); }
+.fare-options[hidden] { display: none; }
+.fare-option {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center; gap: .7rem 1rem; padding: .8rem .1rem;
+}
+.fare-options > div + div { border-top: 1px solid var(--border-subtle); }
+.fare-option-name strong, .fare-option-name small { display: block; }
+.fare-option-name small { color: var(--text-secondary); line-height: 1.4; margin-top: .15rem; }
+.fare-option-availability { color: var(--text-secondary); font-size: .85rem; }
+.fare-option-price { white-space: nowrap; }
+.fare-option-price strong { font-family: var(--font-mono); }
+.fare-option-price small { color: var(--text-secondary); }
+.fare-option .btn { min-height: 40px; white-space: nowrap; }
+@media (max-width: 39rem) {
+  .fare-option { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .65rem; }
+  .fare-option-name { grid-column: 1 / -1; }
+  .fare-option-availability { grid-column: 1; }
+  .fare-option-price { grid-row: auto; grid-column: 1; }
+  .fare-option .btn { grid-area: 2 / 2 / 4 / 3; min-height: 44px; }
+}
 .hero-title { text-wrap: balance; }
 .hero-subtitle { max-width: 54ch; text-wrap: pretty; }
 .golobe-search-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); }
@@ -2098,16 +2123,6 @@ main.main-content {
   .home-page form:has([value="true"]:checked) .golobe-search-grid > :has(input[type="date"]) { grid-column: span 1; }
   .home-page .golobe-search-grid :is(input, select) { min-height: 44px; min-width: 0; }
   .home-page .footer-hotline-card small { font-size: 12px; }
-}
-
-.lookup-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: 16px;
-}
-@media (max-width: 700px) {
-  .lookup-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 .settings-toggle { anchor-name: --settings-toggle; }

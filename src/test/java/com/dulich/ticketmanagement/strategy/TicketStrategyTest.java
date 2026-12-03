@@ -1,6 +1,7 @@
 package com.dulich.ticketmanagement.strategy;
 
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.service.strategy.AirTicketStrategy;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -98,5 +100,20 @@ class TicketStrategyTest {
 
         assertNotNull(trainStrategy.getPolicyDescription());
         assertTrue(trainStrategy.getPolicyDescription().contains("tàu hỏa") || trainStrategy.getPolicyDescription().contains("Đường sắt"));
+    }
+
+    @Test
+    void cancellationChargeUsesTheSameBoundariesForTheFeeAndTheDisplayedTier() {
+        var order = new Reservation();
+        order.setTotalAmount(new BigDecimal("1000000"));
+        var departure = LocalDateTime.of(2030, 1, 20, 9, 0);
+        order.setDepartureDate(departure);
+        assertEquals(10, airStrategy.cancellationCharge(order, departure.minusHours(24)).percent());
+        assertEquals(30, airStrategy.cancellationCharge(order, departure.minusHours(24).plusSeconds(1)).percent());
+        var trainStandard = trainStrategy.cancellationCharge(order, departure.minusHours(4));
+        assertEquals(4, trainStandard.minHours());
+        assertEquals(24, trainStandard.maxHours());
+        assertEquals(new BigDecimal("200000"), trainStandard.fee());
+        assertEquals(30, trainStrategy.cancellationCharge(order, departure.minusHours(4).plusSeconds(1)).percent());
     }
 }

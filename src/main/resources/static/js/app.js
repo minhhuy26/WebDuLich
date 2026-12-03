@@ -11,8 +11,22 @@ document.addEventListener('DOMContentLoaded', () => {
   initStationSwap();
   initCatalogPlaceComboboxes();
   initCatalogToolbar();
-  initBookingVisualSeatMap();
+  for (const button of document.querySelectorAll('[data-fare-toggle]')) {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+  }
 });
+
+window.addEventListener('load', () => {
+  if (document.body.dataset.printTickets !== 'true') return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete('print');
+  history.replaceState(history.state, '', url);
+  window.print();
+}, { once: true });
 
 /**
  * 1. Search Tabs & Showcase Switcher (Flight vs Train) on Homepage
@@ -955,48 +969,4 @@ function initCatalogToolbar() {
 
   // Initial run
   filterAndSort();
-}
-
-/**
- * 9. Interactive Visual Seat Map for Booking Form
- */
-function initBookingVisualSeatMap() {
-  const pricesNode = document.getElementById('seatPrices');
-  if (!pricesNode) return;
-  const prices = JSON.parse(pricesNode.textContent);
-  const cards = [...document.querySelectorAll('.passenger-input-card')];
-  const buttons = [...document.querySelectorAll('.inventory-seat')];
-
-  function update() {
-    let total = 0;
-    let complete = true;
-    cards.forEach(card => {
-      const type = card.querySelector('.pax-type-select').value;
-      card.querySelectorAll('.leg-seat').forEach(select => {
-        const id = select.selectedOptions[0]?.dataset.id;
-        if (prices[id]) total += prices[id][type];
-        else complete = false;
-        const taken = cards.filter(other => other !== card)
-          .map(other => other.querySelector('.leg-seat[data-leg="' + select.dataset.leg + '"]').value);
-        for (const option of select.options) option.disabled = !!option.value && taken.includes(option.value);
-        select.setCustomValidity(select.value && taken.includes(select.value) ? 'Ghế đã được chọn cho hành khách khác.' : '');
-      });
-    });
-    for (const button of buttons) {
-      const selected = cards.some(card => card.querySelector('.leg-seat[data-leg="' + button.dataset.leg + '"]').value === button.dataset.seat);
-      button.classList.toggle('btn-primary', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    }
-    document.getElementById('dynamicTotalAmount').textContent = complete ? total.toLocaleString('vi-VN') + ' đ' : 'Vui lòng chọn đủ ghế';
-  }
-
-  buttons.forEach(button => button.addEventListener('click', () => {
-    const index = button.closest('section').querySelector('.seat-passenger').value;
-    const select = cards[index].querySelector('.leg-seat[data-leg="' + button.dataset.leg + '"]');
-    const option = [...select.options].find(item => item.value === button.dataset.seat);
-    if (option && !option.disabled) select.value = option.value;
-    update();
-  }));
-  cards.forEach(card => card.addEventListener('change', update));
-  update();
 }

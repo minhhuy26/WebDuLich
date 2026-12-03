@@ -34,7 +34,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
             <div>
                 <h1 style="font-size: 24px; font-weight: 800; color: var(--primary); margin: 0 0 6px 0;">
-                    Kho Vé Máy Bay &amp; Tàu Hỏa (Bảng Tickets)
+                    Kho Vé Máy Bay &amp; Tàu Hỏa
                 </h1>
                 <p style="color: var(--text-muted); margin: 0; font-size: 14px;">
                     Kho quản lý chỗ ngồi và chuyến đi: Máy bay và Tàu hỏa.
@@ -55,7 +55,7 @@
         <!-- CREATE NEW TICKET FORM (COLLAPSIBLE / CARD) -->
         <div class="card" style="margin-bottom: 28px; background: #f8fafc;">
             <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--primary);">
-                + Thêm Chuyến / Vé Mới Vào Kho (Bảng Tickets)
+                + Thêm Chuyến / Vé Mới Vào Kho
             </h3>
             
             <form method="post" th:action="@{/admin/tickets/new}" th:object="${newTicket}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: flex-end;">
@@ -184,7 +184,7 @@
                             <td th:text="${#temporals.format(t.departureTime, 'dd/MM/yyyy HH:mm')}">12/11/2026</td>
                             <td><strong style="color: var(--accent);" th:text="${t.seatNumber}">12A</strong></td>
                             <td th:text="${t.seatClassDisplayName}">Phổ Thông</td>
-                            <td><strong th:text="${#numbers.formatDecimal(t.finalPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,620,000 đ</strong></td>
+                            <td><strong th:text="${@moneyFormatter.vnd(inventoryPrices[t.id])}">1.620.000 đ</strong></td>
                             <td>
                                 <span th:if="${t.status.name() == 'AVAILABLE'}" class="badge badge-success">Còn trống</span>
                                 <span th:if="${t.status.name() == 'HELD'}" class="badge badge-warning">Đang giữ chỗ</span>

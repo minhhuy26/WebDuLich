@@ -2,7 +2,7 @@ package com.dulich.ticketmanagement.service.impl;
 
 import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.ConsultantWorkingDay;
-import com.dulich.ticketmanagement.entity.ConsultationScheduleLock;
+import com.dulich.ticketmanagement.service.SqlTransactionLocks;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
@@ -22,6 +22,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -30,6 +32,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -44,6 +47,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private static final LocalTime CLOSES_AT = LocalTime.of(17, 30);
     private static final int SLOT_MINUTES = 30;
     private static final int DAILY_LIMIT = 20;
+    private static final DateTimeFormatter SLOT_TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private final AppointmentRepository appointmentRepository;
     private final ConsultantWorkingDayRepository workingDayRepository;
@@ -51,19 +55,53 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final EntityManager entityManager;
+    private final SqlTransactionLocks locks;
 
     public AppointmentServiceImpl(AppointmentRepository appointmentRepository,
                                   ConsultantWorkingDayRepository workingDayRepository,
                                   ReservationRepository reservationRepository,
                                   UserRepository userRepository,
                                   EmailService emailService,
-                                  EntityManager entityManager) {
+                                  EntityManager entityManager, SqlTransactionLocks locks) {
         this.appointmentRepository = appointmentRepository;
         this.workingDayRepository = workingDayRepository;
         this.reservationRepository = reservationRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.entityManager = entityManager;
+        this.locks=locks;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Availability availableSlots(LocalDate date, Reservation reservation) {
+        LocalDateTime now = LocalDateTime.now(OFFICE_ZONE);
+        if (date.isBefore(now.toLocalDate())) return new Availability(List.of(), "Chọn từ ngày hôm nay trở đi.");
+        if (date.getDayOfWeek() == DayOfWeek.SUNDAY) return new Availability(List.of(), "Văn phòng nghỉ Chủ Nhật.");
+        if (reservation != null && !isEditable(reservation)) {
+            return new Availability(List.of(), "Đơn đã hủy hoặc hết hạn giữ chỗ.");
+        }
+        long existing = reservation != null && isCountedOn(reservation, date) ? 1 : 0;
+        if (!hasOfficeCapacity(date, existing)) {
+            return new Availability(List.of(), "Ngày này đã đủ " + DAILY_LIMIT + " lượt hẹn. Chọn ngày khác.");
+        }
+
+        long excludedReservation = reservation == null ? 0 : reservation.getId();
+        List<OperatorDay> schedules = activeOperators().map(operator -> {
+            WorkingHours hours = workingHours(operator.getId(), date);
+            List<LocalDateTime> busy = hours.start() == null ? List.of()
+                    : activeTimes(operator.getId(), date, 0, excludedReservation).toList();
+            return new OperatorDay(hours, busy);
+        }).toList();
+        var times = new ArrayList<String>();
+        for (LocalTime time = OPENS_AT; !time.plusMinutes(SLOT_MINUTES).isAfter(CLOSES_AT); time = time.plusMinutes(SLOT_MINUTES)) {
+            LocalDateTime slot = date.atTime(time);
+            if (slot.isAfter(now) && schedules.stream().anyMatch(schedule -> fits(slot, schedule.hours())
+                    && schedule.busy().stream().noneMatch(booked -> overlaps(booked, slot)))) {
+                times.add(time.format(SLOT_TIME));
+            }
+        }
+        return new Availability(times, times.isEmpty() ? "Ngày này không còn khung giờ trống. Chọn ngày khác." : null);
     }
 
     @Override
@@ -85,7 +123,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new BusinessException("Vui lòng chọn giờ hẹn theo khung 30 phút, ví dụ 09:00 hoặc 09:30.");
         }
 
-        lockSchedule();
+        lockSchedule(date.toLocalDate());
         if (appointmentRepository.existsByPhoneAndPreferredDateAndStatusIn(phone, date,
                 List.of(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED))) {
             throw new BusinessException("Số điện thoại này đã có lịch tư vấn vào giờ đã chọn.");
@@ -99,9 +137,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         appointment.setPreferredDate(date);
         appointment.setTransportType(form.getTransportType());
         appointment.setNotes(optionalValue(form.getNotes()));
-        appointment.setAssignedOperator(firstAvailableOperator(date, 0));
+        assign(appointment,firstAvailableOperator(date,0),date);
         appointment.setCreatedAt(LocalDateTime.now(OFFICE_ZONE));
-        return appointmentRepository.save(appointment);
+        Appointment saved = appointmentRepository.save(appointment);
+        if (saved.getEmail() != null) sendConfirmation(() -> emailService.sendStandaloneConsultationConfirmedEmail(saved));
+        return saved;
     }
 
     @Override
@@ -111,7 +151,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
         validateRequest(preferredDate, notes);
 
-        lockSchedule();
+        lockSchedule(preferredDate.toLocalDate());
         Reservation reservation = findByBookingCode(bookingCode.trim());
         requireEditableReservation(reservation);
 
@@ -119,24 +159,39 @@ public class AppointmentServiceImpl implements AppointmentService {
         long existing = isCountedOn(reservation, date) ? 1 : 0;
         requireOfficeCapacity(date, existing);
 
-        reservation.setAssignedConsultant(firstAvailableOperator(preferredDate, reservation.getId()));
+        User operator=firstAvailableOperator(preferredDate,reservation.getId());
         reservation.setHasConsultation(true);
         reservation.setConsultationDate(preferredDate);
         reservation.setConsultationNotes(optionalValue(notes));
         reservation.setConsultationStatus(AppointmentStatus.PENDING);
+        assign(reservation.getAppointments().get(reservation.getAppointments().size()-1),operator,preferredDate);
 
         Reservation saved = reservationRepository.save(reservation);
-        try {
-            emailService.sendConsultationConfirmedEmail(saved);
-        } catch (Exception ex) {
-            log.warn("Lỗi gửi email xác nhận lịch hẹn tư vấn: {}", ex.getMessage());
-        }
+        sendConfirmation(() -> emailService.sendConsultationConfirmedEmail(saved));
         return saved;
+    }
+
+    private void sendConfirmation(Runnable action) {
+        Runnable attempt = () -> {
+            try {
+                action.run();
+            } catch (Exception ex) {
+                log.warn("Lỗi gửi email xác nhận lịch hẹn tư vấn: {}", ex.getMessage());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() { attempt.run(); }
+            });
+        } else {
+            attempt.run();
+        }
     }
 
     @Override
     public Reservation updateStatus(Long reservationId, AppointmentStatus status, Long operatorId) {
-        lockSchedule();
+        locks.acquire("consultation-status:"+reservationId);
         Reservation reservation = reservationRepository.findById(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt vé với ID: " + reservationId));
         requireEditableReservation(reservation);
@@ -145,6 +200,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         LocalDateTime date = reservation.getConsultationDate();
+        lockSchedule(date.toLocalDate());
         requireStatusChange(reservation.getConsultationStatus(), status, date);
         if (isActive(status)) {
             requireOfficeCapacity(date.toLocalDate(), isCountedOn(reservation, date.toLocalDate()) ? 1 : 0);
@@ -152,9 +208,9 @@ public class AppointmentServiceImpl implements AppointmentService {
             if (operatorId != null && (current == null || !operatorId.equals(current.getId()))) {
                 User operator = requireActiveOperator(operatorId);
                 requireAvailable(operator, date, 0, reservationId);
-                reservation.setAssignedConsultant(operator);
+                assign(reservation.getAppointments().get(reservation.getAppointments().size()-1),operator,date);
             } else if (current == null) {
-                reservation.setAssignedConsultant(firstAvailableOperator(date, reservationId));
+                assign(reservation.getAppointments().get(reservation.getAppointments().size()-1),firstAvailableOperator(date,reservationId),date);
             }
         }
         reservation.setConsultationStatus(status);
@@ -163,14 +219,15 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public void updateStandaloneStatus(Long id, AppointmentStatus status, Long operatorId) {
-        lockSchedule();
+        locks.acquire("appointment-status:"+id);
         Appointment appointment = appointmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn tư vấn."));
+        lockSchedule(appointment.getPreferredDate().toLocalDate());
         requireStatusChange(appointment.getStatus(), status, appointment.getPreferredDate());
         if (isActive(status) && operatorId != null && !operatorId.equals(appointment.getAssignedOperator().getId())) {
             User operator = requireActiveOperator(operatorId);
             requireAvailable(operator, appointment.getPreferredDate(), id, 0);
-            appointment.setAssignedOperator(operator);
+            assign(appointment,operator,appointment.getPreferredDate());
         }
         appointment.setStatus(status);
     }
@@ -199,7 +256,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 || end.isAfter(CLOSES_AT) || start.plusMinutes(SLOT_MINUTES).isAfter(end))) {
             throw new BusinessException("Chọn ca dài ít nhất 30 phút, trong khoảng 08:00 đến 17:30.");
         }
-        lockSchedule();
+        lockSchedule(date);
         User operator = requireActiveOperator(operatorId);
         boolean wouldConflict = activeTimes(operatorId, date, 0, 0)
                 .anyMatch(time -> dayOff || !fitsWorkingHours(time, start, end));
@@ -212,11 +269,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         workingDayRepository.save(day);
     }
 
-    private void lockSchedule() {
-        // Serialize the capacity and conflict checks across both appointment workflows.
-        if (entityManager.find(ConsultationScheduleLock.class, 1, LockModeType.PESSIMISTIC_WRITE) == null) {
-            throw new BusinessException("Lịch tư vấn chưa được khởi tạo. Vui lòng liên hệ quản trị viên.");
-        }
+    private void lockSchedule(LocalDate day) { locks.acquire("consultations:"+day); }
+    private void assign(Appointment appointment,User operator,LocalDateTime date){
+        ConsultantWorkingDay day=workingDayRepository.findByOperatorIdAndDate(operator.getId(),date.toLocalDate())
+          .orElseGet(()->{var d=new ConsultantWorkingDay(operator,date.toLocalDate());d.setHours(OPENS_AT,CLOSES_AT);return workingDayRepository.save(d);});
+        appointment.setWorkingDay(day);
     }
 
     private void validateRequest(LocalDateTime date, String notes) {
@@ -243,23 +300,28 @@ public class AppointmentServiceImpl implements AppointmentService {
                 && reservation.getConsultationDate().toLocalDate().equals(date);
     }
 
+    private boolean hasOfficeCapacity(LocalDate day, long excludeExisting) {
+        return appointmentRepository.countByPreferredDateGreaterThanEqualAndPreferredDateLessThanAndStatusNot(
+                day.atStartOfDay(), day.plusDays(1).atStartOfDay(), AppointmentStatus.CANCELLED) - excludeExisting < DAILY_LIMIT;
+    }
+
     private void requireOfficeCapacity(LocalDate day, long excludeExisting) {
-        long linked = reservationRepository.countConsultationsOnDate(day.atStartOfDay(), day.plusDays(1).atStartOfDay());
-        long standalone = appointmentRepository.countByPreferredDateGreaterThanEqualAndPreferredDateLessThanAndStatusNot(
-                day.atStartOfDay(), day.plusDays(1).atStartOfDay(), AppointmentStatus.CANCELLED);
-        if (linked + standalone - excludeExisting >= DAILY_LIMIT) {
+        if (!hasOfficeCapacity(day, excludeExisting)) {
             throw new BusinessException("Ngày " + day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                    + " đã đủ 20 lượt hẹn. Vui lòng chọn ngày khác.");
+                    + " đã đủ " + DAILY_LIMIT + " lượt hẹn. Vui lòng chọn ngày khác.");
         }
     }
 
     private User firstAvailableOperator(LocalDateTime date, long reservationId) {
-        return userRepository.findByRole(UserRole.ROLE_OPERATOR).stream()
-                .filter(operator -> Boolean.TRUE.equals(operator.getStatus()))
+        return activeOperators()
                 .sorted(Comparator.comparing(User::getId))
                 .filter(operator -> isAvailable(operator, date, 0, reservationId))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException("Không có chuyên viên rảnh vào giờ này. Vui lòng chọn giờ khác."));
+    }
+
+    private Stream<User> activeOperators() {
+        return userRepository.findByRole(UserRole.ROLE_OPERATOR).stream().filter(operator -> Boolean.TRUE.equals(operator.getStatus()));
     }
 
     private User requireActiveOperator(long operatorId) {
@@ -269,13 +331,27 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     private boolean isAvailable(User operator, LocalDateTime date, long appointmentId, long reservationId) {
-        ConsultantWorkingDay day = workingDayRepository.findByOperatorIdAndDate(operator.getId(), date.toLocalDate()).orElse(null);
-        LocalTime start = day == null ? OPENS_AT : day.getStart();
-        LocalTime end = day == null ? CLOSES_AT : day.getEnd();
-        return date.getDayOfWeek() != DayOfWeek.SUNDAY && fitsWorkingHours(date, start, end)
+        return date.getDayOfWeek() != DayOfWeek.SUNDAY && fits(date, workingHours(operator.getId(), date.toLocalDate()))
                 && activeTimes(operator.getId(), date.toLocalDate(), appointmentId, reservationId)
-                .noneMatch(time -> time.isBefore(date.plusMinutes(SLOT_MINUTES)) && time.plusMinutes(SLOT_MINUTES).isAfter(date));
+                .noneMatch(time -> overlaps(time, date));
     }
+
+    private WorkingHours workingHours(long operatorId, LocalDate date) {
+        return workingDayRepository.findByOperatorIdAndDate(operatorId, date)
+                .map(day -> new WorkingHours(day.getStart(), day.getEnd())).orElse(new WorkingHours(OPENS_AT, CLOSES_AT));
+    }
+
+    private boolean fits(LocalDateTime slot, WorkingHours hours) {
+        return fitsWorkingHours(slot, hours.start(), hours.end());
+    }
+
+    private boolean overlaps(LocalDateTime booked, LocalDateTime slot) {
+        return booked.isBefore(slot.plusMinutes(SLOT_MINUTES)) && booked.plusMinutes(SLOT_MINUTES).isAfter(slot);
+    }
+
+    private record WorkingHours(LocalTime start, LocalTime end) {}
+
+    private record OperatorDay(WorkingHours hours, List<LocalDateTime> busy) {}
 
     private void requireAvailable(User operator, LocalDateTime date, long appointmentId, long reservationId) {
         if (!isAvailable(operator, date, appointmentId, reservationId)) {
@@ -286,9 +362,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private Stream<LocalDateTime> activeTimes(long operatorId, LocalDate day, long appointmentId, long reservationId) {
         LocalDateTime start = day.atStartOfDay();
         LocalDateTime end = day.plusDays(1).atStartOfDay();
-        return Stream.concat(
-                appointmentRepository.findActiveTimes(operatorId, appointmentId, start, end).stream(),
-                reservationRepository.findActiveConsultationTimes(operatorId, reservationId, start, end).stream());
+        return appointmentRepository.findActiveTimes(operatorId,appointmentId,reservationId,start,end).stream();
     }
 
     private boolean isActive(AppointmentStatus status) {
@@ -297,9 +371,13 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     private void requireEditableReservation(Reservation reservation) {
         entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
-        if (reservation.getStatus() == ReservationStatus.CANCELLED || reservation.getStatus() == ReservationStatus.EXPIRED) {
+        if (!isEditable(reservation)) {
             throw new BusinessException("Đơn đặt vé đã hủy hoặc hết hạn nên không thể cập nhật lịch tư vấn.");
         }
+    }
+
+    private boolean isEditable(Reservation reservation) {
+        return reservation.getStatus() != ReservationStatus.CANCELLED && reservation.getStatus() != ReservationStatus.EXPIRED;
     }
 
     private String normalizePhone(String phone) {
@@ -356,6 +434,12 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional(readOnly = true)
     public long count() {
-        return reservationRepository.countByHasConsultationTrue() + appointmentRepository.count();
+        return appointmentRepository.count();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countPending() {
+        return appointmentRepository.countByStatus(AppointmentStatus.PENDING);
     }
 }

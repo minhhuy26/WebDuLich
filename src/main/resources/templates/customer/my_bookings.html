@@ -2,159 +2,112 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đơn Đặt Vé &amp; Lịch Hẹn Của Tôi - TobiGo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đơn vé của tôi - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/my-bookings.css}">
 </head>
-<body>
+<body class="my-bookings-page">
+<header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
 
-    <!-- NAVBAR -->
-    <header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
-
-    <main class="main-content" style="padding-top: 30px; padding-bottom: 60px;">
-        <div class="app-container">
-
-            <!-- CUSTOMER INFO CARD -->
-            <div class="card" style="margin-bottom: 30px; padding: 24px;" th:if="${currentUser != null}">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
-                    <div>
-                        <div style="font-size: 20px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">
-                            <span th:text="${currentUser.fullName}">Trần Văn An</span>
-                            <span class="badge badge-primary" style="font-size: 11px; margin-left: 8px;" th:text="${currentUser.role.displayName}">Khách Hàng</span>
-                        </div>
-                        <div style="font-size: 13px; color: var(--text-muted);">
-                            Tài khoản: <strong th:text="${currentUser.username}">traveler_an</strong> &bull;
-                            SĐT: <strong th:text="${currentUser.phone}">0912345678</strong> &bull;
-                            Email: <span th:text="${currentUser.email}">an.tran@gmail.com</span>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; gap: 24px; align-items: center;">
-                        <div style="text-align: right;">
-                            <div style="font-size: 12px; color: var(--text-muted);">Đơn đã thanh toán:</div>
-                            <div style="font-size: 22px; font-weight: 900; color: #059669;" th:text="${confirmedCount}">1</div>
-                        </div>
-                        <div style="text-align: right;">
-                            <div style="font-size: 12px; color: var(--text-muted);">Đang giữ chỗ:</div>
-                            <div style="font-size: 22px; font-weight: 900; color: #d97706;" th:text="${holdingCount}">0</div>
-                        </div>
-                        <div>
-                            <a href="/change-password" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 5px;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                                Đổi MK
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- RESERVATIONS LIST -->
-            <div class="card" style="margin-bottom: 30px; padding: 0; overflow: hidden;">
-                <div style="padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                    <h2 style="font-size: 18px; font-weight: 800; margin: 0; color: var(--primary);">
-                        Lịch Sử Đơn Đặt Vé (Reservations)
-                    </h2>
-                    <a href="/catalog" class="btn btn-primary btn-sm">+ Đặt Vé Mới</a>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table-custom">
-                        <thead>
-                            <tr>
-                                <th>Mã Đơn</th>
-                                <th>Phương Tiện</th>
-                                <th>Hành Trình</th>
-                                <th>Ngày Khởi Hành</th>
-                                <th>Số Khách</th>
-                                <th>Tổng Tiền</th>
-                                <th>Trạng Thái</th>
-                                <th>Thao Tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:if="${#lists.isEmpty(reservations)}">
-                                <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">
-                                    Quý khách chưa có đơn đặt vé nào.
-                                </td>
-                            </tr>
-                            <tr th:each="r : ${reservations}">
-                                <td><strong style="font-family: var(--font-mono); color: var(--primary);" th:text="${r.bookingCode}">RES-001</strong></td>
-                                <td><span class="badge badge-primary" th:text="${r.transportType.shortName}">Máy bay</span></td>
-                                <td>
-                                    <strong th:text="${r.departurePlace}">Hà Nội</strong> ➔ <strong th:text="${r.arrivalPlace}">Sài Gòn</strong>
-                                </td>
-                                <td th:text="${#temporals.format(r.effectiveDepartureDate, 'dd/MM/yyyy HH:mm')}">12/11/2026 08:30</td>
-                                <td th:text="${r.passengerCount + ' khách'}">1 khách</td>
-                                <td>
-                                    <strong style="color: var(--accent);" th:text="${#numbers.formatDecimal(r.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,620,000 đ</strong>
-                                </td>
-                                <td>
-                                    <span th:if="${r.status.name() == 'CREATED'}" class="badge badge-warning">Đang giữ chỗ</span>
-                                    <span th:if="${r.status.name() == 'CONFIRMED'}" class="badge badge-success">Đã xuất vé</span>
-                                    <span th:if="${r.status.name() == 'CANCELLED'}" class="badge badge-danger">Đã hủy</span>
-                                    <span th:if="${r.status.name() == 'EXPIRED'}" class="badge badge-neutral">Hết hạn</span>
-                                </td>
-                                <td>
-                                    <a th:href="@{'/reservations/' + ${r.bookingCode}}" class="btn btn-outline btn-sm">
-                                        Xem Chi Tiết / QR Code
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- APPOINTMENTS LIST (TÍCH HỢP THEO ĐƠN VÉ) -->
-            <div class="card" style="padding: 0; overflow: hidden;" th:if="${not #lists.isEmpty(appointments)}">
-                <div style="padding: 18px 24px; border-bottom: 1px solid var(--border);">
-                    <h2 style="font-size: 18px; font-weight: 800; margin: 0; color: var(--primary);">
-                        Lịch Hẹn Tư Vấn Chuyến Đi Của Tôi (Gắn với Đơn Đặt Vé)
-                    </h2>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table-custom">
-                        <thead>
-                            <tr>
-                                <th>Mã Đơn Đặt Vé</th>
-                                <th>Thời Gian Hẹn</th>
-                                <th>Phương Tiện</th>
-                                <th>Yêu Cầu Tư Vấn</th>
-                                <th>Trạng Thái</th>
-                                <th>Chi Tiết</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="a : ${appointments}">
-                                <td><strong style="font-family: var(--font-mono); color: var(--primary);" th:text="${a.bookingCode}">RES-001</strong></td>
-                                <td th:text="${#temporals.format(a.consultationDate, 'dd/MM/yyyy HH:mm')}">11/11/2026 09:00</td>
-                                <td><span class="badge badge-primary" th:text="${a.transportType.shortName}">Máy bay</span></td>
-                                <td th:text="${a.consultationNotes != null ? a.consultationNotes : '-'}">-</td>
-                                <td>
-                                    <span th:if="${a.consultationStatus?.name() == 'PENDING'}" class="badge badge-warning">Chờ tiếp nhận</span>
-                                    <span th:if="${a.consultationStatus?.name() == 'CONFIRMED'}" class="badge badge-success">Đã xác nhận</span>
-                                    <span th:if="${a.consultationStatus?.name() == 'COMPLETED'}" class="badge badge-neutral">Đã hoàn tất</span>
-                                    <span th:if="${a.consultationStatus?.name() == 'CANCELLED'}" class="badge badge-danger">Đã hủy</span>
-                                    <span th:if="${a.consultationStatus == null or a.consultationStatus?.name() == 'NONE'}" class="badge badge-neutral">Chưa đăng ký</span>
-                                </td>
-                                <td>
-                                    <a th:href="@{'/reservations/' + ${a.bookingCode}}" class="btn btn-outline btn-sm">Xem Đơn Vé</a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+<main class="app-container my-bookings">
+    <div class="my-bookings-intro">
+        <div>
+            <h1>Đơn vé của tôi</h1>
+            <p th:if="${currentUser != null}" class="my-bookings-account">
+                <strong th:text="${currentUser.fullName}"></strong>
+                <a th:href="@{/change-password}">Đổi mật khẩu</a>
+            </p>
         </div>
-    </main>
+        <div class="my-bookings-actions">
+            <a th:href="@{/my-bookings/lookup}" class="btn btn-outline btn-sm">Tra cứu đơn</a>
+            <a th:href="@{/catalog}" class="btn btn-primary btn-sm">Đặt vé mới</a>
+        </div>
+    </div>
 
-    <!-- FOOTER -->
-    <footer th:replace="~{fragments/footer :: app-footer}"></footer>
+    <p th:if="${#lists.isEmpty(reservations)}" class="card my-booking-empty">Bạn chưa có đơn đặt vé nào.</p>
+    <div th:unless="${#lists.isEmpty(reservations)}" class="my-bookings-stats" aria-label="Tóm tắt đơn vé">
+        <span><strong th:text="${reservations.size()}"></strong> đơn vé</span>
+        <span><strong th:text="${confirmedCount}"></strong> đã xác nhận</span>
+        <span><strong th:text="${holdingCount}"></strong> đang giữ chỗ</span>
+    </div>
 
+    <article th:each="item : ${reservations}" class="card my-booking-card"
+             th:with="r=${item.order}, actions=${item.actions}, state=${actions.status.name()}, titleId=|order-${item.order.bookingCode}|"
+             th:data-booking-code="${r.bookingCode}" th:data-booking-status="${state}" th:aria-labelledby="${titleId}">
+        <div class="my-booking-top">
+            <div class="my-booking-tags">
+                <h2 th:id="${titleId}" th:text="${r.bookingCode}"></h2>
+                <span class="badge" th:classappend="${r.transportType.name() == 'TRAIN' ? 'my-booking-train' : 'my-booking-air'}"
+                      th:text="${r.transportType.shortName}"></span>
+                <span class="my-booking-direction" th:text="${item.inbound != null ? 'Khứ hồi' : 'Một chiều'}"></span>
+            </div>
+            <div class="my-booking-status">
+                <span th:replace="~{customer/booking_status :: badge(${state}, ${actions.print})}"></span>
+                <small th:if="${state == 'CREATED'}">
+                    Giữ đến <time th:datetime="${item.holdDeadline}" th:text="${#temporals.format(item.holdDeadline, 'HH:mm · dd/MM/yyyy')}"></time>
+                </small>
+            </div>
+        </div>
+
+        <div class="my-booking-journeys" th:classappend="${item.inbound != null ? 'my-booking-round-trip' : ''}">
+            <section th:replace="~{customer/booking_journey :: leg(${item.outbound}, 'Chiều đi')}"></section>
+            <th:block th:if="${item.inbound != null}"><section th:replace="~{customer/booking_journey :: leg(${item.inbound}, 'Chiều về')}"></section></th:block>
+        </div>
+        <p th:if="${item.scheduleConflict and (state == 'CREATED' or state == 'CONFIRMED')}" class="my-booking-note my-booking-warning">
+            Giờ đến của chiều đi hiện trùng hoặc muộn hơn giờ khởi hành chiều về.
+        </p>
+        <p th:if="${state == 'CANCELLED' and !#strings.isEmpty(r.cancelReason)}" class="my-booking-note" th:text="${r.cancelReason}"></p>
+
+        <div class="my-booking-bottom">
+            <dl class="my-booking-facts">
+                <div><dt>Hành khách</dt><dd th:text="|${r.passengerCount} khách|"></dd></div>
+                <div><dt>Giá trị đơn</dt><dd th:text="${@moneyFormatter.vnd(r.totalAmount)}"></dd></div>
+            </dl>
+            <div class="my-bookings-actions" aria-label="Thao tác đơn vé">
+                <a th:if="${state == 'CREATED'}" th:href="@{/reservations/{code}/payment-step(code=${r.bookingCode})}"
+                   class="btn btn-primary btn-sm" data-booking-action="pay">Tiếp tục thanh toán</a>
+                <a th:unless="${state == 'CREATED'}" th:href="@{/reservations/{code}(code=${r.bookingCode})}"
+                   class="btn btn-outline btn-sm" data-booking-action="view" th:text="${actions.print ? 'Xem vé' : 'Xem chi tiết'}"></a>
+                <a th:if="${actions.print}" th:href="@{/reservations/{code}(code=${r.bookingCode},print=true)}"
+                   class="btn btn-primary btn-sm" data-booking-action="print">In vé</a>
+                <a th:if="${actions.exchangeOutbound}" th:href="@{/reservations/{code}/exchange(code=${r.bookingCode})}"
+                   class="btn btn-outline btn-sm" data-booking-action="exchange-out"
+                   th:text="${item.inbound != null ? 'Đổi chiều đi' : 'Đổi vé'}"></a>
+                <a th:if="${actions.exchangeReturn}" th:href="@{/reservations/{code}/exchange(code=${r.bookingCode},returning=true)}"
+                   class="btn btn-outline btn-sm" data-booking-action="exchange-return">Đổi chiều về</a>
+                <a th:if="${actions.cancel}" th:href="@{/reservations/{code}/cancel(code=${r.bookingCode})}"
+                   class="btn btn-danger-outline btn-sm" data-booking-action="cancel"
+                   th:text="${state == 'CREATED' ? 'Hủy giữ chỗ' : 'Hủy đơn vé'}"></a>
+            </div>
+        </div>
+    </article>
+
+    <section th:if="${not #lists.isEmpty(appointments)}" class="my-booking-appointments" aria-labelledby="my-appointments-title">
+        <h2 id="my-appointments-title">Lịch hẹn tư vấn</h2>
+        <article th:each="a : ${appointments}" class="card my-booking-appointment" th:with="status=${a.consultationStatus?.name()}">
+            <div>
+                <strong th:text="${#temporals.format(a.consultationDate, 'dd/MM/yyyy HH:mm')}"></strong>
+                <p th:text="|${a.bookingCode} · ${a.transportType.shortName}|"></p>
+            </div>
+            <p th:if="${!#strings.isEmpty(a.consultationNotes)}" th:text="${a.consultationNotes}"></p>
+            <div class="my-bookings-actions">
+                <span th:switch="${status}">
+                    <span th:case="'PENDING'" class="badge badge-warning">Chờ tiếp nhận</span>
+                    <span th:case="'CONFIRMED'" class="badge badge-success">Đã xác nhận</span>
+                    <span th:case="'COMPLETED'" class="badge badge-neutral">Đã hoàn tất</span>
+                    <span th:case="'CANCELLED'" class="badge badge-danger">Đã hủy</span>
+                    <span th:case="*" class="badge badge-neutral">Chưa đăng ký</span>
+                </span>
+                <a th:href="@{/reservations/{code}(code=${a.bookingCode})}" class="btn btn-outline btn-sm">Xem đơn vé</a>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
 </body>
 </html>

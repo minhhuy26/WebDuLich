@@ -70,11 +70,12 @@
                             Triển khai thuật toán định giá vé hàng không linh hoạt:
                         </p>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0 0 10px 0;">
-                            <li><strong>Người lớn:</strong> Giá cơ bản và phí dịch vụ <span th:text="${#numbers.formatInteger(airRules.serviceFee, 1, 'POINT') + ' đ/khách'}"></span>.</li>
+                            <li><strong>Người lớn:</strong> Giá cơ bản và phí dịch vụ <span th:text="${@moneyFormatter.vnd(airRules.serviceFee) + '/khách'}"></span>.</li>
                             <li th:if="${airRules.advanceSaleHours > 0}" th:text="${'Đợt mở bán sớm giới hạn ' + airRules.advanceSeatLimit + ' chỗ mỗi chuyến khi còn ít nhất ' + airRules.advanceSaleHours + ' giờ trước khởi hành.'}"></li>
-                            <li><strong>Trẻ em (2 - 12 tuổi):</strong> Giảm 25% giá vé cơ bản (thu 75% + Phí dịch vụ).</li>
-                            <li><strong>Em bé (dưới 2 tuổi):</strong> Giảm 90% giá vé cơ bản (thu 10%, miễn phí soi chiếu).</li>
-                            <li id="giay-to"><strong>Thẩm định CCCD / Hộ chiếu:</strong> Bắt buộc số CCCD 12 số hoặc Hộ chiếu chuẩn quốc tế đối với hành khách người lớn.</li>
+                            <li><strong>Trẻ em (từ 2 đến dưới 12 tuổi):</strong> Thu 75% giá cơ bản và phí dịch vụ theo quy tắc mô phỏng của đồ án; đây không phải bảng giá của hãng vận tải.</li>
+                            <li><strong>Em bé (từ 7 ngày đến dưới 2 tuổi):</strong> Thu 10% giá cơ bản, miễn phí dịch vụ, không có ghế riêng. Chọn người đi kèm từ đủ 18 tuổi; mỗi người lớn đi cùng tối đa một em bé.</li>
+                            <li><strong>Từ đủ 12 tuổi:</strong> Áp dụng giá người lớn. Trẻ dưới 14 tuổi cần người từ đủ 18 tuổi đi cùng.</li>
+                            <li id="giay-to"><strong>CCCD / Hộ chiếu:</strong> Form yêu cầu số giấy tờ từ đủ 14 tuổi; trẻ nhỏ khai ngày sinh và mang giấy tờ hợp lệ khi đi.</li>
                         </ul>
                     </div>
                 </div>
@@ -91,10 +92,11 @@
                             3. Chính Sách Vé Tàu Hỏa Thống Nhất (Đường Sắt Việt Nam)
                         </h2>
                         <ul style="font-size: 13.5px; color: var(--text-secondary); padding-left: 20px; line-height: 1.7; margin: 0;">
-                            <li><strong>Phí dịch vụ đường sắt:</strong> <span th:text="${#numbers.formatInteger(trainRules.serviceFee, 1, 'POINT') + ' đ/vé'}"></span>.</li>
+                            <li><strong>Phí dịch vụ đường sắt:</strong> <span th:text="${@moneyFormatter.vnd(trainRules.serviceFee) + '/vé'}"></span>.</li>
+                            <li><strong>Trẻ dưới 6 tuổi:</strong> Đi chung chỗ với người lớn được miễn vé và phí dịch vụ; có thể mua chỗ riêng theo giá trẻ em. Luồng mô phỏng giới hạn hai trẻ đi chung mỗi người lớn.</li>
+                            <li><strong>Trẻ từ 6 đến dưới 10 tuổi:</strong> Giảm 25% giá cơ bản; từ 10 tuổi áp dụng giá người lớn. Trẻ dưới 10 tuổi cần người từ đủ 18 tuổi đi cùng.</li>
                             <li><strong>Học sinh / Sinh viên:</strong> Giảm ngay 10% giá vé cơ bản khi xuất trình thẻ học sinh, sinh viên hợp lệ.</li>
                             <li><strong>Người cao tuổi (từ 60 tuổi trở lên):</strong> Giảm 15% giá vé cơ bản theo quy định nhà nước.</li>
-                            <li><strong>Trẻ em:</strong> Giảm 25% giá vé cơ bản khi đặt ghế riêng.</li>
                         </ul>
                     </div>
                 </div>
@@ -140,12 +142,13 @@
 
             <section id="hanh-ly" class="card">
                 <h2>Hành lý xách tay và ký gửi</h2>
-                <p>Xem mức hành lý hiển thị trên vé máy bay khi chọn chuyến. Kiểm tra với hãng vận chuyển về kích thước kiện xách tay, hành lý ký gửi và phí mua thêm trước khi khởi hành.</p>
+                <p>Vé máy bay mô phỏng chưa gồm hành lý ký gửi. Có thể mua thêm 20 kg (200.000 đ) hoặc 30 kg (350.000 đ), tính riêng mỗi hành khách có chỗ và mỗi chặng. Em bé đi chung không mua gói riêng.</p>
+                <p>Vé tàu không bán các gói ký gửi máy bay. Hành lý mang theo tuân theo quy định đường sắt; gửi hành lý riêng làm thủ tục tại ga. Các gói và phí hành lý của vé cũ vẫn được giữ nguyên trong lịch sử.</p>
             </section>
             <section id="du-lieu" class="card">
                 <h2>Thông tin cá nhân dùng khi đặt vé</h2>
                 <p>TobiGo lưu thông tin liên hệ của người đặt và thông tin hành khách để quản lý đặt chỗ, kiểm tra giấy tờ và gửi vé. Giữ riêng mã đặt chỗ và thông tin tra cứu của bạn.</p>
-                <p>Khi đăng ký bản tin, địa chỉ email được lưu vào danh sách nhận tin.</p>
+                <p>Thông tin liên hệ được sử dụng để xác nhận đặt vé và lịch hẹn tư vấn.</p>
             </section>
         </div>
 

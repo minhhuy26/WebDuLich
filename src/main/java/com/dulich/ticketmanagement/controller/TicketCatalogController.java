@@ -1,10 +1,10 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.dto.TicketSearchDto;
-import com.dulich.ticketmanagement.entity.Ticket;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
 import com.dulich.ticketmanagement.service.FareAvailability;
+import com.dulich.ticketmanagement.service.CatalogCards;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.List;
 
 /**
  * Trạm điều phối danh mục vé & tra cứu cho 2 loại vé: Máy bay và Tàu hỏa
@@ -25,10 +24,12 @@ public class TicketCatalogController {
 
     @Autowired
     private final FareAvailability fareAvailability;
+    private final CatalogCards cards;
 
-    public TicketCatalogController(TicketCatalogService ticketCatalogService, FareAvailability fareAvailability) {
+    public TicketCatalogController(TicketCatalogService ticketCatalogService, FareAvailability fareAvailability, CatalogCards cards) {
         this.ticketCatalogService = ticketCatalogService;
         this.fareAvailability = fareAvailability;
+        this.cards = cards;
     }
 
     @GetMapping({"/catalog", "/catalog/search"})
@@ -43,12 +44,12 @@ public class TicketCatalogController {
             }
         }
 
-        List<Ticket> tickets = fareAvailability.availableFares(
-                ticketCatalogService.searchTickets(searchDto), searchDto.getPassengers());
-        model.addAttribute("tickets", tickets);
+        var matches = fareAvailability.availableFares(
+                ticketCatalogService.searchTickets(searchDto), 1);
+        model.addAttribute("tickets", cards.build(matches));
         model.addAttribute("transportTypes", TransportType.values());
         model.addAttribute("currentType", searchDto.getTransportType());
-        model.addAttribute("isFallbackResults", !tickets.isEmpty() && !ticketCatalogService.isExactMatchResult(searchDto, tickets));
+        model.addAttribute("isFallbackResults", !matches.isEmpty() && !ticketCatalogService.isExactMatchResult(searchDto, matches));
         model.addAttribute("availableAirDepartures", ticketCatalogService.getAvailablePlaces(TransportType.AIR, true));
         model.addAttribute("availableAirArrivals", ticketCatalogService.getAvailablePlaces(TransportType.AIR, false));
         model.addAttribute("availableTrainDepartures", ticketCatalogService.getAvailablePlaces(TransportType.TRAIN, true));

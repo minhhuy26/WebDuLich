@@ -3,111 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="'Chi Tiết Đơn Đặt Vé - ' + ${reservation.bookingCode} + ' - TobiGo'">Chi Tiết Đơn Vé - TobiGo</title>
+    <title th:text="|${issuedLegs != null ? 'Vé điện tử' : 'Chi tiết đơn đặt vé'} - ${reservation.bookingCode} - TobiGo|">Chi tiết đơn đặt vé - TobiGo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/booking-v2.css}">
+    <link rel="stylesheet" th:href="@{/css/appointment-slots.css}">
     <script th:src="@{/js/app.js}" defer></script>
     <script th:src="@{/js/appointment-date.js}" defer></script>
-    <style>
-        .ticket-card {
-            background: #ffffff;
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-lg);
-            padding: clamp(12px, 4vw, 24px);
-            margin-bottom: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 20px;
-            box-shadow: var(--shadow-sm);
-            position: relative;
-        }
-        .ticket-badge {
-            background: var(--primary-mint-light);
-            color: var(--dark-charcoal);
-            border: 1px solid var(--primary-mint);
-            padding: 4px 12px;
-            border-radius: var(--radius-full);
-            font-size: 12px;
-            font-weight: 700;
-            display: inline-block;
-        }
-        .booking-title-line {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px 12px;
-            margin-bottom: 6px;
-            overflow-wrap: anywhere;
-        }
-        .booking-title-line .badge {
-            white-space: normal;
-        }
-        .ticket-leg-label {
-            flex-basis: 100%;
-        }
-        .ticket-card-info {
-            flex: 1 1 280px;
-            min-width: 0;
-            overflow-wrap: anywhere;
-        }
-        .ticket-card-carrier {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px 10px;
-            margin-bottom: 8px;
-        }
-        .ticket-card-fields {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-            font-size: 13px;
-            margin-bottom: 12px;
-            background: var(--surface-alt);
-            padding: 12px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-subtle);
-        }
-        .ticket-card-qr {
-            flex: 0 1 160px;
-            margin-inline: auto;
-            text-align: center;
-        }
-        .payment-actions {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 8px;
-        }
-        .payment-actions .btn {
-            white-space: normal;
-            text-align: center;
-        }
-        @media (max-width: 360px) {
-            .ticket-card-fields {
-                grid-template-columns: minmax(0, 1fr);
-            }
-        }
-        @media print {
-            .navbar-wrapper, footer, .no-print {
-                display: none !important;
-            }
-            .ticket-card {
-                border: 2px solid #000;
-                break-inside: avoid;
-            }
-        }
-    </style>
 </head>
-<body>
+<body th:classappend="${issuedLegs != null ? 'checkout-page ticket-result-page' : (paymentReview != null ? 'checkout-page' : '')}"
+      th:attr="data-print-tickets=${printTicketsOnLoad == true ? 'true' : null}">
 
     <!-- NAVBAR -->
-    <header th:replace="~{fragments/header :: app-navbar('booking')}"></header>
+    <th:block th:if="${reservation.status.name() == 'CREATED'}"><header th:replace="~{fragments/booking_chrome :: checkout-header(3)}"></header></th:block>
+    <th:block th:unless="${reservation.status.name() == 'CREATED'}">
+        <header th:replace="~{fragments/header :: app-navbar('booking')}"></header>
+    </th:block>
 
-    <div class="app-container" style="padding-top: 32px; padding-bottom: 60px;">
+    <main class="app-container booking-detail-main" style="padding-top: 32px; padding-bottom: 60px;">
 
         <!-- BREADCRUMB -->
         <nav class="no-print" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
@@ -120,46 +35,16 @@
         <div th:if="${successMessage}" class="alert alert-success no-print" style="margin-bottom: 20px;" th:text="${successMessage}"></div>
         <div th:if="${errorMessage}" class="alert alert-danger no-print" role="alert" style="margin-bottom: 20px;" th:text="${errorMessage}"></div>
 
-        <!-- HEADER BAR -->
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
-            <div>
-                <div class="booking-title-line">
-                    <h1 style="font-size: 28px; font-weight: 800; margin: 0; font-family: var(--font-mono); color: var(--dark-charcoal);" 
-                        th:text="${reservation.bookingCode}">
-                        RES-202611-0001
-                    </h1>
-                    
-                    <!-- STATUS BADGE -->
-                    <span th:if="${reservation.status.name() == 'CREATED'}" class="badge badge-warning" style="font-size: 13px; padding: 6px 12px;">
-                        ⏳ Đang giữ chỗ (Chờ thanh toán)
-                    </span>
-                    <span th:if="${reservation.status.name() == 'CONFIRMED'}" class="badge badge-success" style="font-size: 13px; padding: 6px 12px;">
-                        ✅ Đã thanh toán &amp; Xuất vé điện tử
-                    </span>
-                    <span th:if="${reservation.status.name() == 'CANCELLED'}" class="badge badge-danger" style="font-size: 13px; padding: 6px 12px;">
-                        ❌ Đã hủy
-                    </span>
-                    <span th:if="${reservation.status.name() == 'EXPIRED'}" class="badge badge-neutral" style="font-size: 13px; padding: 6px 12px;">
-                        ⏱️ Quá hạn giữ chỗ
-                    </span>
-                </div>
-                <p style="color: var(--text-muted); margin: 0; font-size: 13px;">
-                    Ngày tạo đơn: <span th:text="${#temporals.format(reservation.createdAt, 'dd/MM/yyyy HH:mm:ss')}">10/11/2026 14:00</span> | 
-                    Phương tiện: <strong th:text="${reservation.transportType.fullName}">Hàng không</strong>
-                </p>
+        <details class="card no-print" style="padding: 16px; margin-bottom: 20px;"
+                 th:if="${reservation.status.name() == 'CANCELLED' or reservation.ticketHistory.size() > reservation.tickets.size()}">
+            <summary>Lịch sử vé của đơn</summary>
+            <p th:if="${reservation.ticketHistory.isEmpty()}">Đơn cũ không còn chi tiết vé trong dữ liệu nguồn. Thông tin tóm tắt của đơn vẫn được giữ nguyên.</p>
+            <div th:each="oldTicket : ${reservation.ticketHistory}" style="margin-top: 12px; overflow-wrap: anywhere;">
+                <strong th:text="${oldTicket.ticketCode ?: 'Vé giữ chỗ chưa phát hành'}"></strong>
+                <span th:text="${oldTicket.status.displayName}"></span>
+                <div><span th:text="${oldTicket.passengerName ?: 'Chưa có tên trong dữ liệu nguồn'}"></span> · <span th:text="${oldTicket.routeInfo}"></span> · <span th:text="${oldTicket.seatNumber}"></span></div>
             </div>
-
-            <!-- BUTTONS -->
-            <div class="no-print" style="display: flex; gap: 10px;">
-                <button th:if="${reservation.status.name() == 'CONFIRMED'}" type="button" onclick="window.print()" class="btn btn-outline btn-sm">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -2px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    In Vé Điện Tử
-                </button>
-                <a href="/my-bookings" class="btn btn-secondary btn-sm">
-                    Đơn Của Tôi
-                </a>
-            </div>
-        </div>
+        </details>
 
         <!-- COUNTDOWN TIMER BANNER (NẾU ĐANG TRẠNG THÁI CREATED) -->
         <div th:if="${reservation.status.name() == 'CREATED'}" class="card no-print" style="background: var(--warning-bg); border: 1px solid var(--warning-border); margin-bottom: 24px; padding: 20px;">
@@ -170,10 +55,10 @@
                     </div>
                     <div>
                         <h3 style="font-size: 16px; font-weight: 750; color: var(--warning-text); margin: 0 0 2px 0;">
-                            Thời gian giữ chỗ đang đếm ngược: <span th:data-countdown-target="${expiresAtMillis}" class="timer-display" style="font-family: var(--font-mono); font-size: 18px; color: var(--danger); font-weight: 800;">15:00</span>
+                            Thời gian giữ vé còn lại: <span th:data-countdown-target="${expiresAtMillis}" class="timer-display" style="font-family: var(--font-mono); font-size: 18px; color: var(--danger); font-weight: 800;">15:00</span>
                         </h3>
                         <p style="margin: 0; font-size: 13px; color: var(--warning-text);">
-                            Vị trí ghế và giá vé đang được khóa cố định. Vui lòng thanh toán trước khi hết hạn để xuất mã vé &amp; QR Code.
+                            Hệ thống giữ chỗ và giá vé đến thời hạn bên cạnh.
                         </p>
                     </div>
                 </div>
@@ -181,95 +66,85 @@
                     <div style="font-size: 11.5px; color: var(--warning-text); font-weight: 600;">Hết hạn lúc:</div>
                     <div style="font-size: 18px; font-weight: 800; color: var(--warning-text); font-family: var(--font-mono);"
 
-                         th:text="${#temporals.format(reservation.paymentDeadline, 'HH:mm:ss')}">
+                         th:text="${reservation.paymentDeadline != null ? #temporals.format(reservation.paymentDeadline, 'HH:mm:ss') : '—'}">
                         14:15:00
                     </div>
                 </div>
-                <a th:if="${reservation.paymentDeadline.isAfter(now)}"
+                <a th:if="${canPayHold}"
                    href="#checkout-payment" class="btn btn-outline"
-                   style="min-height: 44px;">Đến bước thanh toán</a>
+                   style="min-height: 44px;">Đến phần thanh toán</a>
             </div>
         </div>
 
-        <p th:if="${reservation.hasScheduleConflict()}" class="alert alert-warning" role="status">
+        <p th:if="${reservation.hasScheduleConflict()}" class="alert alert-warning no-print" role="status">
             Giờ chuyến đã đổi. Giờ đến của chiều đi không còn trước giờ khởi hành của chiều về.
             <span th:if="${reservation.status.name() == 'CREATED'}">Vui lòng hủy giữ chỗ và chọn lại chuyến trước khi thanh toán.</span>
             <span th:if="${reservation.status.name() == 'CONFIRMED'}">Vui lòng đổi sang chuyến phù hợp hoặc liên hệ nhân viên điều hành.</span>
         </p>
 
-        <div class="booking-layout">
-
-            <!-- LEFT: TICKETS LIST WITH QR CODE (TEM SỐ VÉ ĐIỆN TỬ TobiGo) -->
+        <!-- HEADER BAR -->
+        <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
             <div>
-                <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 16px;">
-                    <span th:text="${reservation.status.name() == 'CREATED' ? 'Thông tin ghế đang giữ' : 'Vé điện tử và mã QR'}"></span>
-                </h2>
+                <div class="booking-title-line">
+                    <h1 style="font-size: 28px; font-weight: 800; margin: 0; color: var(--dark-charcoal);"
+                        th:text="${issuedLegs != null ? 'Vé điện tử' : (paymentReview != null ? 'Xác nhận và thanh toán' : reservation.bookingCode)}">
+                        RES-202611-0001
+                    </h1>
 
-                <div th:if="${#lists.isEmpty(reservation.tickets)}" class="card" style="padding: 24px; text-align: center; color: var(--text-muted); margin-bottom: 20px;">
-                    <div th:if="${reservation.status.name() == 'CANCELLED'}">
-                        <strong style="color: var(--danger); font-size: 15px;">Đơn đặt vé này đã được hủy thành công.</strong>
-                        <p style="margin: 6px 0 0 0; font-size: 13px;">Ghế đã được trả về kho.</p>
-                        <p th:if="${reservation.cancelReason}" th:text="${reservation.cancelReason}"
-                           style="margin: 6px 0 0 0; font-size: 13px; overflow-wrap: anywhere;"></p>
-                    </div>
-                    <div th:if="${reservation.status.name() == 'EXPIRED'}">
-                        <strong style="color: var(--text-muted); font-size: 15px;">Đơn đã hết hạn giữ chỗ.</strong>
-                        <p style="margin: 6px 0 0 0; font-size: 13px;">Hệ thống đã tự động giải phóng chỗ ngồi. Quý khách vui lòng đặt vé mới.</p>
-                    </div>
+                    <!-- STATUS BADGE -->
+                    <span th:if="${reservation.status.name() == 'CREATED'}" class="badge badge-warning" style="font-size: 13px; padding: 6px 12px;">
+                        ⏳ Đang giữ chỗ (Chờ thanh toán)
+                    </span>
+                    <span th:if="${reservation.status.name() == 'CONFIRMED'}" class="badge badge-success" style="font-size: 13px; padding: 6px 12px;">
+                        Đã xác nhận
+                    </span>
+                    <span th:if="${reservation.status.name() == 'CANCELLED'}" class="badge badge-danger" style="font-size: 13px; padding: 6px 12px;">
+                        ❌ Đã hủy
+                    </span>
+                    <span th:if="${reservation.status.name() == 'EXPIRED'}" class="badge badge-neutral" style="font-size: 13px; padding: 6px 12px;">
+                        ⏱️ Quá hạn giữ chỗ
+                    </span>
                 </div>
+                <p style="color: var(--text-muted); margin: 0; font-size: 13px;">
+                    <span th:if="${paymentReview != null or issuedLegs != null}">Mã đặt chỗ <strong th:text="${reservation.bookingCode}"></strong> · </span>
+                    Ngày tạo đơn: <span th:text="${#temporals.format(reservation.createdAt, 'dd/MM/yyyy HH:mm:ss')}">10/11/2026 14:00</span> |
+                    Phương tiện: <strong th:text="${reservation.transportType.fullName}">Hàng không</strong>
+                </p>
+            </div>
 
-                <div th:each="t : ${reservation.tickets}" class="ticket-card">
-                    <strong class="ticket-leg-label" th:if="${reservation.isRoundTrip}" th:text="${reservation.isReturnTicket(t) ? 'Chiều về' : 'Chiều đi'}"></strong>
-                    <!-- TICKET INFO -->
-                    <div class="ticket-card-info">
-                        <div class="ticket-card-carrier">
-                            <span class="ticket-badge" th:text="${t.transportType.shortName}">Máy bay</span>
-                            <strong style="font-size: 15px; color: var(--text-primary);" th:text="${t.vehicleName}">Vietnam Airlines A321</strong>
-                            <span class="badge badge-neutral" th:text="${t.vehicleCode}">VN210</span>
+            <!-- BUTTONS -->
+            <div class="no-print" style="display: flex; gap: 10px;">
+                <button th:if="${hasIssuedTickets}" type="button" onclick="window.print()" class="btn btn-primary btn-sm ticket-print-button">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -2px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    In vé điện tử
+                </button>
+                <a th:href="${reservation.user == null} ? @{/my-bookings/lookup} : @{/my-bookings}" class="btn btn-secondary btn-sm">
+                    <span th:text="${reservation.user == null ? 'Tra cứu đơn' : 'Đơn của tôi'}">Đơn của tôi</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="booking-layout" th:classappend="${paymentReview != null ? 'payment-layout' : ''}">
+        <!-- LEFT: TICKETS LIST WITH QR CODE (TEM SỐ VÉ ĐIỆN TỬ TobiGo) -->
+            <div>
+                <th:block th:if="${paymentReview != null}"><section th:replace="~{reservation/payment_review :: itinerary}"></section></th:block>
+                <th:block th:if="${issuedLegs != null}"><section th:replace="~{reservation/issued_tickets :: tickets}"></section></th:block>
+                <th:block th:if="${paymentReview == null and issuedLegs == null}">
+                    <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 16px;"
+                        th:text="${reservation.status.name() == 'CANCELLED' ? 'Kết quả hủy đơn' : 'Đơn đặt chỗ'}"></h2>
+                    <div class="card" style="padding: 24px; text-align: center; color: var(--text-muted); margin-bottom: 20px;">
+                        <div th:if="${reservation.status.name() == 'CANCELLED'}">
+                            <strong style="color: var(--danger); font-size: 15px;">Đơn đặt vé này đã được hủy thành công.</strong>
+                            <p style="margin: 6px 0 0 0; font-size: 13px;">Ghế đã được trả về kho.</p>
+                            <p th:if="${reservation.cancelReason}" th:text="${reservation.cancelReason}"
+                               style="margin: 6px 0 0 0; font-size: 13px; overflow-wrap: anywhere;"></p>
                         </div>
-
-                        <div style="font-size: 18px; font-weight: 800; color: var(--dark-charcoal); margin-bottom: 8px;" th:text="${t.routeInfo}">
-                            Hà Nội ➔ Sài Gòn
-                        </div>
-                        <p th:if="${t.revisedDepartureTime != null}" class="alert alert-warning" role="status">
-                            <strong th:text="${t.transportType.name() == 'AIR' ? 'Chuyến bay trễ' : 'Chuyến tàu hoãn'}"></strong>
-                            <span th:text="${t.scheduleNotice}"></span>
-                            <br>Giờ theo lịch <del th:text="${#temporals.format(t.departureTime, 'dd/MM/yyyy HH:mm')}"></del>
-                        </p>
-
-                        <div class="ticket-card-fields">
-                            <div>Hành khách: <strong th:text="${t.passengerName}">TRẦN VĂN AN</strong></div>
-                            <div>Loại khách: <span class="badge badge-neutral" th:text="${t.passengerType.displayName}">Người lớn</span></div>
-                            <div>CCCD / Hộ chiếu: <strong th:text="${t.idCard != null ? t.idCard : '(Miễn)'}">001200001234</strong></div>
-                            <div>Vị trí chỗ: <strong style="color: var(--dark-charcoal); font-size: 15px; font-family: var(--font-mono);" th:text="${t.seatNumber}">12A</strong></div>
-                            <div>Khởi hành: <strong th:text="${#temporals.format(t.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}">12/11/2026 08:30</strong></div>
-                            <div>Hạng chỗ: <strong th:text="${t.seatClassDisplayName}">Phổ Thông</strong></div>
-                        </div>
-
-                        <div>
-                            <span style="font-size: 12px; color: var(--text-muted);">Mã số vé điện tử (E-Ticket): </span>
-                            <strong style="font-family: var(--font-mono); color: var(--dark-charcoal);" 
-                                    th:text="${t.ticketCode != null ? t.ticketCode : '(Sẽ cấp sau khi thanh toán)'}">
-                                ETK-AIR-202611-001
-                            </strong>
+                        <div th:if="${reservation.status.name() == 'EXPIRED'}">
+                            <strong style="color: var(--text-muted); font-size: 15px;">Đơn đã hết hạn giữ chỗ.</strong>
+                            <p style="margin: 6px 0 0 0; font-size: 13px;">Hệ thống đã tự động giải phóng chỗ ngồi. Quý khách vui lòng đặt vé mới.</p>
                         </div>
                     </div>
-
-                    <!-- QR CODE DISPLAY -->
-                    <div class="ticket-card-qr">
-                        <div th:if="${t.qrCodeData != null and t.status.name() == 'ISSUED'}">
-                            <img th:src="${t.qrCodeData}" width="140" height="140" alt="Mã QR Code Vé Điện Tử" 
-                                 style="border: 2px solid var(--primary-mint); padding: 4px; border-radius: 8px; background: #fff;" />
-                            <div style="font-size: 11px; font-weight: 700; color: #059669; margin-top: 6px;">
-                                QUÉT ĐỂ KIỂM SOÁT
-                            </div>
-                        </div>
-                        <div th:if="${t.status.name() != 'ISSUED'}" 
-                             style="width: 140px; height: 140px; border: 2px dashed #cbd5e1; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #94a3b8; text-align: center; padding: 8px;">
-                            Mã QR Code sẽ xuất hiện sau khi thanh toán
-                        </div>
-                    </div>
-                </div>
+                </th:block>
 
                 <div th:if="${canExchangeOut or canExchangeReturn}" class="no-print" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;">
                     <a th:if="${canExchangeOut}" class="btn btn-outline btn-sm"
@@ -280,21 +155,15 @@
                 </div>
 
                 <!-- CANCEL RESERVATION BUTTON -->
-                <div th:if="${reservation.status.name() == 'CREATED' or reservation.status.name() == 'CONFIRMED'}" class="no-print" style="margin-top: 24px;">
-                    <form method="post" th:action="@{'/reservations/' + ${reservation.bookingCode} + '/cancel'}" 
-                          onsubmit="return confirm('Quý khách có chắc chắn muốn hủy đơn đặt chỗ này không?');">
-                        <input type="hidden" name="phone" th:value="${reservation.customerPhone}" />
-                        <input type="hidden" name="reason" value="Khách hàng chủ động yêu cầu hủy" />
-                        <button type="submit" class="btn btn-danger-outline btn-sm">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -2px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-                            Hủy Đơn Đặt Vé Này
-                        </button>
-                    </form>
+                <div th:if="${canCancel}" class="no-print" style="margin-top: 24px;">
+                    <a th:href="@{/reservations/{code}/cancel(code=${reservation.bookingCode})}" class="btn btn-danger-outline btn-sm"
+                       th:text="${paymentReview != null ? 'Hủy giữ chỗ' : 'Hủy đơn vé'}"></a>
                 </div>
             </div>
 
             <!-- RIGHT: PAYMENT, CONSULTATION & INVOICE -->
-            <div>
+            <div class="booking-detail-sidebar">
+                <th:block th:if="${paymentReview != null}"><section th:replace="~{reservation/payment_review :: payment}"></section></th:block>
                 <!-- CONSULTATION BOX (CHỈ XUẤT HIỆN SAU KHI ĐẶT VÉ XONG) -->
                 <div class="card no-print" style="margin-bottom: 24px; border: 1.5px solid var(--primary-mint); background: var(--primary-mint-subtle); border-radius: var(--radius-lg); padding: 20px;">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
@@ -319,6 +188,7 @@
                                 <span th:if="${reservation.consultationStatus == null or reservation.consultationStatus?.name() == 'NONE'}" class="badge badge-neutral">Chưa đăng ký</span>
                             </div>
                             <div style="font-size: 13px; line-height: 1.6; color: var(--text-secondary);">
+                                <div th:if="${reservation.consultationCode != null}">Mã lịch hẹn <strong class="appointment-code" th:text="${reservation.consultationCode}"></strong></div>
                                 <div>Thời gian hẹn: <strong th:text="${#temporals.format(reservation.consultationDate, 'dd/MM/yyyy HH:mm')}">12/11/2026 09:00</strong></div>
                                 <div>Nội dung yêu cầu: <i th:text="${reservation.consultationNotes != null ? reservation.consultationNotes : 'Hỗ trợ lộ trình'}">Tư vấn hành lý</i></div>
                                 <div th:if="${reservation.assignedConsultant != null}">
@@ -337,13 +207,13 @@
                             Quý khách vừa tạo đơn đặt vé! Cần tư vấn thêm về suất ăn, hành lý ký gửi, chọn vị trí ngồi đẹp hoặc hóa đơn VAT cho đoàn? Hãy chọn giờ để chuyên viên liên hệ:
                         </p>
                         <form method="post" th:action="@{'/reservations/' + ${reservation.bookingCode} + '/consultation'}">
-                            <div style="margin-bottom: 10px;">
-                                <label for="consultationDate" style="display: block; font-size: 13px; font-weight: 700; color: var(--dark-charcoal); margin-bottom: 4px;">Ngày và giờ hẹn</label>
+                            <div style="margin-bottom: 10px;" th:data-appointment-availability="@{/appointments/availability}"
+                                 th:data-appointment-booking="${reservation.bookingCode}">
+                                <label for="consultationDate" class="form-label" data-slot-fallback>Ngày và giờ hẹn</label>
                                 <input id="consultationDate" type="datetime-local" name="consultationDate" class="form-control"
-                                       style="font-size: 13px; padding: 8px 10px;" aria-describedby="linked-appointment-hours linked-appointment-preview"
-                                       data-appointment-date="linked-appointment-preview" required />
-                                <small id="linked-appointment-hours" class="text-muted">Bắt đầu từ 08:00 đến 17:00, Thứ Hai đến Thứ Bảy (giờ Việt Nam).</small>
-                                <output id="linked-appointment-preview" for="consultationDate" class="text-muted" style="display: block; font-size: 13px;"></output>
+                                       data-slot-value aria-describedby="linked-appointment-hours" required />
+                                <div th:replace="~{fragments/appointment_slots :: controls('consultationDate')}"></div>
+                                <small id="linked-appointment-hours" class="text-muted">Mỗi lượt 30 phút (giờ Việt Nam).</small>
                             </div>
                             <div style="margin-bottom: 12px;">
                                 <label style="display: block; font-size: 12px; font-weight: 700; color: var(--dark-charcoal); margin-bottom: 4px;">Nội dung cần tư vấn</label>
@@ -357,51 +227,6 @@
                     </div>
                 </div>
 
-                <!-- PAYMENT BOX (NẾU CHƯA THANH TOÁN) -->
-                <div id="checkout-payment" th:if="${reservation.status.name() == 'CREATED'}" class="card no-print" style="margin-bottom: 24px; scroll-margin-top: 100px;">
-                    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
-                        Thanh toán mô phỏng
-                    </h3>
-
-                    <form method="post" th:action="@{/payments/process}">
-                        <input type="hidden" name="bookingCode" th:value="${reservation.bookingCode}" />
-                        <input type="hidden" name="amount" th:value="${reservation.totalAmount}" />
-
-                        <div style="margin-bottom: 14px;">
-                            <label class="form-label">Chọn hình thức thanh toán</label>
-                            <div style="display: flex; flex-direction: column; gap: 8px;">
-                                <label th:each="m : ${paymentMethods}" style="display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);">
-                                    <input type="radio" name="paymentMethod" th:value="${m}" th:checked="${m.name() == 'VNPAY'}" style="accent-color: var(--dark-charcoal);" />
-                                    <span style="font-size: 13px; font-weight: 600;" th:text="${m.displayName}">VNPAY</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom: 16px;">
-                            <div style="font-size: 13px; color: var(--text-muted);">Tổng số tiền thanh toán:</div>
-                            <div style="font-size: 24px; font-weight: 900; color: var(--dark-charcoal); font-family: var(--font-mono);">
-                                <span th:text="${#numbers.formatDecimal(reservation.totalAmount, 0, 'COMMA', 0, 'POINT')}">1,620,000</span> đ
-                            </div>
-                        </div>
-
-                        <p id="payment-demo-description" style="font-size: 13px;">
-                            Chọn kết quả để demo. Nếu giao dịch mô phỏng thất bại, đơn sẽ bị hủy và ghế được trả ngay.
-                        </p>
-                        <div class="payment-actions">
-                            <button id="simulatePayment" data-hold-payment th:disabled="${!reservation.paymentDeadline.isAfter(now)}"
-                                    type="submit" class="btn btn-cta">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                                Mô phỏng thanh toán
-                            </button>
-                            <button id="simulatePaymentFailure" data-hold-payment="failure" th:disabled="${!reservation.paymentDeadline.isAfter(now)}"
-                                    type="submit" name="simulateFailure" value="true" class="btn btn-danger-outline"
-                                    aria-describedby="payment-demo-description">
-                                Mô phỏng thanh toán thất bại
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
                 <!-- INVOICE INFO -->
                 <div class="card">
                     <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
@@ -412,7 +237,10 @@
                         <div>Người đặt: <strong th:text="${reservation.customerName}">Trần Văn An</strong></div>
                         <div>SĐT liên hệ: <strong th:text="${reservation.customerPhone}">0912345678</strong></div>
                         <div>Email: <strong th:text="${reservation.customerEmail}">an.tran@example.com</strong></div>
-                        <div>Số lượng vé: <strong th:text="${reservation.passengerCount}">1</strong></div>
+                        <div>Số hành khách: <strong th:text="${reservation.passengerCount}">1</strong></div>
+                        <div th:unless="${paymentReview != null}">Giá trị vé hiện tại:
+                            <strong id="reservation-ticket-value" th:text="${@moneyFormatter.vnd(reservation.totalAmount)}"></strong>
+                        </div>
                     </div>
 
                     <div th:if="${not #lists.isEmpty(reservation.transDetails)}" style="margin-top: 16px; border-top: 1px dashed var(--border-strong); padding-top: 12px;">
@@ -421,6 +249,7 @@
                         </h4>
                         <div th:each="p : ${reservation.transDetails}" style="font-size: 12px; background: var(--surface-alt); padding: 8px; border-radius: 6px; margin-bottom: 6px;">
                             <div>Mã GD: <strong th:text="${p.paymentCode}">PAY-202611-001</strong></div>
+                            <div>Số tiền: <strong th:text="${@moneyFormatter.vnd(p.amount)}"></strong></div>
                             <div>Phương thức: <span th:text="${p.paymentMethodLabel}">VNPAY</span></div>
                             <div>Trạng thái: <span class="badge"
                                                   th:classappend="${p.paymentStatus.name() == 'SUCCESS' ? 'badge-success' : (p.paymentStatus.name() == 'FAILED' ? 'badge-danger' : 'badge-warning')}"
@@ -435,7 +264,7 @@
 
         </div>
 
-    </div>
+    </main>
 
     <!-- FOOTER -->
     <footer th:replace="~{fragments/footer :: app-footer}"></footer>

@@ -1,10 +1,13 @@
 package com.dulich.ticketmanagement.controller;
 
+import com.dulich.ticketmanagement.entity.Appointment;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.ReservationApproval;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.TransDetail;
 import com.dulich.ticketmanagement.entity.User;
+import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.PassengerType;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
@@ -15,19 +18,26 @@ import com.dulich.ticketmanagement.entity.enums.UserRole;
 import com.dulich.ticketmanagement.service.EmailService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -43,6 +53,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {"app.demo-data.enabled=false", "spring.jpa.hibernate.ddl-auto=none"})
@@ -53,8 +65,134 @@ class AdminOperationsIntegrationTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private EntityManager em;
+    @Autowired private PasswordEncoder passwordEncoder;
     @MockBean private EmailService email;
     @MockBean private TaskScheduler scheduler;
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void inventoryTypeFilterKeepsAvailableHeldAndIssuedPositions(TransportType type) throws Exception {
+        var heldOrder=reservation(LocalDateTime.now().plusMinutes(15));heldOrder.setTransportType(type);
+        var held=heldTicket(heldOrder);
+        var issuedOrder=reservation(LocalDateTime.now().plusMinutes(15));issuedOrder.setTransportType(type);issuedOrder.setStatus(ReservationStatus.CONFIRMED);
+        var issued=heldTicket(issuedOrder);issued.setStatus(TicketStatus.ISSUED);issued.setTicketCode("ETK-FILTER-"+shortId());
+        var free=new TripSeat();free.setTrip(held.getSeat().getTrip());free.setSeatNumber("02A");free.setSeatClass("ECONOMY");free.setBasePrice(BigDecimal.valueOf(100000));em.persist(free);
+        var other=reservation(LocalDateTime.now().plusMinutes(15));other.setTransportType(type==TransportType.AIR?TransportType.TRAIN:TransportType.AIR);heldTicket(other);
+        em.flush();em.clear();
+        var page=mvc.perform(get("/admin/tickets").param("type",type.name()).with(user("filter-staff").roles("OPERATOR")))
+                .andExpect(status().isOk()).andReturn().getModelAndView();
+        @SuppressWarnings("unchecked") var actual=(java.util.List<TripSeat>)page.getModel().get("tickets");
+        assertEquals(java.util.Set.of(free.getId(),held.getSeat().getId(),issued.getSeat().getId()),actual.stream().map(TripSeat::getId).collect(java.util.stream.Collectors.toSet()));
+        assertTrue(actual.stream().allMatch(t->t.getTransportType()==type));
+        assertEquals(java.util.Set.of(TicketStatus.AVAILABLE,TicketStatus.HELD,TicketStatus.ISSUED),actual.stream().map(TripSeat::getStatus).collect(java.util.stream.Collectors.toSet()));
+        @SuppressWarnings("unchecked") var trips=(java.util.List<TripSeat>)page.getModel().get("trips");
+        assertEquals(2,trips.size());
+    }
+
+    @Test
+    void publicAndAdminAccountFormsPreserveRolesAndPasswordHandling() throws Exception {
+        String travelerName = "test-traveler-" + shortId();
+        String password = "test-password";
+        mvc.perform(post("/register").with(csrf()).param("username", travelerName).param("password", password)
+                        .param("confirmPassword", password).param("agreeTerms", "true")
+                        .param("fullName", "Khách thử đăng ký").param("email", travelerName + "@example.invalid"))
+                .andExpect(redirectedUrl("/login?registered=true"));
+        User traveler = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", travelerName).getSingleResult();
+        assertEquals(UserRole.ROLE_TRAVELER, traveler.getRole());
+        assertTrue(passwordEncoder.matches(password, traveler.getPassword()));
+
+        String staffName = "test-operator-" + shortId();
+        var admin = user("admin").roles("ADMIN");
+        mvc.perform(post("/admin/users/new").with(admin).with(csrf()).param("username", staffName)
+                        .param("password", password).param("fullName", "Nhân viên thử tạo")
+                        .param("email", staffName + "@example.invalid").param("phone", "").param("role", "ROLE_OPERATOR"))
+                .andExpect(redirectedUrl("/admin/users")).andExpect(flash().attributeExists("successMessage"));
+        User staff = em.createQuery("SELECT u FROM User u WHERE u.username = :username", User.class)
+                .setParameter("username", staffName).getSingleResult();
+        assertEquals(UserRole.ROLE_OPERATOR, staff.getRole());
+        assertTrue(passwordEncoder.matches(password, staff.getPassword()));
+        mvc.perform(post("/admin/users/{id}/toggle-status", staff.getId()).with(admin).with(csrf()))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.refresh(staff);
+        assertEquals(Boolean.FALSE, staff.getStatus());
+    }
+
+    @Test
+    void dashboardSignalsBothKindsOfNewAppointmentsUntilStaffHandlesThem() throws Exception {
+        User staff = operator();
+        var staffLogin = user(staff.getUsername()).roles("OPERATOR");
+        String indicatorId = "id=\"pending-appointment-notice\"";
+        mvc.perform(get("/admin").with(staffLogin))
+                .andExpect(status().isOk()).andExpect(content().string(not(containsString(indicatorId))));
+
+        Reservation order = reservation(LocalDateTime.now().plusMinutes(15));
+        order.setHasConsultation(true);
+        order.setConsultationDate(nextConsultationTime());
+        order.setConsultationStatus(AppointmentStatus.PENDING);
+        order.setAssignedConsultant(staff);
+
+        Appointment appointment = new Appointment();
+        appointment.setAppointmentCode("APPT-" + shortId());
+        appointment.setCustomerName("Khách thử lịch hẹn");
+        appointment.setPhone("0900000001");
+        appointment.setPreferredDate(nextConsultationTime().plusHours(1));
+        appointment.setAssignedOperator(staff);
+        em.persist(appointment);
+        em.flush();
+
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("2 lịch hẹn mới chờ tiếp nhận")));
+
+        mvc.perform(post("/admin/appointments/{id}/status", order.getId()).with(staffLogin).with(csrf())
+                        .param("status", "CONFIRMED"))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 lịch hẹn mới chờ tiếp nhận")));
+
+        mvc.perform(post("/admin/appointments/standalone/{id}/status", appointment.getId()).with(staffLogin).with(csrf())
+                        .param("status", "CANCELLED"))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/admin").with(staffLogin)).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(indicatorId))));
+    }
+
+    @Test
+    void consultationFromBookingDetailsUsesSeeOtherAndPreservesFeedback() throws Exception {
+        operator();
+        Reservation order = reservation(LocalDateTime.now().plusMinutes(15));
+        String location = "/reservations/" + order.getBookingCode();
+        DateTimeFormatter formDateTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+        var session = new org.springframework.mock.web.MockHttpSession();
+        String day = nextConsultationTime().toLocalDate().toString();
+
+        mvc.perform(get("/appointments/availability").param("date", day))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.times").isArray());
+        mvc.perform(get("/appointments/availability").param("date", day).param("bookingCode", order.getBookingCode()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(location + "/consultation").session(session).with(csrf())
+                        .param("phone", order.getCustomerPhone())
+                        .param("consultationDate", nextConsultationTime().format(formDateTime)))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(location))
+                .andExpect(flash().attributeExists("successMessage"));
+        assertEquals(AppointmentStatus.PENDING, order.getConsultationStatus());
+        mvc.perform(get("/appointments/success").param("code", order.getBookingCode()).session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(order.getConsultationCode())));
+        mvc.perform(get("/appointments/availability").param("date", day).param("bookingCode", order.getBookingCode()).session(session))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.times").isArray());
+
+        mvc.perform(post(location + "/consultation").with(csrf())
+                        .param("phone", order.getCustomerPhone())
+                        .param("consultationDate", "2000-01-01T10:00"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(location))
+                .andExpect(flash().attributeExists("errorMessage"));
+    }
+
+    private LocalDateTime nextConsultationTime() {
+        LocalDate day = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusWeeks(1);
+        return day.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).atTime(10, 0);
+    }
 
     @Test
     void onlyStaffCanApproveOnceWithoutConfirmingPaymentOrIssuingTickets() throws Exception {
@@ -69,7 +207,7 @@ class AdminOperationsIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(post(path).with(user(first.getUsername()).roles("OPERATOR")))
                 .andExpect(status().isForbidden());
-        assertNull(em.find(ReservationApproval.class, order.getId()));
+        assertNull(em.find(Reservation.class, order.getId()).getApproval());
 
         mvc.perform(post(path).with(user(first.getUsername()).roles("OPERATOR")).with(csrf()))
                 .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("successMessage"));
@@ -78,7 +216,7 @@ class AdminOperationsIntegrationTest {
         em.flush();
         em.clear();
 
-        ReservationApproval approval = em.find(ReservationApproval.class, order.getId());
+        ReservationApproval approval = em.find(Reservation.class, order.getId()).getApproval();
         Reservation saved = em.find(Reservation.class, order.getId());
         assertEquals(first.getId(), approval.getApprovedBy().getId());
         assertNotNull(approval.getApprovedAt());
@@ -99,7 +237,7 @@ class AdminOperationsIntegrationTest {
         mvc.perform(post("/admin/reservations/{code}/approve", order.getBookingCode())
                         .with(user(staff.getUsername()).roles("OPERATOR")).with(csrf()))
                 .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("errorMessage"));
-        assertNull(em.find(ReservationApproval.class, order.getId()));
+        assertNull(em.find(Reservation.class, order.getId()).getApproval());
     }
 
     @Test
@@ -187,6 +325,8 @@ class AdminOperationsIntegrationTest {
         ticket.setFinalPrice(order.getTotalAmount());
         ticket.setStatus(TicketStatus.HELD);
         order.addTicket(ticket);
+        em.persist(ticket.getSeat());
+        ticket.getPassenger().setSequence(1);
         em.persist(ticket);
         return ticket;
     }

@@ -1,0 +1,44 @@
+.exchange-page { background: #f3f7f5; }
+.exchange-main { padding-block: clamp(1.4rem, 4vw, 2.75rem) 4rem; }
+.exchange-back { display: inline-flex; align-items: center; min-height: 44px; color: #21573d; font-weight: 750; }
+.exchange-intro { margin: .2rem 0 1.4rem; }
+.exchange-intro h1 { margin: 0; color: var(--dark-charcoal); font-size: clamp(1.65rem, 4vw, 2.3rem); }
+.exchange-intro p { margin: .3rem 0 0; color: #53685c; font-size: .9rem; overflow-wrap: anywhere; }
+.exchange-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); gap: 1.25rem; align-items: start; }
+.exchange-trips { min-width: 0; display: grid; gap: 1.1rem; }
+.exchange-main h2 { font-size: 1.1rem; color: #193b2d; margin: 0 0 .65rem; }
+.exchange-main .card { border-color: #dce7df; }
+.exchange-original, .exchange-option, .exchange-empty, .exchange-quote { padding: clamp(.85rem, 2.6vw, 1.3rem); }
+.exchange-trip-header, .exchange-trip-meta, .exchange-times, .exchange-option-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .65rem; }
+.exchange-trip-header { justify-content: space-between; margin-bottom: .5rem; }
+.exchange-trip-header h2 { margin: 0; }
+.exchange-original .exchange-trip { padding: .7rem .85rem; border: 1px solid #e0ebe4; border-radius: .65rem; background: #f5f9f7; }
+.exchange-trip { min-width: 0; overflow-wrap: anywhere; }
+.exchange-route { color: var(--dark-charcoal); }
+.exchange-trip-meta, .exchange-times, .exchange-note { color: #53685c; font-size: .835rem; }
+.exchange-trip-meta { margin-top: .25rem; }
+.exchange-trip-meta strong { color: #193b2d; font-family: var(--font-mono); }
+.exchange-times { margin: .4rem 0 0; }
+.exchange-times time { color: #193b2d; font-weight: 750; }
+.exchange-updated { margin: .3rem 0 0; color: #754e15; }
+.exchange-option { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.exchange-option-actions .btn, .exchange-quote .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.exchange-main .exchange-option-selected { border-color: #82a990; background: #f8fcf9; }
+.exchange-quote { position: sticky; top: 1.25rem; scroll-margin-top: 1rem; }
+.exchange-selected { border-radius: .55rem; background: #f0f8f3; padding: .6rem .7rem; margin: 0 0 .65rem; font-size: .84rem; overflow-wrap: anywhere; }
+.exchange-selected time { display: block; margin-top: .1rem; color: #53685c; }
+.exchange-prices { margin: 0 0 .8rem; }
+.exchange-prices > div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .4rem 0; }
+.exchange-prices dt { color: #405e50; font-size: .88rem; }
+.exchange-prices dd { margin: 0; color: #193b2d; font-size: .9rem; font-weight: 750; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.exchange-prices .exchange-total { border-top: 1px solid #dce7df; margin-top: .4rem; padding-top: .7rem; }
+.exchange-total dt { font-weight: 750; }
+.exchange-total dd { font-size: clamp(1.1rem, 2.5vw, 1.45rem); }
+.exchange-refund dd { color: #167047; }
+.exchange-note { margin-bottom: .6rem; }
+.exchange-simulation { margin: 0 0 .85rem; padding: .55rem .7rem; border-radius: .5rem; background: #e8f4ec; color: #21573d; font-size: .8rem; }
+.exchange-quote form .btn { width: 100%; text-align: center; white-space: normal; }
+@media (max-width: 780px) {
+    .exchange-layout { grid-template-columns: minmax(0, 1fr); }
+    .exchange-quote { position: static; }
+}

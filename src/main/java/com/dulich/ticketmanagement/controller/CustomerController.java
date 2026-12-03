@@ -1,93 +1,88 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.config.BookingAccess;
-import com.dulich.ticketmanagement.entity.Reservation;
+import com.dulich.ticketmanagement.dto.BookingLookupRequest;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
-import com.dulich.ticketmanagement.repository.ReservationRepository;
-import com.dulich.ticketmanagement.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.dulich.ticketmanagement.service.BookingPageService;
+import com.dulich.ticketmanagement.service.CustomerBookingService;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.view.RedirectView;
 
 @Controller
 @RequestMapping("/my-bookings")
 public class CustomerController {
 
-    private final UserRepository userRepository;
-    private final ReservationRepository reservationRepository;
+    private final CustomerBookingService bookings;
     private final BookingAccess bookingAccess;
+    private final BookingPageService bookingPages;
 
-    @Autowired
-    public CustomerController(UserRepository userRepository,
-                              ReservationRepository reservationRepository, BookingAccess bookingAccess) {
-        this.userRepository = userRepository;
-        this.reservationRepository = reservationRepository;
+    public CustomerController(CustomerBookingService bookings, BookingAccess bookingAccess, BookingPageService bookingPages) {
+        this.bookings = bookings;
         this.bookingAccess = bookingAccess;
+        this.bookingPages = bookingPages;
     }
 
     @GetMapping
     public String showMyBookings(Model model) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = auth.getName();
-        User currentUser = userRepository.findByUsername(username).orElse(null);
-
-        List<Reservation> reservations = new ArrayList<>();
-        List<Reservation> appointments = new ArrayList<>();
-        BigDecimal totalSpent = BigDecimal.ZERO;
-        long confirmedCount = 0;
-        long holdingCount = 0;
-
-        if (currentUser != null) {
-            reservations = reservationRepository.findByUserIdOrderByCreatedAtDesc(currentUser.getId());
-            appointments = reservations.stream().filter(r -> Boolean.TRUE.equals(r.getHasConsultation())).toList();
-
-            for (Reservation r : reservations) {
-                if (r.getStatus() == ReservationStatus.CONFIRMED) {
-                    confirmedCount++;
-                    totalSpent = totalSpent.add(r.getTotalAmount());
-                } else if (r.getStatus() == ReservationStatus.CREATED) {
-                    holdingCount++;
-                }
-            }
-        }
+        User currentUser = bookingAccess.currentUser();
+        var summary = bookings.summarize(currentUser);
 
         model.addAttribute("currentUser", currentUser);
-        model.addAttribute("reservations", reservations);
-        model.addAttribute("appointments", appointments);
-        model.addAttribute("confirmedCount", confirmedCount);
-        model.addAttribute("holdingCount", holdingCount);
-        model.addAttribute("totalSpent", totalSpent);
+        model.addAttribute("reservations", summary.reservations());
+        model.addAttribute("appointments", summary.appointments());
+        model.addAttribute("confirmedCount", summary.confirmedCount());
+        model.addAttribute("holdingCount", summary.holdingCount());
 
         return "customer/my_bookings";
     }
 
     @GetMapping("/lookup")
     public String showLookupForm(@RequestParam(required = false) String code, Model model) {
-        model.addAttribute("code", code);
+        model.addAttribute("lookup", new BookingLookupRequest(code != null && code.length() <= 30 ? code : null, null));
         return "customer/guest_lookup";
     }
 
     @PostMapping("/lookup")
-    public String handleLookupPost(@RequestParam(defaultValue = "") String code,
-                                   @RequestParam(defaultValue = "") String phone,
-                                   jakarta.servlet.http.HttpSession session, Model model) {
-        var reservation = reservationRepository.findByBookingCode(code.trim().toUpperCase(java.util.Locale.ROOT))
-                .filter(r -> bookingAccess.allows(r, phone, session));
-        if (reservation.isEmpty()) {
-            model.addAttribute("errorMessage", "Mã đặt chỗ hoặc số điện thoại chưa đúng.");
-            model.addAttribute("phone", phone);
-            return showLookupForm(code, model);
+    public ModelAndView handleLookupPost(@Valid @ModelAttribute("lookup") BookingLookupRequest lookup,
+                                         BindingResult errors, HttpSession session) {
+        if (errors.hasErrors()) {
+            return new ModelAndView("customer/guest_lookup", "errorMessage", "Vui lòng nhập mã đặt chỗ và số điện thoại khi đặt vé.");
         }
-        String bookingCode = reservation.get().getBookingCode();
-        session.setAttribute("AUTH_BOOKING_" + bookingCode, true);
-        return "redirect:/reservations/" + bookingCode;
+        var reservation = bookings.findForLookup(lookup.code())
+                .filter(order -> bookingAccess.verifyLookup(order, lookup.phone(), session));
+        if (reservation.isEmpty()) {
+            return new ModelAndView("customer/guest_lookup", "errorMessage",
+                    "Chưa xác minh được đơn vé. Kiểm tra mã đặt chỗ, số điện thoại và tài khoản dùng để đặt vé.");
+        }
+        var redirect = new RedirectView("/my-bookings/lookup/result/" + reservation.get().getBookingCode(), true);
+        redirect.setStatusCode(HttpStatus.SEE_OTHER);
+        redirect.setExposeModelAttributes(false);
+        return new ModelAndView(redirect);
+    }
+
+    @GetMapping("/lookup/result/{code}")
+    public String showLookupResult(@PathVariable String code, HttpSession session, Model model, RedirectAttributes flash) {
+        var reservation = bookings.findForLookup(code).filter(order -> bookingAccess.allowsLookupResult(order, session));
+        if (reservation.isEmpty()) {
+            flash.addAttribute("code", code);
+            flash.addFlashAttribute("errorMessage", "Nhập mã đặt chỗ và số điện thoại để xác minh đơn vé.");
+            return "redirect:/my-bookings/lookup";
+        }
+        var order = reservation.get();
+        var summary = bookings.lookupSummary(order);
+        model.addAttribute("item", summary);
+        if (summary.actions().status() == ReservationStatus.CONFIRMED) {
+            model.addAttribute("issuedLegs", bookingPages.issuedLegs(order));
+        }
+        return "customer/lookup_result";
     }
 }

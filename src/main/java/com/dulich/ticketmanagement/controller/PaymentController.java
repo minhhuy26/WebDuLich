@@ -72,7 +72,7 @@ public class PaymentController {
             session.setAttribute("AUTH_BOOKING_" + reservation.getBookingCode(), true);
             if (payment.getPaymentStatus() == PaymentStatus.FAILED) {
                 redirectAttributes.addFlashAttribute("errorMessage",
-                        "Thanh toán mô phỏng thất bại. Đơn đã hủy, ghế đã được trả về kho. Mã giao dịch " + payment.getPaymentCode() + ".");
+                        payment.getNote() + " Đơn đã hủy, ghế đã được trả về kho. Mã giao dịch " + payment.getPaymentCode() + ".");
             } else {
                 redirectAttributes.addFlashAttribute("successMessage",
                         "Mô phỏng thanh toán thành công qua " + payment.getPaymentMethodLabel()

@@ -31,20 +31,22 @@ public class SecurityConfig {
 
                 // 2. Tra cứu danh mục vé, tìm kiếm, chính sách và trang chủ (công khai)
                 .requestMatchers("/", "/catalog/**", "/tickets/**", "/flights/**", "/trains/**", "/policies", "/my-bookings/lookup").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/my-bookings/lookup/result/*").permitAll()
 
-                // Đơn mới gắn với tài khoản; đơn vãng lai cũ vẫn có thể tra cứu.
-                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/return",
-                        "/reservations/*/exchange").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
+                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/return")
+                        .hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
+                .requestMatchers("/reservations/*/exchange").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
                 .requestMatchers("/reservations/**").permitAll()
                 .requestMatchers("/payments/**").permitAll()
 
                 // 4. Đặt lịch hẹn tư vấn trực tiếp (Workflow 4)
                 .requestMatchers("/appointments/schedule", "/appointments/new", "/appointments/success").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/appointments/availability").permitAll()
                 .requestMatchers("/consultations/schedule", "/consultations/new", "/consultations/success", "/consultations/book").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/appointments", "/consultations").permitAll()
 
                 // 5. Đăng ký & Đăng nhập
-                .requestMatchers("/login", "/register", "/newsletter").permitAll()
+                .requestMatchers("/login", "/register").permitAll()
 
                 // 6. Quản lý lịch hẹn tư vấn cho Nhân viên điều hành & Admin
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/appointments", "/consultations").hasAnyAuthority("ROLE_OPERATOR", "ROLE_AGENT", "ROLE_ADMIN")
