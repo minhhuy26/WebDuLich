@@ -47,8 +47,8 @@ public class BookingPageService {
         return catalog.getTicketById(ticketId);
     }
 
-    public List<CatalogCards.Card> returnCards(ReturnChoices choices) {
-        return cards.build(choices.choices());
+    public List<CatalogCards.Card> returnCards(ReturnChoices choices, int passengers) {
+        return cards.build(choices.choices(), passengers);
     }
 
     public ReturnChoices returnChoices(Long ticketId, LocalDate returnDate, int passengers) {
@@ -106,42 +106,38 @@ public class BookingPageService {
             fares.add(inbound);
         }
         List<List<SeatOption>> legs = new ArrayList<>();
-        List<Boolean> automaticAllowed = new ArrayList<>();
+        List<Boolean> automaticForSingle = new ArrayList<>();
         Map<Long, Map<PassengerType, BookingFare>> prices = new LinkedHashMap<>();
         Map<Long, Map<PassengerType, BookingFare>> automaticPrices = new LinkedHashMap<>();
-        boolean enoughSeats = request.getPassengers().size() >= 1 && request.getPassengers().size() <= 5;
+        boolean enoughSeats = !request.getPassengers().isEmpty()
+                && request.getPassengers().size() <= TripInventory.MAX_PASSENGERS;
         for (TripSeat fare : fares) {
-            List<TripSeat> tripSeats = catalog.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime())
-                    .stream().filter(seat -> java.util.Objects.equals(seat.getTrip().getId(), fare.getTrip().getId())).toList();
+            List<TripSeat> tripSeats = tripSeats(fare);
             boolean returning = !legs.isEmpty();
             boolean byClass = returning ? request.getReturnTripId() != null : request.getTripId() != null;
             List<TripSeat> seats = TripInventory.bookingSeats(fare, tripSeats, byClass);
             List<TripSeat> available = TripInventory.available(seats);
-            // The aircraft map includes other fares on this exact trip, without making them bookable.
+            var strategy = strategies.getStrategy(fare.getTransportType());
             var matchingIds = seats.stream().map(TripSeat::getId).collect(java.util.stream.Collectors.toSet());
-            var displayedSeats = !byClass && fare.getTransportType() == TransportType.AIR ? tripSeats : seats;
-            legs.add(displayedSeats.stream().map(seat -> new SeatOption(seat.getId(), seat.getSeatNumber(),
-                    seat.getExtraFee(), matchingIds.contains(seat.getId()), seat.getStatus() == TicketStatus.AVAILABLE)).toList());
+            var layout = SeatProximity.layout(tripSeats);
+            legs.add(tripSeats.stream().map(seat -> SeatOption.from(seat, strategy, layout.get(seat.getSeatNumber()),
+                    matchingIds.contains(seat.getId()))).toList());
             // Initial search has no ages yet. Recheck exact seat demand after passenger details are entered.
             enoughSeats = enoughSeats && !availability.availableFares(available, 1).isEmpty();
-            var strategy = strategies.getStrategy(fare.getTransportType());
-            boolean allowAuto = strategy.supportsAutomaticSeat() && TripInventory.uniformBase(seats);
-            automaticAllowed.add(allowAuto);
+            automaticForSingle.add(strategy.assignsSeatAutomatically(fare, 1));
             for (TripSeat seat : available) prices.put(seat.getId(), quotes(seat, false, strategy));
-            automaticPrices.put(fare.getId(), quotes(fare, true, strategy));
-            if (allowAuto) {
-                if (preselectSeats) {
-                    for (PassengerDto passenger : request.getPassengers()) {
-                        if (returning) passenger.setReturnSeatNumber(BookingFare.AUTO_SEAT);
-                        else passenger.setSeatNumber(BookingFare.AUTO_SEAT);
-                    }
-                }
+            var lowest = TripInventory.lowestBaseSeats(available);
+            automaticPrices.put(fare.getId(), quotes(lowest.isEmpty() ? fare : lowest.get(0), true, strategy));
+            if (preselectSeats && strategy.assignsSeatAutomatically(fare, request.getPassengers().size())) {
+                PassengerDto passenger = request.getPassengers().get(0);
+                if (returning) passenger.setReturnSeatNumber(BookingFare.AUTO_SEAT);
+                else passenger.setSeatNumber(BookingFare.AUTO_SEAT);
             }
         }
         List<PassengerType> passengerTypes = outbound.getTransportType() == TransportType.AIR
                 ? List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT)
                 : List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT, PassengerType.STUDENT, PassengerType.SENIOR);
-        return new BookingForm(outbound, fares, legs, automaticAllowed, prices, automaticPrices, enoughSeats, passengerTypes);
+        return new BookingForm(outbound, fares, legs, automaticForSingle, prices, automaticPrices, enoughSeats, passengerTypes);
     }
 
     private Map<PassengerType, BookingFare> quotes(TripSeat ticket, boolean automatic,
@@ -153,9 +149,19 @@ public class BookingPageService {
         return amounts;
     }
 
-    public record SeatOption(Long id, String number, java.math.BigDecimal fee, boolean inFare, boolean free) {}
+    public record SeatOption(Long id, String number, String fareClass, String fareLabel,
+                             java.math.BigDecimal basePrice, java.math.BigDecimal fee, boolean window, TrainBerth berth,
+                             SeatProximity.Position position,
+                             boolean inFare, boolean free) {
+        static SeatOption from(TripSeat seat, com.dulich.ticketmanagement.service.strategy.TicketStrategy strategy,
+                               SeatProximity.Position position, boolean inFare) {
+            return new SeatOption(seat.getId(), seat.getSeatNumber(), seat.getSeatClass(), FareBenefits.label(seat),
+                    seat.getBasePrice(), strategy.selectedSeatFee(seat), strategy.isWindowSeat(seat), TrainBerth.from(seat),
+                    position, inFare, seat.getStatus() == TicketStatus.AVAILABLE);
+        }
+    }
 
-    public record BookingForm(TripSeat outbound, List<TripSeat> fares, List<List<SeatOption>> legs, List<Boolean> automaticAllowed,
+    public record BookingForm(TripSeat outbound, List<TripSeat> fares, List<List<SeatOption>> legs, List<Boolean> automaticForSingle,
                               Map<Long, Map<PassengerType, BookingFare>> seatPrices,
                               Map<Long, Map<PassengerType, BookingFare>> automaticPrices, boolean enoughSeats,
                               List<PassengerType> passengerTypes) {
@@ -165,7 +171,12 @@ public class BookingPageService {
     }
 
     public PaymentReview paymentReview(Reservation reservation) {
-        return PaymentReview.from(reservation);
+        return PaymentReview.from(reservation, fare -> SeatProximity.layout(tripSeats(fare)));
+    }
+
+    private List<TripSeat> tripSeats(TripSeat fare) {
+        return catalog.getTicketsByVehicle(fare.getVehicleCode(), fare.getDepartureTime()).stream()
+                .filter(seat -> java.util.Objects.equals(seat.getTrip().getId(), fare.getTrip().getId())).toList();
     }
 
     public List<TicketLeg> issuedLegs(Reservation reservation) {

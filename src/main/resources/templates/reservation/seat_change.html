@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đổi ghế đang giữ · TobiGo</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/booking-v2.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+    <script type="module" th:src="@{/js/held-seat-change.js}"></script>
+</head>
+<body class="checkout-page">
+<header th:replace="~{fragments/booking_chrome :: checkout-header(3)}"></header>
+<main class="checkout-wrap seat-change-main" th:with="ticket=${change.ticket}, companion=${change.companion},
+      direction=${ticket.returning ? 'Chiều về' : 'Chiều đi'}">
+    <div class="checkout-intro">
+        <a class="checkout-back" th:href="@{/reservations/{code}/payment-step(code=${reservation.bookingCode})} + '#checkout-payment'">← Về thanh toán</a>
+        <h1 th:text="|Đổi ghế ${#strings.toLowerCase(direction)}|"></h1>
+        <p th:text="|${ticket.routeInfo} · ${ticket.displayVehicleCode} · ${ticket.seatClassDisplayName}|"></p>
+    </div>
+    <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
+    <section id="held-trip-alternatives" class="checkout-panel trip-alternatives" th:if="${change.noNearbyPair}"
+             aria-labelledby="held-trip-alternatives-title">
+        <h2 id="held-trip-alternatives-title" th:text="|Chuyến khác cùng hạng · ${direction}|"></h2>
+        <p>Chuyến này đã hết cặp chỗ liền nhau phù hợp. Nếu chọn chuyến khác, cả nhóm sẽ chuyển sang chuyến đó ở chiều này.</p>
+        <p th:if="${change.alternatives.empty}">Chưa tìm thấy chuyến cùng hạng có đủ chỗ cho nhóm và cặp chỗ liền nhau.</p>
+        <article class="trip-alternative" th:each="quote : ${change.alternatives}" th:attr="data-held-trip-alternative=${quote.plan.trip.trip.id}">
+            <div th:replace="~{reservation/seat_map :: alternativeTrip(${quote.plan})}"></div>
+            <strong th:text="|Tổng đơn sau khi đổi ${@moneyFormatter.vnd(quote.groupTotal)}|"></strong>
+            <form method="post" th:action="@{/reservations/{code}/seat-change-trip(code=${reservation.bookingCode})}">
+                <input type="hidden" name="ticketId" th:value="${ticket.id}">
+                <input type="hidden" name="replacementTripId" th:value="${quote.plan.trip.trip.id}">
+                <input type="hidden" name="reviewVersion" th:value="${quote.version}">
+                <button type="submit" class="btn btn-outline btn-sm">Chọn chuyến và giữ chỗ</button>
+            </form>
+        </article>
+        <section th:if="${change.alternatives.empty}" aria-labelledby="held-fare-alternatives-title">
+            <h2 id="held-fare-alternatives-title" th:text="|Hạng khác trên chuyến này · ${direction}|"></h2>
+            <p th:if="${change.fareAlternatives.empty}">Chuyến này chưa có hạng khác đủ chỗ cho cả nhóm.</p>
+            <article class="trip-alternative" th:each="quote : ${change.fareAlternatives}"
+                     th:attr="data-held-fare-alternative=${quote.plan.trip.seatClass}">
+                <div th:replace="~{reservation/seat_map :: alternativeFare(${quote.plan})}"></div>
+                <dl th:replace="~{reservation/seat_map :: fareComparison(${quote.plan.total}, ${quote.difference})}"></dl>
+                <strong th:text="|Tổng đơn sau khi đổi ${@moneyFormatter.vnd(quote.groupTotal)}|"></strong>
+                <form method="post" th:action="@{/reservations/{code}/seat-change-trip(code=${reservation.bookingCode})}">
+                    <input type="hidden" name="ticketId" th:value="${ticket.id}">
+                    <input type="hidden" name="replacementFare" th:value="${quote.plan.trip.seatClass}">
+                    <input type="hidden" name="reviewVersion" th:value="${quote.version}">
+                    <button type="submit" class="btn btn-outline btn-sm">Chọn hạng và giữ chỗ</button>
+                </form>
+            </article>
+        </section>
+    </section>
+    <form id="held-seat-change" class="checkout-panel" method="post"
+          th:action="@{/reservations/{code}/seat-change(code=${reservation.bookingCode})}"
+          th:attr="data-transport=${ticket.transportType.name()},data-companion-seat=${companion.seatNumber},
+                   data-companion-seat-id=${companion.seat.id},data-child-name=${ticket.passengerName},data-companion-name=${companion.passengerName}">
+        <input type="hidden" name="ticketId" th:value="${ticket.id}">
+        <input type="hidden" name="previousSeatId" th:value="${ticket.seat.id}">
+        <input type="hidden" name="replacementId">
+        <input type="hidden" name="quotedFare">
+        <input type="hidden" name="previousCompanionSeatId">
+        <input type="hidden" name="companionReplacementId">
+        <p><strong th:text="${ticket.passengerName}"></strong> đang giữ chỗ <strong th:text="${ticket.seatNumber}"></strong>.</p>
+        <p>Người đi kèm <strong th:text="${companion.passengerName}"></strong> ở chỗ <strong th:text="${companion.seatNumber}"></strong>.</p>
+        <p th:if="${change.quotes.empty}">Hiện chưa có chỗ trống cùng hạng trên chiều này.</p>
+        <p th:unless="${change.noNearbyPair}" data-no-nearby-seat hidden>Chưa tìm được chỗ trống cạnh người đi kèm trên sơ đồ chiều này.</p>
+        <section class="seat-pair-options" th:unless="${change.pairs.empty}" aria-labelledby="held-seat-pair-title">
+            <h2 id="held-seat-pair-title">Đổi cả hai ghế</h2>
+            <p>Chọn một cặp chỗ liền nhau cho trẻ và người đi kèm.</p>
+            <div class="seat-pair-list">
+                <button type="button" th:each="pair : ${change.pairs}" class="seat-pair-option" data-seat-pair aria-pressed="false"
+                        th:attr="data-child-id=${pair.childId},data-child-seat=${pair.childSeat},data-companion-id=${pair.companionId},
+                                 data-companion-seat=${pair.companionSeat},data-fare=${pair.fare},data-total=${pair.groupTotal}">
+                    <strong th:text="|${ticket.passengerName} · ${pair.childSeat}|"></strong>
+                    <span th:text="|${companion.passengerName} · ${pair.companionSeat}|"></span>
+                    <small th:text="|Tổng đơn ${@moneyFormatter.vnd(pair.groupTotal)}|"></small>
+                </button>
+            </div>
+        </section>
+        <p class="seat-legend" th:unless="${change.quotes.empty}">
+            <span>Còn trống</span><span>Đang chọn</span><span>Không khả dụng</span>
+            <span data-nearby-legend>Chỗ gần người đi kèm</span>
+        </p>
+        <div class="seat-train-overview" data-train-overview hidden></div>
+        <div class="seat-tabs" data-seat-tabs role="tablist" aria-label="Toa tàu" hidden></div>
+        <div id="seat-map-panel" data-seat-map></div>
+
+        <div class="seat-dialog-footer seat-change-confirmation">
+            <div class="seat-draft" role="status">
+                <strong data-held-seat-choice>Chọn chỗ mới</strong>
+                <span data-held-seat-price></span>
+                <span data-held-seat-total></span>
+            </div>
+            <button type="submit" class="btn seat-confirm" disabled>Xác nhận đổi ghế</button>
+        </div>
+    </form>
+    <template th:replace="~{reservation/seat_map :: inventory(${change.seats}, 0, false)}"></template>
+    <template id="held-seat-quotes">
+        <span th:each="quote : ${change.quotes}" th:attr="data-id=${quote.key},data-fare=${quote.value.fare},data-total=${quote.value.groupTotal},data-nearby=${quote.value.nearby}"></span>
+    </template>
+</main>
+</body>
+</html>

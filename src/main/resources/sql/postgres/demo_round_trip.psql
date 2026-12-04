@@ -7,65 +7,61 @@ SELECT pg_advisory_xact_lock(hashtext('tobigo:catalog-sample-inventory'));
 
 DO $$
 BEGIN
-    IF obj_description(to_regnamespace('tobigo'), 'pg_namespace') IS DISTINCT FROM 'TobiGo schema 10.2' THEN
-        RAISE EXCEPTION 'Expected TobiGo PostgreSQL schema 10.2';
+    IF COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace'), '') NOT IN ('TobiGo schema 10.2', 'TobiGo schema 10.3') THEN
+        RAISE EXCEPTION 'Expected TobiGo PostgreSQL schema 10.2 or 10.3';
     END IF;
 END $$;
 
-CREATE TEMP TABLE demo_schedule ON COMMIT DROP AS
+-- The versioned demo codes give the new layout its own inventory and preserve existing trips.
 WITH routes(kind, code, vehicle, origin, destination, hour_local, duration, base_fare) AS (
     VALUES
-        ('AIR',   'VN320', 'Vietnam Airlines', 'Hà Nội (HAN)', 'TP. Hồ Chí Minh (SGN)',
-         time '08:35', interval '2 hours 10 minutes', 1290000),
-        ('AIR',   'VN321', 'Vietnam Airlines', 'TP. Hồ Chí Minh (SGN)', 'Hà Nội (HAN)',
-         time '16:10', interval '2 hours 10 minutes', 1350000),
-        ('TRAIN', 'SE7', 'Tàu Thống Nhất SE7', 'Ga Hà Nội', 'Ga Đà Nẵng',
-         time '08:40', interval '16 hours', 540000),
-        ('TRAIN', 'SE8', 'Tàu Thống Nhất SE8', 'Ga Đà Nẵng', 'Ga Hà Nội',
-         time '15:10', interval '16 hours', 560000)
-)
-SELECT kind, code, vehicle, origin, destination, base_fare, departure, departure + duration AS arrival
-FROM routes
-CROSS JOIN generate_series(0, 6) AS days(offset_days)
-CROSS JOIN LATERAL (
-    SELECT GREATEST(DATE '2026-12-14', (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) + offset_days + hour_local AS departure
-) times;
-
-CREATE TEMP TABLE demo_new_trips ON COMMIT DROP AS
-WITH inserted AS (
+        ('AIR', 'DEMO-VN320-40', 'Vietnam Airlines · 40 ghế', 'Hà Nội (HAN)', 'TP. Hồ Chí Minh (SGN)',
+         time '09:00', interval '2 hours', 1500000),
+        ('AIR', 'DEMO-VN321-40', 'Vietnam Airlines · 40 ghế', 'TP. Hồ Chí Minh (SGN)', 'Hà Nội (HAN)',
+         time '16:00', interval '2 hours', 1450000),
+        ('TRAIN', 'DEMO-SE7-60', 'Tàu Thống Nhất SE7 · 4 toa', 'Ga Hà Nội', 'Ga Đà Nẵng',
+         time '08:00', interval '16 hours', 0),
+        ('TRAIN', 'DEMO-SE8-60', 'Tàu Thống Nhất SE8 · 4 toa', 'Ga Đà Nẵng', 'Ga Hà Nội',
+         time '14:00', interval '16 hours', 0)
+), schedule AS (
+    SELECT kind, code, vehicle, origin, destination, departure, departure + duration AS arrival
+    FROM routes CROSS JOIN generate_series(0, 6) AS days(offset_days)
+    CROSS JOIN LATERAL (
+        SELECT GREATEST(DATE '2026-12-14', (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+            + offset_days + hour_local AS departure
+    ) times
+), new_trips AS (
     INSERT INTO tobigo.chuyendi (loai_phuong_tien, so_hieu_chuyen, ten_phuong_tien, diem_di, diem_den, gio_di, gio_den)
-    SELECT kind, code, vehicle, origin, destination, departure, arrival FROM demo_schedule
+    SELECT kind, code, vehicle, origin, destination, departure, arrival FROM schedule
     ON CONFLICT (loai_phuong_tien, so_hieu_chuyen, gio_di, diem_di, diem_den) DO NOTHING
-    RETURNING id, loai_phuong_tien, so_hieu_chuyen, diem_di, diem_den, gio_di
-)
-SELECT i.id, i.loai_phuong_tien AS kind, d.base_fare
-FROM inserted i
-JOIN demo_schedule d ON (i.loai_phuong_tien, i.so_hieu_chuyen, i.diem_di, i.diem_den, i.gio_di)
-    = (d.kind, d.code, d.origin, d.destination, d.departure);
-
-WITH positions(kind, seat, fare_class, premium, seat_fee) AS (
-    SELECT 'AIR', row_no || letter, 'ECONOMY', 0,
-           CASE WHEN letter IN ('A','F') THEN 45000 ELSE 0 END
-    FROM generate_series(12,15) AS rows(row_no)
-    CROSS JOIN (VALUES ('A'),('B'),('C'),('D'),('E'),('F')) AS letters(letter)
+    RETURNING id, so_hieu_chuyen
+), positions(kind, seat, fare_class, fare_amount, seat_fee) AS (
+    SELECT 'AIR', n || letter,
+        CASE WHEN n=1 THEN 'FIRST' WHEN n<=3 THEN 'BUSINESS' ELSE 'ECONOMY' END,
+        CASE WHEN n=1 THEN 1800000 WHEN n<=3 THEN 900000 ELSE 0 END,
+        CASE WHEN n=4 THEN 90000 WHEN n>=5 THEN 40000 ELSE 0 END
+    FROM generate_series(1,8) AS rows(n)
+    CROSS JOIN (VALUES('A'),('B'),('C'),('D'),('E'),('F')) letters(letter)
+    WHERE (n=1 AND letter IN ('A','F'))
+        OR (n BETWEEN 2 AND 3 AND letter IN ('A','C','D','F')) OR n>=4
     UNION ALL
-    SELECT 'AIR', '1' || letter, 'BUSINESS', 850000, 0
-    FROM (VALUES ('A'),('B'),('C'),('D'),('E'),('F')) AS letters(letter)
+    SELECT 'TRAIN', 'Toa ' || carriage || ' - Ghế ' || n, fare_class, price, 0
+    FROM (VALUES(1,'HARD_SEAT',24,450000),(2,'SOFT_SEAT',16,650000)) coaches(carriage,fare_class,capacity,price)
+    CROSS JOIN LATERAL generate_series(1,capacity) seats(n)
     UNION ALL
-    SELECT 'TRAIN', 'Toa ' || carriage || ' - Ghế ' || seat_no, 'SOFT_SEAT', 0, 0
-    FROM generate_series(1,2) AS carriages(carriage)
-    CROSS JOIN generate_series(1,20) AS seats(seat_no)
-    UNION ALL
-    SELECT 'TRAIN', 'Toa 3 - Giường ' || berth_number, 'SLEEPER_4', 290000, 0
-    FROM generate_series(1,16) AS berths(berth_number)
+    SELECT 'TRAIN', 'Toa ' || carriage || ' - Giường ' || n, fare_class,
+        CASE ((n-1)/2)%tiers WHEN 0 THEN lower_price WHEN 1 THEN middle_price ELSE upper_price END, 0
+    FROM (VALUES(3,'SLEEPER_6',3,950000,880000,800000),
+                (4,'SLEEPER_4',2,1250000,1150000,1150000)) coaches(carriage,fare_class,tiers,lower_price,middle_price,upper_price)
+    CROSS JOIN LATERAL generate_series(1,tiers*4) berths(n)
 ), new_seats AS (
     INSERT INTO tobigo.chochuyen (chuyen_di_id, so_ghe, hang_ve, gia_goc, phu_phi)
-    SELECT t.id, p.seat, p.fare_class, t.base_fare + p.premium, p.seat_fee
-    FROM demo_new_trips t JOIN positions p ON t.kind=p.kind
+    SELECT t.id, p.seat, p.fare_class, r.base_fare+p.fare_amount, p.seat_fee
+    FROM new_trips t JOIN routes r ON t.so_hieu_chuyen=r.code JOIN positions p ON p.kind=r.kind
     RETURNING chuyen_di_id
 )
-SELECT t.kind, count(DISTINCT t.id) AS added_trips, count(s.chuyen_di_id) AS added_seats
-FROM demo_new_trips t JOIN new_seats s ON s.chuyen_di_id=t.id
-GROUP BY t.kind ORDER BY t.kind;
+SELECT r.kind, count(DISTINCT t.id) AS added_trips, count(s.chuyen_di_id) AS added_seats
+FROM new_trips t JOIN routes r ON t.so_hieu_chuyen=r.code JOIN new_seats s ON s.chuyen_di_id=t.id
+GROUP BY r.kind ORDER BY r.kind;
 
 COMMIT;

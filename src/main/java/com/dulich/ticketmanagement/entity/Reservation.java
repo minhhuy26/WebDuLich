@@ -98,7 +98,7 @@ public class Reservation {
     @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="nguoi_duyet_id")
     private User approvedBy;
     @Column(name="ngay_duyet") private LocalDateTime approvedAt;
-    @OneToMany(mappedBy="reservation",cascade={CascadeType.PERSIST,CascadeType.MERGE})
+    @OneToMany(mappedBy="reservation",cascade={CascadeType.PERSIST,CascadeType.MERGE,CascadeType.REFRESH})
     @OrderBy("sequence ASC")
     private List<BookingPassenger> passengers=new ArrayList<>();
     @Column(name = "ngay_tao", nullable = false, updatable = false)

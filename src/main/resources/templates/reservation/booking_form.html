@@ -7,7 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/booking-v2.css}">
     <script th:src="@{/js/app.js}" defer></script>
-    <script th:src="@{/js/booking-v2.js}" defer></script>
+    <script type="module" th:src="@{/js/booking-v2.js}"></script>
 </head>
 <body class="checkout-page">
     <header th:replace="~{fragments/booking_chrome :: checkout-header(2)}"></header>
@@ -17,11 +17,13 @@
                th:href="@{/catalog(type=${ticket.transportType},departurePlace=${ticket.departurePlace},arrivalPlace=${ticket.arrivalPlace},departureDate=${ticket.effectiveDepartureTime.toLocalDate()},roundTrip=${bookingRequest.roundTrip},returnDate=${bookingRequest.returnDate},passengers=${#lists.size(bookingRequest.passengers)})}">← Quay lại chọn chuyến</a>
             <div class="checkout-hold"><span class="hold-clock" aria-hidden="true"></span> Ghế được giữ tối đa <strong>15 phút</strong> sau khi bạn tiếp tục.</div>
             <h1>Thông tin đặt chỗ &amp; hành khách</h1>
-            <p>Điền thông tin liên hệ và kiểm tra từng hành khách trước khi tiếp tục thanh toán.</p>
+            <p>Điền thông tin liên hệ, chọn ghế và nhập thông tin hành khách trước khi tiếp tục thanh toán.</p>
         </div>
         <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+        <p id="checkout-trip-alternatives" th:if="${tripChanged}" class="alert alert-success" role="status"
+           th:text="${fareAlternativeApplied ? 'Đã đổi hạng vé cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.' : 'Đã chọn chuyến thay thế cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.'}"></p>
         <form id="checkoutForm" class="checkout-grid" method="post" th:action="@{/reservations/book}" th:object="${bookingRequest}"
-              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType}">
+              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType},data-max-passengers=${maxPassengers},data-minimum-solo-age=${minimumSoloAge},data-solo-age-message=${soloAgeMessage}">
             <input type="hidden" th:field="*{ticketId}">
             <input type="hidden" th:field="*{requestKey}">
             <input type="hidden" th:field="*{returnTicketId}">
@@ -38,6 +40,8 @@
             <input type="hidden" th:field="*{returnTripId}">
             <input type="hidden" th:field="*{returnSeatClass}">
             <input type="hidden" name="quotedTotal">
+            <input type="hidden" name="tripLeg" th:value="${tripChoice?.tripLeg}">
+            <input type="hidden" name="tripPassenger" th:value="${tripChoice?.tripPassenger}">
             <div class="checkout-fields">
                 <div class="alert alert-danger checkout-errors" role="alert" tabindex="-1" th:if="${#fields.hasAnyErrors()}">
                     <ul><li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li></ul>
@@ -66,19 +70,36 @@
                             <small id="email-error" class="field-error" data-field-error aria-live="polite" th:text="${#fields.hasErrors('customerEmail') ? #fields.errors('customerEmail')[0] : ''}"></small>
                         </div>
                     </div>
+                    <div class="checkout-party-seats" data-party-seats hidden>
+                        <h3>Ghế cho nhóm đi cùng</h3>
+                        <p id="party-seat-help" th:text="${ticket.transportType.name() == 'TRAIN' ? 'Số chỗ chiều đi quyết định số hành khách cần chỗ riêng. Cả nhóm dùng cùng hạng đã chọn trên từng chặng.' : 'Số ghế chiều đi quyết định số hành khách cần chỗ riêng.'}"></p>
+                        <div class="checkout-input-grid">
+                            <button type="button" class="checkout-seat-button" th:each="fare, leg : ${fares}"
+                                    th:data-party-leg="${leg.index}" th:disabled="${!enoughSeats}"
+                                    aria-haspopup="dialog" aria-describedby="party-seat-help">
+                                <span><strong th:text="${fares.size() == 1 ? 'Ghế trên chuyến' : (leg.first ? 'Ghế chiều đi' : 'Ghế chiều về')}">Ghế trên chuyến</strong>
+                                    <small data-party-seat-caption>Chưa chọn ghế</small></span>
+                                <span class="seat-button-action" data-party-seat-action>Chọn nhiều ghế</span>
+                            </button>
+                        </div>
+                        <p class="checkout-party-count" data-party-count role="status"></p>
+                    </div>
                 </section>
                 <section class="checkout-panel" aria-labelledby="pax-heading">
                     <div class="checkout-panel-title"><span class="section-number" aria-hidden="true">2</span><div>
                         <h2 id="pax-heading">Danh sách hành khách</h2>
-                        <p>Nhập tên và ngày sinh theo giấy tờ dùng khi đi.</p>
+                        <p>Nhập tên và ngày sinh theo giấy tờ dùng khi đi. Tuổi được tính vào ngày khởi hành.</p>
                         <p th:text="${ticket.transportType.name() == 'AIR' ? 'Máy bay: em bé từ 7 ngày đến dưới 2 tuổi đi cùng, không có ghế riêng; trẻ em từ 2 đến dưới 12 tuổi; từ 12 tuổi tính giá người lớn.' : 'Tàu hỏa: dưới 6 tuổi đi chung chỗ được miễn vé, hoặc mua chỗ riêng theo giá trẻ em; từ 6 đến dưới 10 tuổi giảm 25%; từ 10 tuổi tính giá người lớn.'}"></p>
-                        <p>Trẻ nhỏ cần người đi kèm từ đủ 18 tuổi.</p>
+                        <p>Chọn người đi kèm từ đủ 18 tuổi trong cùng đơn cho từng trẻ.</p>
                     </div></div>
                     <label class="copy-booker"><input type="checkbox" th:field="*{bookerIsPassenger}">
                         <span><strong>Tôi là hành khách</strong><small>Tự động điền họ tên cho hành khách đầu tiên</small></span>
                     </label>
                     <div class="checkout-passenger" th:each="p, i : *{passengers}" th:data-passenger="${i.index}" th:with="path=|passengers[${i.index}]|">
-                        <h3 th:text="|Hành khách ${i.count}|">Hành khách 1</h3>
+                        <div class="checkout-passenger-heading">
+                            <h3 th:text="|Hành khách ${i.count}|">Hành khách 1</h3>
+                            <button type="button" class="checkout-party-link" data-remove-shared hidden>Bỏ trẻ đi chung chỗ</button>
+                        </div>
                         <div class="checkout-input-grid">
                             <div class="checkout-field checkout-full">
                                 <label th:for="|passengers${i.index}.fullName|"> Họ tên hành khách <span>*</span></label>
@@ -109,9 +130,12 @@
                             </div>
                             <div class="checkout-field">
                                 <label th:for="|passengers${i.index}.passengerType|">Đối tượng hành khách <span>*</span></label>
-                                <select th:field="*{passengers[__${i.index}__].passengerType}" class="form-select pax-type">
-                                    <option th:each="type : ${passengerTypes}" th:value="${type}" th:text="${ticket.transportType.name() == 'TRAIN' and type.name() == 'INFANT' ? 'Trẻ dưới 6 tuổi' : type.displayName}"></option>
+                                <select th:field="*{passengers[__${i.index}__].passengerType}" class="form-select pax-type" required>
+                                    <option value="" disabled hidden>Chọn đối tượng</option>
+                                    <option th:each="type : ${passengerTypes}" th:value="${type}" th:text="${type.bookingLabel(ticket.transportType)}"
+                                            th:disabled="${bookingRequest.passengers.size() == 1 and (type.name() == 'CHILD' or type.name() == 'INFANT')}"></option>
                                 </select>
+                                <small class="field-help" data-solo-age-help th:hidden="${bookingRequest.passengers.size() != 1}" th:text="${soloAgeMessage}"></small>
                                 <small class="field-error" data-field-error aria-live="polite" th:text="${#strings.listJoin(#fields.errors(path + '.passengerType'), ' ')}"></small>
                             </div>
                             <div class="checkout-field">
@@ -120,16 +144,17 @@
                                 <small class="field-error" data-field-error aria-live="polite" th:text="${#strings.listJoin(#fields.errors(path + '.idCard'), ' ')}"></small>
                             </div>
                             <div class="checkout-field checkout-full">
-                                <label th:for="|passengers${i.index}.accompanyingPassengerIndex|">Người đi kèm (dành cho trẻ nhỏ)</label>
+                                <label th:for="|passengers${i.index}.accompanyingPassengerIndex|">Người đi kèm từ đủ 18 tuổi <span>*</span></label>
                                 <select th:field="*{passengers[__${i.index}__].accompanyingPassengerIndex}" class="form-select pax-companion">
                                     <option value="">Chọn người đi kèm từ đủ 18 tuổi</option>
                                     <option th:each="other, j : *{passengers}" th:if="${j.index != i.index}" th:value="${j.index}" th:text="|Hành khách ${j.count}|"></option>
                                 </select>
+                                <small class="field-help" data-companion-help hidden>Nhập ngày sinh của người đi kèm để hiện người đủ 18 tuổi.</small>
                                 <small class="field-error" data-field-error aria-live="polite"></small>
                             </div>
                             <div th:if="${ticket.transportType.name() == 'TRAIN'}" class="checkout-field checkout-full">
                                 <label><input type="checkbox" class="pax-separate" th:field="*{passengers[__${i.index}__].separateSeat}"> Mua chỗ riêng cho trẻ dưới 6 tuổi (giá trẻ em)</label>
-                                <small class="field-help">Đi chung chỗ được miễn vé, tối đa 2 trẻ mỗi người lớn.</small>
+                                <small class="field-help">Trẻ ngồi chung không giữ thêm chỗ và được miễn vé. Tối đa 2 trẻ mỗi người lớn.</small>
                             </div>
                             <div class="checkout-field checkout-full" th:if="${ticket.transportType.name() == 'AIR'}">
                                 <label th:for="|passengers${i.index}.baggageKg|">Mua thêm hành lý ký gửi</label>
@@ -152,10 +177,34 @@
                             </div>
                         </div>
                     </div>
+                    <button type="button" class="checkout-party-link checkout-add-shared" data-add-shared hidden>+ Thêm trẻ đi chung chỗ</button>
                 </section>
             </div>
             <aside class="checkout-panel checkout-summary" aria-labelledby="trip-heading">
                 <h2 id="trip-heading">Tóm tắt hành trình</h2>
+                <section id="checkout-trip-alternatives" class="trip-alternatives" th:if="${tripAlternatives != null and tripChanged != true}"
+                         aria-labelledby="checkout-trip-alternatives-title">
+                    <h3 id="checkout-trip-alternatives-title" th:text="${tripChoice.tripLeg == 1 ? 'Chuyến khác cùng hạng · Chiều về' : 'Chuyến khác cùng hạng · Chiều đi'}"></h3>
+                    <p th:if="${tripAlternatives.empty}">Chưa tìm thấy chuyến cùng hạng có đủ chỗ cho nhóm và cặp chỗ liền nhau.</p>
+                    <article class="trip-alternative" th:each="plan : ${tripAlternatives}" th:attr="data-trip-alternative=${plan.trip.trip.id}">
+                        <div th:replace="~{reservation/seat_map :: alternativeTrip(${plan})}"></div>
+                        <small th:text="|Tổng chiều này ${@moneyFormatter.vnd(plan.total)}|"></small>
+                        <button type="submit" class="btn btn-outline btn-sm" data-draft-trip-action name="replacementTripId"
+                                th:value="${plan.trip.trip.id}" th:formaction="@{/reservations/seat-alternatives} + '#checkout-trip-alternatives'">Chọn chuyến này</button>
+                    </article>
+                    <section th:if="${tripAlternatives.empty}" aria-labelledby="checkout-fare-alternatives-title">
+                        <h3 id="checkout-fare-alternatives-title" th:text="${tripChoice.tripLeg == 1 ? 'Hạng khác trên chuyến này · Chiều về' : 'Hạng khác trên chuyến này · Chiều đi'}"></h3>
+                        <p th:if="${fareAlternatives.empty}">Chuyến này chưa có hạng khác đủ chỗ cho cả nhóm.</p>
+                        <article class="trip-alternative" th:each="option : ${fareAlternatives}"
+                                 th:attr="data-draft-fare-alternative=${option.plan.trip.seatClass}">
+                            <div th:replace="~{reservation/seat_map :: alternativeFare(${option.plan})}"></div>
+                            <dl th:replace="~{reservation/seat_map :: fareComparison(${option.plan.total}, ${option.difference})}"></dl>
+                            <button type="submit" class="btn btn-outline btn-sm" data-draft-trip-action name="replacementFare"
+                                    th:value="${option.plan.trip.seatClass}" th:formaction="@{/reservations/seat-alternatives} + '#checkout-trip-alternatives'">Chọn hạng này</button>
+                        </article>
+                    </section>
+                </section>
+                <div class="checkout-summary-scroll" tabindex="0" role="region" aria-label="Giá vé theo chiều và hành khách">
                 <section class="checkout-trip" th:each="fare, leg : ${fares}" th:attr="data-leg=${leg.index},data-fare=${fare.id}">
                     <div class="checkout-trip-top">
                         <span th:text="${leg.first ? 'Chiều đi' : 'Chiều về'}">Chiều đi</span>
@@ -171,25 +220,52 @@
                     <div class="checkout-trip-class" th:text="${fare.seatClassDisplayName}"></div>
                     <p class="checkout-trip-notice" th:if="${includedBaggage[leg.index] > 0}"
                        th:text="|Đã gồm ${includedBaggage[leg.index]} kg ký gửi mỗi hành khách có chỗ riêng.|"></p>
-                    <ul class="checkout-trip-seats" data-summary-seats aria-label="Chỗ theo hành khách"></ul>
                     <p th:if="${fare.scheduleNotice != null}" class="checkout-trip-notice" th:text="${fare.scheduleNotice}"></p>
+                    <ul class="checkout-trip-travelers" data-summary-travelers aria-label="Giá theo hành khách"></ul>
                 </section>
                 <p class="checkout-baggage-note" th:if="${ticket.transportType.name() == 'TRAIN'}">Hành lý xách tay miễn phí theo quy định đường sắt (tối đa 20kg).</p>
-                <dl class="checkout-price">
-                    <div><dt th:text="|Giá vé cơ bản (x${bookingRequest.passengers.size()} khách)|">Giá vé cơ bản</dt><dd data-price="base">—</dd></div>
-                    <div><dt>Thuế &amp; phí dịch vụ</dt><dd data-price="service">—</dd></div>
-                    <div><dt>Phí chọn ghế</dt><dd data-price="seat">0 đ</dd></div>
-                    <div th:if="${ticket.transportType.name() == 'AIR'}"><dt>Phí hành lý ký gửi</dt><dd data-price="baggage">0 đ</dd></div>
+                <details class="fare-group-breakdown">
+                    <summary>Tổng theo khoản</summary>
+                    <dl class="checkout-price">
+                        <div><dt data-party-price-label th:text="|Giá vé cơ bản (×${bookingRequest.passengers.size()} khách)|">Giá vé cơ bản</dt><dd data-price="base">—</dd></div>
+                        <div><dt>Thuế &amp; phí dịch vụ</dt><dd data-price="service">—</dd></div>
+                        <div><dt>Phí chọn chỗ</dt><dd data-price="seat">—</dd></div>
+                        <div th:if="${ticket.transportType.name() == 'AIR'}"><dt>Phí hành lý ký gửi</dt><dd data-price="baggage">—</dd></div>
+                    </dl>
+                </details>
+                </div>
+                <dl class="checkout-leg-totals" th:if="${fares.size() > 1}">
+                    <div class="checkout-leg-subtotal" th:each="fare, leg : ${fares}">
+                        <dt th:text="${leg.first ? 'Tạm tính chiều đi' : 'Tạm tính chiều về'}"></dt>
+                        <dd th:data-summary-leg-total="${leg.index}">—</dd>
+                    </div>
                 </dl>
-                <div class="checkout-total"><span>Tổng thanh toán</span><strong id="dynamicTotalAmount" aria-live="polite">—</strong></div>
+                <div class="checkout-total"><span data-group-total-label>Tổng thanh toán</span><strong id="dynamicTotalAmount" aria-live="polite">—</strong></div>
                 <p class="checkout-total-note" data-total-note hidden>Chọn đủ vị trí ghế để xác định tổng tiền.</p>
+                <div class="seat-proximity-warning" data-seat-warnings role="status" hidden>
+                    <strong>Kiểm tra chỗ của trẻ đi cùng</strong>
+                    <ul></ul>
+                </div>
                 <p class="checkout-error" th:unless="${enoughSeats}">Chuyến không còn đủ chỗ. Vui lòng chọn chuyến hoặc hạng vé khác.</p>
-                <button type="submit" class="btn checkout-cta" th:disabled="${!enoughSeats}">
+                <button type="submit" class="btn checkout-cta" data-booking-submit th:disabled="${!enoughSeats}">
                     <span th:text="${fareChanged == true ? 'Xác nhận giá mới và giữ chỗ' : 'Tiếp tục thanh toán'}">Tiếp tục thanh toán</span><span aria-hidden="true">→</span>
                 </button>
                 <p class="checkout-terms">Bằng việc nhấn tiếp tục, bạn đồng ý với <a th:href="@{/policies}">Điều khoản &amp; Chính sách của TobiGo</a>.</p>
             </aside>
         </form>
+        <template id="checkoutTravelerPrice">
+            <li class="checkout-traveler-price">
+                <div class="checkout-traveler-heading"><strong data-summary-name></strong><strong data-summary-passenger-total>—</strong></div>
+                <p class="checkout-traveler-seat" data-summary-seat></p>
+                <p class="checkout-traveler-seat" data-summary-companion hidden></p>
+                <dl class="traveler-price-lines">
+                    <div><dt>Giá vé</dt><dd data-summary-price="base">—</dd></div>
+                    <div><dt>Phí dịch vụ</dt><dd data-summary-price="service">—</dd></div>
+                    <div><dt>Phí chọn chỗ</dt><dd data-summary-price="seat">—</dd></div>
+                    <div th:if="${ticket.transportType.name() == 'AIR'}"><dt data-summary-baggage-label>Phí hành lý</dt><dd data-summary-price="baggage">—</dd></div>
+                </dl>
+            </li>
+        </template>
         <dialog id="seatDialog" class="checkout-seat-dialog" aria-labelledby="seat-title"
                 th:classappend="${ticket.transportType.name() == 'AIR' ? ' seat-dialog-air' : ''}">
             <div class="seat-dialog-head">
@@ -197,8 +273,19 @@
                 <button type="button" class="seat-dialog-close" aria-label="Đóng sơ đồ ghế">×</button>
             </div>
             <div class="seat-dialog-body">
-                <p class="seat-legend"><span>Còn trống</span><span>Đang chọn</span><span>Không khả dụng</span><span data-other-fare-legend hidden>Khác hạng hoặc giá vé</span></p>
-                <button type="button" class="seat-auto" data-auto-seat>Phân chỗ khi check-in <strong>0 đ</strong></button>
+                <p class="seat-party-help" data-seat-party-help hidden></p>
+                <button type="button" class="checkout-party-link" data-suggest-party-seats hidden>Gợi ý chỗ cạnh người đi kèm</button>
+                <p class="seat-party-help" data-seat-suggestion role="status" hidden></p>
+                <section class="seat-pair-options" data-checkout-pairs aria-labelledby="checkout-seat-pair-title" hidden>
+                    <h3 id="checkout-seat-pair-title">Đổi cả hai ghế</h3>
+                    <p>Không còn chỗ trống cạnh người đi kèm. Chọn một cặp chỗ liền nhau trên chiều này.</p>
+                    <div class="seat-pair-list" data-checkout-pair-list></div>
+                    <p data-checkout-no-pair hidden>Hiện chưa có cặp chỗ liền nhau cùng hạng để đổi.</p>
+                    <button type="submit" class="seat-warning-action" form="checkoutForm" data-draft-trip-action data-find-alternative-trip hidden
+                            th:formaction="@{/reservations/seat-alternatives} + '#checkout-trip-alternatives'">Xem phương án thay thế</button>
+                </section>
+                <p class="seat-legend"><span>Còn trống</span><span>Đang chọn</span><span>Không khả dụng</span><span data-window-legend hidden>Cửa sổ · có phụ phí</span><span data-other-fare-legend hidden>Khác hạng hoặc giá vé</span><span data-nearby-legend hidden>Chỗ gần người đi cùng</span></p>
+                <div class="seat-train-overview" data-train-overview hidden></div>
                 <div class="seat-tabs" data-seat-tabs role="tablist" aria-label="Toa tàu" hidden></div>
                 <div id="seat-map-panel" data-seat-map></div>
             </div>
@@ -207,9 +294,9 @@
                 <button type="button" class="btn seat-confirm" data-seat-confirm disabled>Xác nhận</button>
             </footer>
         </dialog>
-        <template th:each="seats, leg : ${legs}" th:attr="data-seat-inventory=${leg.index},data-allow-auto=${automaticAllowed[leg.index]}">
-            <span th:each="seat : ${seats}" th:attr="data-seat=${seat.number},data-id=${seat.id},data-fee=${seat.fee},data-in-fare=${seat.inFare},data-free=${seat.free}"></span>
-        </template>
+        <th:block th:each="seats, leg : ${legs}">
+            <template th:replace="~{reservation/seat_map :: inventory(${seats}, ${leg.index}, ${automaticForSingle[leg.index]})}"></template>
+        </th:block>
         <script type="application/json" id="bookingSeatQuotes" th:inline="javascript">/*[[${seatPrices}]]*/ {}</script>
         <script type="application/json" id="bookingBaseQuotes" th:inline="javascript">/*[[${automaticPrices}]]*/ {}</script>
         <script type="application/json" id="bookingBaggageQuotes" th:inline="javascript">/*[[${baggagePrices}]]*/ {}</script>

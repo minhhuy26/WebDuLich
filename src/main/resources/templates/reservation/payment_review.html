@@ -25,21 +25,31 @@
                     <br>Giờ theo lịch <del th:text="${#temporals.format(trip.departureTime, 'dd/MM/yyyy HH:mm')}"></del>
                 </p>
                 <ul class="payment-travelers">
-                    <li th:each="row : ${leg.tickets}" th:with="t=${row.ticket}" class="payment-traveler">
+                    <li th:each="row, traveler : ${leg.tickets}" th:with="t=${row.ticket}" class="payment-traveler" th:data-payment-traveler="${traveler.index}">
                         <div class="payment-traveler-name">
                             <strong th:text="${t.passengerName ?: 'Chưa có tên trong dữ liệu đã lưu'}"></strong>
                             <small th:text="${t.transportType.name() == 'TRAIN' and t.passengerType.name() == 'INFANT' ? 'Trẻ dưới 6 tuổi' : t.passengerType.displayName}"></small>
+                            <dl class="payment-traveler-details">
+                                <div><dt>Hạng vé</dt><dd th:text="${row.fareLabel}"></dd></div>
+                                <div><dt>Vị trí chỗ</dt><dd data-payment-seat th:text="${row.seatLabel()}"></dd></div>
+                                <div th:if="${row.companionName}"><dt>Người đi kèm</dt><dd data-payment-companion th:text="${row.companionName}"></dd></div>
+                            </dl>
                         </div>
-                        <dl class="payment-traveler-details">
-                            <div><dt>Hạng vé</dt><dd th:text="${row.fareLabel}"></dd></div>
-                            <div><dt>Vị trí chỗ</dt><dd th:text="${t.customerSeatLabel}"></dd></div>
-                            <div class="payment-traveler-amount"><dt>Thành tiền</dt><dd th:text="${@moneyFormatter.vnd(t.finalPrice)}"></dd></div>
+                        <dl class="traveler-price-lines payment-traveler-prices">
+                            <div><dt>Giá vé</dt><dd data-payment-passenger-price="base" th:text="${@moneyFormatter.vnd(t.basePrice)}"></dd></div>
+                            <div><dt>Phí dịch vụ</dt><dd data-payment-passenger-price="service" th:text="${@moneyFormatter.vnd(t.serviceFee)}"></dd></div>
+                            <div><dt>Phí chọn chỗ</dt><dd data-payment-passenger-price="seat" th:text="${@moneyFormatter.vnd(t.extraFee)}"></dd></div>
+                            <div th:if="${t.transportType.name() == 'AIR' or t.baggageFee.signum() != 0}">
+                                <dt th:text="${t.baggageKg > 0 ? 'Hành lý mua thêm (' + t.baggageKg + ' kg)' : 'Phí hành lý'}"></dt>
+                                <dd data-payment-passenger-price="baggage" th:text="${@moneyFormatter.vnd(t.baggageFee)}"></dd>
+                            </div>
+                            <div class="payment-traveler-amount"><dt>Thành tiền</dt><dd data-payment-passenger-price="total" th:text="${@moneyFormatter.vnd(t.finalPrice)}"></dd></div>
                         </dl>
                     </li>
                 </ul>
                 <p class="payment-leg-subtotal">
                     <span th:text="${leg.returning ? 'Tạm tính chiều về' : 'Tạm tính chiều đi'}"></span>
-                    <strong th:text="${@moneyFormatter.vnd(leg.subtotal)}"></strong>
+                    <strong data-payment-leg-subtotal th:text="${@moneyFormatter.vnd(leg.subtotal)}"></strong>
                 </p>
             </th:block>
         </section>
@@ -49,7 +59,24 @@
         <h2 id="payment-summary-title">Chi tiết thanh toán</h2>
         <p th:unless="${paymentReview.hasTickets()}" class="payment-muted">Đơn này chỉ còn tổng tiền đã lưu.</p>
         <dl class="payment-breakdown">
-            <th:block th:if="${paymentReview.hasTickets()}">
+            <th:block th:if="${paymentReview.hasTickets() and (paymentReview.legs.size() > 1 or paymentReview.recordedDifference.signum() != 0)}">
+                <div th:each="leg : ${paymentReview.legs}" th:unless="${leg.tickets.empty}">
+                    <dt th:text="${leg.returning ? 'Chiều về' : 'Chiều đi'}"></dt>
+                    <dd th:data-payment-leg-total="${leg.returning ? 'inbound' : 'outbound'}" th:text="${@moneyFormatter.vnd(leg.subtotal)}"></dd>
+                </div>
+                <div th:if="${paymentReview.recordedDifference.signum() != 0}">
+                    <dt>Chênh lệch theo đơn đã lưu</dt>
+                    <dd data-payment-price="recorded-difference" th:text="${@moneyFormatter.vnd(paymentReview.recordedDifference)}"></dd>
+                </div>
+            </th:block>
+            <div class="payment-breakdown-total">
+                <dt th:text="${reservation.passengerCount > 1 ? 'Tổng thanh toán cả nhóm' : 'Tổng thanh toán'}"></dt>
+                <dd id="reservation-ticket-value"><span id="payment-total-amount" th:text="${@moneyFormatter.number(reservation.totalAmount)}"></span> đ</dd>
+            </div>
+        </dl>
+        <details th:if="${paymentReview.hasTickets()}" class="fare-group-breakdown">
+            <summary>Tổng theo khoản</summary>
+            <dl class="payment-breakdown">
                 <div><dt>Tiền vé theo đối tượng</dt><dd data-payment-price="base" th:text="${@moneyFormatter.vnd(paymentReview.base)}"></dd></div>
                 <div><dt>Phí dịch vụ</dt><dd data-payment-price="service" th:text="${@moneyFormatter.vnd(paymentReview.service)}"></dd></div>
                 <div><dt>Phụ phí chọn chỗ</dt><dd data-payment-price="seat" th:text="${@moneyFormatter.vnd(paymentReview.seat)}"></dd></div>
@@ -57,21 +84,26 @@
                     <dt th:text="${reservation.transportType.name() == 'AIR' ? 'Hành lý ký gửi mua thêm' : 'Phí hành lý đã lưu'}"></dt>
                     <dd data-payment-price="baggage" th:text="${@moneyFormatter.vnd(paymentReview.baggage)}"></dd>
                 </div>
-                <div th:if="${paymentReview.recordedDifference.signum() != 0}">
-                    <dt>Chênh lệch theo tổng đã lưu</dt>
-                    <dd data-payment-price="recorded-difference" th:text="${@moneyFormatter.vnd(paymentReview.recordedDifference)}"></dd>
-                </div>
-            </th:block>
-            <div class="payment-breakdown-total">
-                <dt>Tổng thanh toán</dt>
-                <dd id="reservation-ticket-value"><span id="payment-total-amount" th:text="${@moneyFormatter.number(reservation.totalAmount)}"></span> đ</dd>
-            </div>
-        </dl>
+            </dl>
+        </details>
 
         <p id="payment-demo-description" class="payment-demo-note"><strong>Thanh toán mô phỏng</strong> · Thực thu 0 đ.</p>
-        <form method="post" th:action="@{/payments/process}" aria-describedby="payment-demo-description">
+        <div id="payment-seat-warnings" class="seat-proximity-warning" th:unless="${paymentReview.seatWarnings.empty}">
+            <strong>Kiểm tra chỗ của trẻ trước khi thanh toán</strong>
+            <ul>
+                <li th:each="warning : ${paymentReview.seatWarnings}" class="seat-warning-row"
+                    th:data-payment-seat-warning="${warning.returning ? 'inbound' : 'outbound'}">
+                    <span data-warning-message th:text="|${warning.returning ? 'Chiều về' : 'Chiều đi'} · ${warning.message()}|"></span>
+                    <a th:if="${canChangeHeldSeat}" class="seat-warning-action"
+                       th:href="@{/reservations/{code}/seat-change(code=${reservation.bookingCode},ticketId=${warning.ticketId})}"
+                       th:aria-label="|Đổi ghế ${warning.returning ? 'chiều về' : 'chiều đi'} cho ${warning.child}|">Đổi ghế</a>
+                </li>
+            </ul>
+        </div>
+        <form method="post" th:action="@{/payments/process}"
+              th:aria-describedby="${paymentReview.seatWarnings.empty ? 'payment-demo-description' : 'payment-demo-description payment-seat-warnings'}">
             <input type="hidden" name="bookingCode" th:value="${reservation.bookingCode}">
-            <input type="hidden" name="amount" th:value="${reservation.totalAmount}">
+            <input type="hidden" name="reviewedAmount" th:value="${reservation.totalAmount}">
             <fieldset class="payment-methods">
                 <legend>Chọn hình thức thanh toán</legend>
                 <label th:each="m : ${paymentMethods}">

@@ -1,5 +1,9 @@
 package com.dulich.ticketmanagement.controller;
 
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.Ticket;
@@ -28,9 +32,12 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HashSet;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
@@ -125,12 +132,16 @@ class RoundTripBookingTest {
     void bookPayLookupAndCancelBothLegs(TransportType type) throws Exception {
         LocalDateTime time = LocalDate.now().plusDays(14).atTime(9, 0);
         LocalDate date = time.plusDays(2).toLocalDate();
-        TripSeat out = seat(type, "TEST-OUT", time, "Test A", "Test B", "01");
-        seat(type, "TEST-OUT", time, "Test A", "Test B", "02");
+        String adultOut = type == TransportType.AIR ? "5B" : "Toa 2 - Ghế 1";
+        String childOut = type == TransportType.AIR ? "5C" : "Toa 2 - Ghế 2";
+        String adultBack = type == TransportType.AIR ? "2C" : "Toa 4 - Giường 2";
+        String childBack = type == TransportType.AIR ? "2D" : "Toa 4 - Giường 5";
+        TripSeat out = seat(type, "TEST-OUT", time, "Test A", "Test B", adultOut);
+        seat(type, "TEST-OUT", time, "Test A", "Test B", childOut);
         TripSeat otherClass = seat(type, "TEST-OUT", time, "Test A", "Test B", "11");
         otherClass.setSeatClass(type == TransportType.AIR ? "BUSINESS" : "SLEEPER_4");
-        TripSeat back = seat(type, "TEST-BACK", date.atTime(17, 0), "Test B", "Test A", "03");
-        TripSeat backSecond = seat(type, "TEST-BACK", date.atTime(17, 0), "Test B", "Test A", "04");
+        TripSeat back = seat(type, "TEST-BACK", date.atTime(17, 0), "Test B", "Test A", adultBack);
+        TripSeat backSecond = seat(type, "TEST-BACK", date.atTime(17, 0), "Test B", "Test A", childBack);
         back.setSeatClass(otherClass.getSeatClass());
         backSecond.setSeatClass(otherClass.getSeatClass());
         em.flush();
@@ -173,8 +184,13 @@ class RoundTripBookingTest {
             posted.param(key + "fullName", i == 0 ? "Demo Mot" : "Demo Hai").param(key + "idCard","001200001234")
                     .param(key + "title", "MALE").param(key + "birthDate", time.toLocalDate().minusYears(i == 0 ? 30 : 8).toString())
                     .param(key + "passengerType", i == 0 ? "ADULT" : "CHILD")
-                    .param(key + "seatNumber",i == 0 ? "01" : "02").param(key + "returnSeatNumber",i == 0 ? "03" : "04");
+                    .param(key + "seatNumber",i == 0 ? adultOut : childOut).param(key + "returnSeatNumber",i == 0 ? adultBack : childBack);
         }
+        mvc.perform(posted).andExpect(status().isOk())
+                .andExpect(model().attribute("errorMessage", containsString("Chọn người đi kèm từ đủ 18 tuổi")));
+        assertEquals(TicketStatus.AVAILABLE, out.getStatus());
+        assertEquals(TicketStatus.AVAILABLE, back.getStatus());
+        posted.param("passengers[1].accompanyingPassengerIndex", "0");
         String paymentStep = mvc.perform(posted).andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
         assertTrue(paymentStep.endsWith("/payment-step"));
         mvc.perform(get("/catalog").param("type", type.name()).param("departurePlace", "Test A").param("arrivalPlace", "Test B"))
@@ -198,13 +214,29 @@ class RoundTripBookingTest {
                 .andExpect(content().string(containsString("Xác nhận và thanh toán")))
                 .andExpect(content().string(containsString("id=\"payment-outbound\"")))
                 .andExpect(content().string(containsString("id=\"payment-inbound\"")))
+                .andExpect(content().string(containsString("data-payment-passenger-price=\"base\">500.000 đ")))
+                .andExpect(content().string(containsString("data-payment-leg-total=\"outbound\">" +
+                        (type == TransportType.AIR ? "1.115.000 đ" : "895.000 đ"))))
+                .andExpect(content().string(containsString("data-payment-leg-total=\"inbound\">" +
+                        (type == TransportType.AIR ? "1.115.000 đ" : "895.000 đ"))))
+                .andExpect(content().string(containsString("Tổng thanh toán cả nhóm")))
+                .andExpect(content().string(containsString("data-payment-seat-warning=\"inbound\"")))
+                .andExpect(content().string(containsString("data-warning-message>Chiều về · DEMO HAI ("
+                        + childBack + ") và DEMO MOT (" + adultBack + ") có chỗ không liền nhau.")))
                 .andExpect(content().string(containsString("data-payment-price=\"service\"")))
                 .andExpect(content().string(containsString("simulatePayment"))).andReturn();
         var review = (com.dulich.ticketmanagement.service.PaymentReview) reviewResult.getModelAndView().getModel().get("paymentReview");
-        assertEquals(java.util.List.of("01", "02"), review.legs().get(0).tickets().stream()
+        assertEquals(java.util.List.of(adultOut, childOut), review.legs().get(0).tickets().stream()
                 .map(row -> row.ticket().getCustomerSeatLabel()).toList());
-        assertEquals(java.util.List.of("03", "04"), review.legs().get(1).tickets().stream()
+        assertEquals(java.util.List.of(adultBack, childBack), review.legs().get(1).tickets().stream()
                 .map(row -> row.ticket().getCustomerSeatLabel()).toList());
+        assertEquals(1, review.seatWarnings().size());
+        assertTrue(review.seatWarnings().get(0).returning());
+        for (var leg : review.legs()) {
+            assertNull(leg.tickets().get(0).companionName());
+            assertEquals("DEMO MOT", leg.tickets().get(1).companionName());
+            assertNull(leg.tickets().get(1).sharedSeatNumber());
+        }
         assertNotEquals(review.legs().get(0).tickets().get(0).fareLabel(), review.legs().get(1).tickets().get(0).fareLabel());
         assertEquals(0, order.getTotalAmount().compareTo(review.base().add(review.service()).add(review.seat()).add(review.baggage())));
         assertEquals(0, review.recordedDifference().signum());
@@ -225,14 +257,27 @@ class RoundTripBookingTest {
         assertEquals(PaymentStatus.SUCCESS, transactions.get(0).getPaymentStatus());
         assertEquals(0, order.getTotalAmount().compareTo(transactions.get(0).getAmount()));
         var codes = new HashSet<String>();
+        var qrPayloads = new HashSet<String>();
         for (var t : issued) {
             assertEquals(TicketStatus.ISSUED,t.getStatus());
             assertTrue(codes.add(t.getTicketCode()));
-            assertTrue(t.getQrCodeData().startsWith("data:image/"));
+            assertTrue(t.getQrCodeData().startsWith("data:image/png;base64,"));
+            byte[] png = Base64.getDecoder().decode(t.getQrCodeData().substring(t.getQrCodeData().indexOf(',') + 1));
+            var bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(
+                    ImageIO.read(new ByteArrayInputStream(png)))));
+            String payload = new QRCodeReader().decode(bitmap).getText();
+            assertTrue(qrPayloads.add(payload));
+            assertTrue(payload.startsWith("ETICKET:" + t.getTicketCode() + "|BOOKING:" + code + "|"));
+            assertTrue(payload.contains("|PASSENGER:" + t.getPassengerName() + "|"));
+            assertTrue(payload.endsWith("|ROUTE:" + t.getRouteInfo() + "|LEG:" + (t.getReturning() ? "INBOUND" : "OUTBOUND")));
         }
         mvc.perform(get(detail).session(guest).with(traveler())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"issued-outbound\"")))
                 .andExpect(content().string(containsString("id=\"issued-inbound\"")))
+                .andExpect(content().string(containsString("href=\"#issued-outbound\"")))
+                .andExpect(content().string(containsString("href=\"#issued-inbound\"")))
+                .andExpect(content().string(containsString("In vé này")))
+                .andExpect(content().string(containsString("data-issued-companion>DEMO MOT")))
                 .andExpect(content().string(containsString("alt=\"Mã QR Code Vé Điện Tử · Chiều đi · DEMO MOT\"")))
                 .andExpect(content().string(containsString("alt=\"Mã QR Code Vé Điện Tử · Chiều về · DEMO HAI\"")))
                 .andExpect(content().string(containsString("In vé điện tử")));
@@ -333,6 +378,460 @@ class RoundTripBookingTest {
         assertEquals(PaymentMethod.VNPAY, refund.getPaymentMethod());
     }
 
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void changesOnlyTheWarnedHeldSeatAndRepricesBeforePayment(TransportType type) throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(15).atTime(8, 0);
+        boolean air = type == TransportType.AIR;
+        TripSeat out = seat(type, "ADJ-OUT", departure, "Demo A", "Demo B", air ? "3D" : "Toa 1 - Ghế 1");
+        TripSeat outChild = seat(type, "ADJ-OUT", departure, "Demo A", "Demo B", air ? "3F" : "Toa 1 - Ghế 2");
+        LocalDateTime returnTime = departure.plusDays(2);
+        TripSeat back = seat(type, "ADJ-BACK", returnTime, "Demo B", "Demo A", air ? "2C" : "Toa 3 - Giường 1");
+        TripSeat backChild = seat(type, "ADJ-BACK", returnTime, "Demo B", "Demo A", air ? "2D" : "Toa 3 - Giường 7");
+        TripSeat nearby = seat(type, "ADJ-BACK", returnTime, "Demo B", "Demo A", air ? "2A" : "Toa 3 - Giường 2");
+        for (TripSeat position : java.util.List.of(out, outChild, back, backChild, nearby)) {
+            position.setSeatClass(air ? "BUSINESS" : position.getTrip().getId().equals(out.getTrip().getId()) ? "HARD_SEAT" : "SLEEPER_6");
+        }
+        nearby.setBasePrice(new BigDecimal("540000"));
+        em.flush();
+
+        var strategy = strategies.getStrategy(type);
+        BigDecimal before = quote(out, false, 0).add(quote(back, false, 0))
+                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total());
+        BigDecimal changedFare = BookingFare.quote(nearby, PassengerType.CHILD, false, 0, strategy).total();
+        MockHttpSession session = new MockHttpSession();
+        String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
+                        .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
+                        .param("returnDate", returnTime.toLocalDate().toString())
+                        .param("passengers[0].returnSeatNumber", back.getSeatNumber())
+                        .param("passengers[1].fullName", "Demo Tre").param("passengers[1].title", "FEMALE")
+                        .param("passengers[1].birthDate", departure.toLocalDate().minusYears(8).toString())
+                        .param("passengers[1].passengerType", "CHILD").param("passengers[1].accompanyingPassengerIndex", "0")
+                        .param("passengers[1].seatNumber", outChild.getSeatNumber())
+                        .param("passengers[1].returnSeatNumber", backChild.getSeatNumber())
+                        .with(request -> { request.setParameter("quotedTotal", before.toPlainString()); return request; }))
+                .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        String code = step.split("/")[2];
+        String change = "/reservations/" + code + "/seat-change";
+        em.flush();
+        em.clear();
+        Reservation held = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        LocalDateTime deadline = held.getPaymentDeadline();
+        Ticket ticket = held.getTickets().stream().filter(t -> t.getReturning() && t.getPassengerType() == PassengerType.CHILD)
+                .findFirst().orElseThrow();
+        String ticketId = ticket.getId().toString();
+        String target = change + "?ticketId=" + ticketId;
+        mvc.perform(get(step).session(session).with(traveler()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(target)));
+        mvc.perform(get(target).with(user("other-traveler").roles("TRAVELER")))
+                .andExpect(redirectedUrl("/my-bookings"));
+        mvc.perform(get(target).session(session).with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đổi ghế chiều về")))
+                .andExpect(content().string(containsString("data-nearby=\"true\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-seat-pair"))));
+
+        for (TripSeat invalid : java.util.List.of(outChild, back)) {
+            mvc.perform(heldSeatChange(change, ticket, invalid, changedFare, session))
+                    .andExpect(status().isSeeOther()).andExpect(redirectedUrl(target)).andExpect(flash().attributeExists("errorMessage"));
+        }
+        mvc.perform(heldSeatChange(change, ticket, nearby, BigDecimal.ZERO, session))
+                .andExpect(status().isSeeOther()).andExpect(flash().attribute("errorMessage", containsString("Giá chỗ vừa thay đổi")));
+        assertEquals(TicketStatus.HELD, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(nearby.getId()).orElseThrow().getStatus());
+        BigDecimal total = before.subtract(ticket.getFinalPrice()).add(changedFare);
+        mvc.perform(heldSeatChange(change, ticket, nearby, changedFare, session))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(step + "#checkout-payment"));
+        em.flush();
+        em.clear();
+
+        var changed = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(deadline, changed.getPaymentDeadline());
+        assertEquals(0, changed.getTotalAmount().compareTo(total));
+        assertEquals(TicketStatus.HELD, tickets.findById(outChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(nearby.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        mvc.perform(get(step).session(session).with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-payment-seat-warning"))));
+        mvc.perform(post("/payments/process").session(session).with(traveler()).with(csrf())
+                        .param("bookingCode", code).param("reviewedAmount", before.toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(flash().attribute("errorMessage", containsString("Tổng tiền đã thay đổi")));
+        assertTrue(payments.findByReservationIdOrderByTransactionTimeDesc(changed.getId()).isEmpty());
+        mvc.perform(post("/payments/process").session(session).with(traveler()).with(csrf())
+                        .param("bookingCode", code).param("reviewedAmount", total.toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+        assertEquals(TicketStatus.ISSUED, tickets.findById(nearby.getId()).orElseThrow().getStatus());
+        mvc.perform(get(target).session(session).with(traveler())).andExpect(redirectedUrl(step));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder heldSeatChange(
+            String path, Ticket ticket, TripSeat replacement, BigDecimal price, MockHttpSession session) {
+        return post(path).session(session).with(traveler()).with(csrf()).param("ticketId", ticket.getId().toString())
+                .param("previousSeatId", ticket.getSeat().getId().toString())
+                .param("replacementId", replacement.getId().toString()).param("quotedFare", price.toPlainString());
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void fallbackFareRepricesOnlySelectedLegAndKeepsEnoughPlacesForWholeGroup(TransportType type) throws Exception {
+        boolean air = type == TransportType.AIR;
+        String originalClass = air ? "BUSINESS" : "HARD_SEAT";
+        String newClass = air ? "ECONOMY" : "SOFT_SEAT";
+        LocalDateTime day = LocalDate.now().plusDays(13).atTime(10, 0);
+        LocalDateTime backTime = day.plusDays(1);
+        TripSeat out = seat(type, "FARE-MOVE-OUT", day, "Fare A", "Fare B", air ? "2A" : "Toa 1 - Ghế 1");
+        TripSeat outChild = seat(type, "FARE-MOVE-OUT", day, "Fare A", "Fare B", air ? "2C" : "Toa 1 - Ghế 2");
+        TripSeat back = seat(type, "FARE-MOVE-BACK", backTime, "Fare B", "Fare A", air ? "3A" : "Toa 1 - Ghế 1");
+        TripSeat backChild = seat(type, "FARE-MOVE-BACK", backTime, "Fare B", "Fare A", air ? "3D" : "Toa 1 - Ghế 3");
+        TripSeat newAdult = seat(type, "FARE-MOVE-BACK", backTime, "Fare B", "Fare A", air ? "5B" : "Toa 2 - Ghế 2");
+        TripSeat newChild = seat(type, "FARE-MOVE-BACK", backTime, "Fare B", "Fare A", air ? "5C" : "Toa 2 - Ghế 3");
+        TripSeat onlyOne = seat(type, "FARE-MOVE-BACK", backTime, "Fare B", "Fare A", air ? "1A" : "Toa 3 - Giường 1");
+        onlyOne.setSeatClass(air ? "FIRST" : "SLEEPER_6");
+        for (TripSeat seat : java.util.List.of(out, outChild, back, backChild)) seat.setSeatClass(originalClass);
+        for (TripSeat seat : java.util.List.of(newAdult, newChild)) {
+            seat.setSeatClass(newClass);
+            seat.setBasePrice(new BigDecimal(air ? "300000" : "800000"));
+        }
+        em.flush();
+
+        var strategy = strategies.getStrategy(type);
+        var oldLeg = quote(back, false, 0).add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.sharedSeat(back, strategy).total());
+        var before = oldLeg.add(quote(out, false, 0)).add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.sharedSeat(out, strategy).total());
+        MockHttpSession session = new MockHttpSession();
+        String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
+                        .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
+                        .param("returnDate", backTime.toLocalDate().toString()).param("passengers[0].returnSeatNumber", back.getSeatNumber())
+                        .param("passengers[1].fullName", "Demo Tre").param("passengers[1].title", "FEMALE")
+                        .param("passengers[1].birthDate", day.toLocalDate().minusYears(8).toString())
+                        .param("passengers[1].passengerType", "CHILD").param("passengers[1].accompanyingPassengerIndex", "0")
+                        .param("passengers[1].seatNumber", outChild.getSeatNumber()).param("passengers[1].returnSeatNumber", backChild.getSeatNumber())
+                        .param("passengers[2].fullName", "Demo Em").param("passengers[2].title", "MALE")
+                        .param("passengers[2].birthDate", day.toLocalDate().minusYears(1).toString())
+                        .param("passengers[2].passengerType", "INFANT").param("passengers[2].accompanyingPassengerIndex", "0")
+                        .with(request -> { request.setParameter("quotedTotal", before.toPlainString()); return request; }))
+                .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        String code = step.split("/")[2];
+        String path = "/reservations/" + code;
+        em.flush();
+        em.clear();
+        var held = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        var child = held.getTickets().stream().filter(Ticket::getReturning).filter(t -> t.getPassengerType() == PassengerType.CHILD)
+                .findFirst().orElseThrow();
+        var deadline = held.getPaymentDeadline();
+        var oldOutbound = held.getTickets().stream().filter(t -> !t.getReturning()).map(Ticket::getId).toList();
+        var result = mvc.perform(get(path + "/seat-change").param("ticketId", child.getId().toString()).session(session).with(traveler()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Hạng khác trên chuyến này · Chiều về")))
+                .andExpect(content().string(containsString("data-fare-difference>" + (air ? "Giảm " : "Tăng "))))
+                .andReturn();
+        var options = (com.dulich.ticketmanagement.service.HeldSeatChangeService.Options) result.getModelAndView().getModel().get("change");
+        assertTrue(options.alternatives().isEmpty());
+        assertEquals(1, options.fareAlternatives().size());
+        var choice = options.fareAlternatives().get(0);
+        assertEquals(newClass, choice.plan().trip().getSeatClass());
+        assertEquals(air, choice.plan().adjacent());
+        assertEquals(back.getTrip().getId(), choice.plan().trip().getTrip().getId());
+        assertEquals(0, choice.difference().compareTo(choice.plan().total().subtract(oldLeg)));
+        assertEquals(0, choice.groupTotal().compareTo(before.add(choice.difference())));
+
+        mvc.perform(post(path + "/seat-change-trip").with(traveler()).with(csrf()).session(session)
+                        .param("ticketId", child.getId().toString()).param("replacementFare", newClass)
+                        .param("reviewVersion", "stale"))
+                .andExpect(status().isSeeOther()).andExpect(flash().attribute("errorMessage", containsString("vừa thay đổi")));
+        assertEquals(TicketStatus.HELD, tickets.findById(back.getId()).orElseThrow().getStatus());
+        mvc.perform(post(path + "/seat-change-trip").with(traveler()).with(csrf()).session(session)
+                        .param("ticketId", child.getId().toString()).param("replacementFare", newClass)
+                        .param("reviewVersion", choice.version()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(step + "#checkout-payment"));
+        em.flush();
+        em.clear();
+        var changed = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(backTime, changed.getReturnDate());
+        assertEquals(deadline, changed.getPaymentDeadline());
+        assertEquals(oldOutbound, changed.getTickets().stream().filter(t -> !t.getReturning()).map(Ticket::getId).toList());
+        assertEquals(0, changed.getTotalAmount().compareTo(choice.groupTotal()));
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(back.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        var returning = changed.getTickets().stream().filter(Ticket::getReturning).toList();
+        assertEquals(3, returning.size());
+        assertTrue(returning.stream().allMatch(t -> t.getSeatClass().equals(newClass)));
+        assertTrue(returning.stream().allMatch(t -> t.getSeat().getTrip().getId().equals(back.getTrip().getId())));
+        assertEquals(2, returning.stream().filter(Ticket::occupiesSeat).count());
+        var infant = returning.stream().filter(Ticket::isSharingSeat).findFirst().orElseThrow();
+        assertEquals(choice.plan().companionSeat(), infant.getSeatNumber());
+        assertEquals("DEMO", infant.getAccompanyingTicket().getPassengerName());
+        var updated = mvc.perform(get(step).session(session).with(traveler())).andExpect(status().isOk()).andReturn();
+        var review = (com.dulich.ticketmanagement.service.PaymentReview) updated.getModelAndView().getModel().get("paymentReview");
+        assertEquals(air ? 0 : 1, review.seatWarnings().size());
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf()).session(session)
+                        .param("bookingCode", code).param("reviewedAmount", choice.groupTotal().toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void alternativeTripMovesOnlyChosenLegAndRetainsTheGroup(TransportType type) throws Exception {
+        boolean air = type == TransportType.AIR;
+        LocalDateTime day = LocalDate.now().plusDays(13).atTime(11, 0);
+        LocalDateTime backTime = day.plusDays(1);
+        String fare = air ? "BUSINESS" : "HARD_SEAT";
+        String nearOne = air ? "2A" : "Toa 1 - Ghế 1";
+        String nearTwo = air ? "2C" : "Toa 1 - Ghế 2";
+        String across = air ? "2D" : "Toa 1 - Ghế 3";
+        TripSeat out = seat(type, "ALT-OUT", day, "Alt A", "Alt B", nearOne);
+        TripSeat outChild = seat(type, "ALT-OUT", day, "Alt A", "Alt B", nearTwo);
+        TripSeat back = seat(type, "ALT-BACK", backTime, "Alt B", "Alt A", nearOne);
+        TripSeat backChild = seat(type, "ALT-BACK", backTime, "Alt B", "Alt A", across);
+        TripSeat next = seat(type, "ALT-NEXT", backTime.plusDays(5), "Alt B", "Alt A", nearOne);
+        TripSeat nextChild = seat(type, "ALT-NEXT", backTime.plusDays(5), "Alt B", "Alt A", nearTwo);
+        TripSeat wrong = seat(type, "ALT-CLASS", backTime.plusHours(1), "Alt B", "Alt A", nearOne);
+        TripSeat wrongChild = seat(type, "ALT-CLASS", backTime.plusHours(1), "Alt B", "Alt A", nearTwo);
+        TripSeat split = seat(type, "ALT-SPLIT", backTime.plusHours(2), "Alt B", "Alt A", nearOne);
+        TripSeat splitChild = seat(type, "ALT-SPLIT", backTime.plusHours(2), "Alt B", "Alt A", across);
+        TripSeat early = seat(type, "ALT-EARLY", day.plusHours(1), "Alt B", "Alt A", nearOne);
+        TripSeat earlyChild = seat(type, "ALT-EARLY", day.plusHours(1), "Alt B", "Alt A", nearTwo);
+        for (TripSeat seat : java.util.List.of(out, outChild, back, backChild, next, nextChild, split, splitChild, early, earlyChild)) {
+            seat.setSeatClass(fare);
+        }
+        wrong.setSeatClass(air ? "FIRST" : "SOFT_SEAT");
+        wrongChild.setSeatClass(wrong.getSeatClass());
+        next.setBasePrice(new BigDecimal("680000"));
+        em.flush();
+
+        var strategy = strategies.getStrategy(type);
+        var oldTotal = quote(out, false, 0).add(quote(back, false, 0))
+                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.sharedSeat(out, strategy).total()).add(BookingFare.sharedSeat(back, strategy).total());
+        MockHttpSession session = new MockHttpSession();
+        var draft = postSingleSeat(out, session, "0900000000", out.getSeatNumber())
+                .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
+                .param("returnDate", backTime.toLocalDate().toString()).param("passengers[0].returnSeatNumber", back.getSeatNumber())
+                .param("passengers[1].fullName", "Demo Tre").param("passengers[1].title", "FEMALE")
+                .param("passengers[1].birthDate", day.toLocalDate().minusYears(8).toString())
+                .param("passengers[1].passengerType", "CHILD").param("passengers[1].accompanyingPassengerIndex", "0")
+                .param("passengers[1].seatNumber", outChild.getSeatNumber()).param("passengers[1].returnSeatNumber", backChild.getSeatNumber())
+                .param("passengers[2].fullName", "Demo Em").param("passengers[2].title", "MALE")
+                .param("passengers[2].birthDate", day.toLocalDate().minusYears(1).toString())
+                .param("passengers[2].passengerType", "INFANT").param("passengers[2].accompanyingPassengerIndex", "0")
+                .with(request -> { request.setParameter("quotedTotal", oldTotal.toPlainString()); return request; });
+        String step = mvc.perform(draft).andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        String code = step.split("/")[2];
+        em.flush();
+        em.clear();
+        var held = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        var child = held.getTickets().stream().filter(Ticket::getReturning).filter(t -> t.getPassengerType() == PassengerType.CHILD)
+                .findFirst().orElseThrow();
+        var deadline = held.getPaymentDeadline();
+        var oldOutbound = held.getTickets().stream().filter(t -> !t.getReturning()).map(Ticket::getId).toList();
+        var passengers = held.getTickets().stream().map(t -> t.getPassenger().getId()).collect(java.util.stream.Collectors.toSet());
+        String path = "/reservations/" + code;
+        var view = mvc.perform(get(path + "/seat-change").param("ticketId", child.getId().toString()).session(session).with(traveler()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Chuyến khác cùng hạng · Chiều về")))
+                .andExpect(content().string(containsString("ALT-NEXT"))).andReturn();
+        var options = (com.dulich.ticketmanagement.service.HeldSeatChangeService.Options) view.getModelAndView().getModel().get("change");
+        assertTrue(options.noNearbyPair());
+        assertEquals(1, options.alternatives().size());
+        assertTrue(options.fareAlternatives().isEmpty());
+        var choice = options.alternatives().get(0);
+        assertEquals(next.getTrip().getId(), choice.plan().trip().getTrip().getId());
+
+        mvc.perform(post(path + "/seat-change-trip").with(traveler()).with(csrf()).session(session)
+                        .param("ticketId", child.getId().toString()).param("replacementTripId", next.getTrip().getId().toString())
+                        .param("reviewVersion", "stale"))
+                .andExpect(status().isSeeOther()).andExpect(flash().attribute("errorMessage", containsString("vừa thay đổi")));
+        assertEquals(TicketStatus.HELD, tickets.findById(back.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(next.getId()).orElseThrow().getStatus());
+
+        mvc.perform(post(path + "/seat-change-trip").with(traveler()).with(csrf()).session(session)
+                        .param("ticketId", child.getId().toString()).param("replacementTripId", next.getTrip().getId().toString())
+                        .param("reviewVersion", choice.version()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(step + "#checkout-payment"));
+        em.flush();
+        em.clear();
+        var changed = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(backTime.plusDays(5), changed.getReturnDate());
+        assertEquals(deadline, changed.getPaymentDeadline());
+        assertEquals(oldOutbound, changed.getTickets().stream().filter(t -> !t.getReturning()).map(Ticket::getId).toList());
+        assertEquals(passengers, changed.getTickets().stream().map(t -> t.getPassenger().getId()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(0, changed.getTotalAmount().compareTo(choice.groupTotal()));
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(back.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(next.getId()).orElseThrow().getStatus());
+        var infant = changed.getTickets().stream().filter(Ticket::getReturning).filter(Ticket::isSharingSeat).findFirst().orElseThrow();
+        assertEquals(choice.plan().companionSeat(), infant.getSeatNumber());
+        assertFalse(infant.occupiesSeat());
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf()).session(session)
+                        .param("bookingCode", code).param("reviewedAmount", choice.groupTotal().toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get(path).with(traveler()).session(session)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("ALT-NEXT")))
+                .andExpect(content().string(containsString("ALT-OUT")));
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void changesBothHeldSeatsWhenOnlyAnotherPairIsAvailableAndMovesSharedInfant(TransportType type) throws Exception {
+        boolean air = type == TransportType.AIR;
+        LocalDateTime departure = LocalDate.now().plusDays(12).atTime(9, 0);
+        LocalDateTime returning = departure.plusDays(2);
+        TripSeat out = seat(type, "PAIR-OUT", departure, "Demo A", "Demo B", air ? "4B" : "Toa 1 - Ghế 1");
+        TripSeat outChild = seat(type, "PAIR-OUT", departure, "Demo A", "Demo B", air ? "4C" : "Toa 1 - Ghế 2");
+        TripSeat back = seat(type, "PAIR-BACK", returning, "Demo B", "Demo A", air ? "2A" : "Toa 3 - Giường 1");
+        TripSeat backChild = seat(type, "PAIR-BACK", returning, "Demo B", "Demo A", air ? "2D" : "Toa 3 - Giường 7");
+        TripSeat first = seat(type, "PAIR-BACK", returning, "Demo B", "Demo A", air ? "3A" : "Toa 3 - Giường 8");
+        TripSeat second = seat(type, "PAIR-BACK", returning, "Demo B", "Demo A", air ? "3C" : "Toa 3 - Giường 9");
+        for (TripSeat position : java.util.List.of(back, backChild, first, second)) {
+            position.setSeatClass(air ? "BUSINESS" : "SLEEPER_6");
+        }
+        first.setBasePrice(new BigDecimal("600000"));
+        second.setBasePrice(new BigDecimal("620000"));
+        em.flush();
+        var strategy = strategies.getStrategy(type);
+        var childOutFare = BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total();
+        var childBackFare = BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total();
+        var sharedBack = BookingFare.sharedSeat(back, strategy).total();
+        var oldBackTotal = quote(back, false, 0).add(childBackFare).add(sharedBack);
+        var before = quote(out, false, 0).add(childOutFare).add(BookingFare.sharedSeat(out, strategy).total()).add(oldBackTotal);
+        MockHttpSession session = new MockHttpSession();
+        String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
+                        .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
+                        .param("returnDate", returning.toLocalDate().toString())
+                        .param("passengers[0].returnSeatNumber", back.getSeatNumber())
+                        .param("passengers[1].fullName", "Demo Tre").param("passengers[1].title", "FEMALE")
+                        .param("passengers[1].birthDate", departure.toLocalDate().minusYears(8).toString())
+                        .param("passengers[1].passengerType", "CHILD").param("passengers[1].accompanyingPassengerIndex", "0")
+                        .param("passengers[1].seatNumber", outChild.getSeatNumber()).param("passengers[1].returnSeatNumber", backChild.getSeatNumber())
+                        .param("passengers[2].fullName", "Demo Em").param("passengers[2].title", "FEMALE")
+                        .param("passengers[2].birthDate", departure.toLocalDate().minusYears(1).toString())
+                        .param("passengers[2].passengerType", "INFANT").param("passengers[2].accompanyingPassengerIndex", "0")
+                        .with(request -> { request.setParameter("quotedTotal", before.toPlainString()); return request; }))
+                .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        String code = step.split("/")[2];
+        String path = "/reservations/" + code + "/seat-change";
+        em.flush();
+        em.clear();
+        var held = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        var original = held.getTickets().stream().filter(Ticket::getReturning).filter(t -> t.getPassengerType() == PassengerType.CHILD)
+                .findFirst().orElseThrow();
+        var deadline = held.getPaymentDeadline();
+        String target = path + "?ticketId=" + original.getId();
+        var result = mvc.perform(get(target).session(session).with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đổi cả hai ghế")))
+                .andExpect(content().string(containsString("data-seat-pair"))).andReturn();
+        var options = (com.dulich.ticketmanagement.service.HeldSeatChangeService.Options) result.getModelAndView().getModel().get("change");
+        assertEquals(1, options.pairs().size());
+        assertTrue(options.quotes().values().stream().noneMatch(com.dulich.ticketmanagement.service.HeldSeatChangeService.ChangeQuote::nearby));
+        var pair = options.pairs().get(0);
+        assertEquals(java.util.Set.of(first.getId(), second.getId()), java.util.Set.of(pair.childId(), pair.companionId()));
+        TripSeat newAdult = tickets.findById(pair.companionId()).orElseThrow();
+        TripSeat newChild = tickets.findById(pair.childId()).orElseThrow();
+        BigDecimal newFare = quote(newAdult, false, 0).add(BookingFare.quote(newChild, PassengerType.CHILD, false, 0, strategy).total())
+                .add(BookingFare.sharedSeat(newAdult, strategy).total());
+        assertEquals(0, pair.fare().compareTo(newFare));
+        assertEquals(0, pair.groupTotal().compareTo(before.subtract(oldBackTotal).add(newFare)));
+
+        for (Long invalid : java.util.List.of(back.getId(), outChild.getId(), pair.childId())) {
+            mvc.perform(heldSeatChange(path, original, newChild, pair.fare(), session)
+                            .param("previousCompanionSeatId", back.getId().toString()).param("companionReplacementId", invalid.toString()))
+                    .andExpect(status().isSeeOther()).andExpect(redirectedUrl(target)).andExpect(flash().attributeExists("errorMessage"));
+        }
+        em.clear();
+        assertEquals(TicketStatus.HELD, tickets.findById(back.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(first.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(second.getId()).orElseThrow().getStatus());
+        mvc.perform(heldSeatChange(path, original, newChild, pair.fare(), session)
+                        .param("previousCompanionSeatId", back.getId().toString()).param("companionReplacementId", pair.companionId().toString()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(step + "#checkout-payment"));
+        em.flush();
+        em.clear();
+
+        var changed = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(6, changed.getTickets().size());
+        assertEquals(3, changed.getTicketHistory().stream().filter(t -> t.getStatus() == TicketStatus.REPLACED).count());
+        assertEquals(deadline, changed.getPaymentDeadline());
+        assertEquals(0, changed.getTotalAmount().compareTo(pair.groupTotal()));
+        assertEquals(TicketStatus.HELD, tickets.findById(out.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(outChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(back.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(backChild.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(first.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(second.getId()).orElseThrow().getStatus());
+        var infant = changed.getTickets().stream().filter(Ticket::getReturning).filter(Ticket::isSharingSeat).findFirst().orElseThrow();
+        assertFalse(infant.occupiesSeat());
+        assertEquals(pair.companionSeat(), infant.getSeatNumber());
+        assertEquals(pair.companionId(), infant.getAccompanyingTicket().getSeat().getId());
+        mvc.perform(get(step).session(session).with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-payment-seat-warning"))));
+        mvc.perform(post("/payments/process").session(session).with(traveler()).with(csrf())
+                        .param("bookingCode", code).param("reviewedAmount", pair.groupTotal().toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/reservations/" + code).with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ngồi chung chỗ " + pair.companionSeat())));
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void showsCompanionsSeatOnSharedInfantTicketForEachLeg(TransportType type) throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(9).atTime(10, 0);
+        TripSeat outbound = seat(type, "SHARED-OUT", departure, "Demo A", "Demo B", "01");
+        TripSeat inbound = seat(type, "SHARED-BACK", departure.plusDays(2), "Demo B", "Demo A", "04");
+        MockHttpSession session = new MockHttpSession();
+        var strategy = strategies.getStrategy(type);
+        BigDecimal total = quote(outbound, false, 0).add(quote(inbound, false, 0))
+                .add(BookingFare.sharedSeat(outbound, strategy).total()).add(BookingFare.sharedSeat(inbound, strategy).total());
+        String paymentStep = mvc.perform(postSingleSeat(outbound, session, "0900000000", "01")
+                        .param("roundTrip", "true").param("returnTicketId", inbound.getId().toString())
+                        .param("returnDate", inbound.getDepartureTime().toLocalDate().toString())
+                        .param("passengers[0].returnSeatNumber", "04")
+                        .param("passengers[1].fullName", "Em Be Demo").param("passengers[1].title", "FEMALE")
+                        .param("passengers[1].birthDate", departure.toLocalDate().minusYears(1).toString())
+                        .param("passengers[1].passengerType", "INFANT").param("passengers[1].accompanyingPassengerIndex", "0")
+                        .with(request -> { request.setParameter("quotedTotal", total.toPlainString()); return request; }))
+                .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        String code = paymentStep.split("/")[2];
+        em.flush();
+        em.clear();
+        var result = mvc.perform(get(paymentStep).session(session).with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-payment-companion>DEMO")))
+                .andReturn();
+        var review = (com.dulich.ticketmanagement.service.PaymentReview) result.getModelAndView().getModel().get("paymentReview");
+        assertTrue(review.seatWarnings().isEmpty());
+        for (int i = 0; i < 2; i++) {
+            var infant = review.legs().get(i).tickets().get(1);
+            assertEquals("DEMO", infant.companionName());
+            assertEquals(i == 0 ? "01" : "04", infant.sharedSeatNumber());
+            assertFalse(infant.ticket().occupiesSeat());
+        }
+
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf())
+                        .param("bookingCode", code).param("paymentMethod", "CASH"))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+        mvc.perform(get("/reservations/" + code).param("print", "true").with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-issued-companion>DEMO")))
+                .andExpect(content().string(containsString("data-issued-seat>Ngồi chung chỗ 01")))
+                .andExpect(content().string(containsString("data-issued-seat>Ngồi chung chỗ 04")));
+
+        // Old shared tickets identify the companion through their original same-leg link.
+        var issued = reservations.findByBookingCodeWithTickets(code).orElseThrow().getTickets();
+        issued.stream().filter(Ticket::isSharingSeat).forEach(ticket -> ticket.getPassenger().setAccompanyingPassengerSequence(null));
+        em.flush();
+        em.clear();
+        mvc.perform(get("/reservations/" + code).with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-issued-companion>DEMO")))
+                .andExpect(content().string(containsString("data-issued-seat>Ngồi chung chỗ 01")))
+                .andExpect(content().string(containsString("data-issued-seat>Ngồi chung chỗ 04")));
+    }
+
     @org.junit.jupiter.api.Test
     void simulationDoesNotIssueTicketsAfterTheHoldExpires() throws Exception {
         LocalDateTime time = LocalDate.now().plusDays(20).atTime(9, 0);
@@ -431,6 +930,10 @@ class RoundTripBookingTest {
         TripSeat zeroDifference = seat(type, "OPS-ZERO", departure.plusDays(3), "Ops A", "Ops B", "01");
         zeroDifference.setBasePrice(new BigDecimal(type == TransportType.AIR ? "438000" : "474500"));
         TripSeat otherRoute = seat(type, "OPS-OTHER", departure.plusDays(1), "Ops A", "Ops C", "01");
+        if (type == TransportType.AIR) {
+            java.util.List.of(original, neighboringSeat, replacement, lowerFare, zeroDifference, otherRoute)
+                    .forEach(seat -> seat.setSeatClass("BUSINESS"));
+        }
         em.flush();
         mvc.perform(get("/reservations/book").with(traveler()).param("ticketId", original.getId().toString()))
                 .andExpect(status().isOk()).andExpect(view().name("reservation/booking_form"));
@@ -556,7 +1059,8 @@ class RoundTripBookingTest {
         mvc.perform(postSingleSeat(second, session))
                 .andExpect(view().name("reservation/booking_form"))
                 .andExpect(model().attribute("errorMessage", containsString("đợt mở bán sớm")));
-        assertEquals(TicketStatus.AVAILABLE, tickets.findById(second.getId()).orElseThrow().getStatus());
+        assertEquals(1, java.util.stream.Stream.of(first, second)
+                .filter(seat -> seat.getStatus() == TicketStatus.AVAILABLE).count());
         mvc.perform(get("/reservations/book").with(traveler()).with(traveler()).param("ticketId", second.getId().toString()))
                 .andExpect(status().isOk()).andExpect(model().attribute("enoughSeats", false));
         mvc.perform(get("/catalog").param("type", "AIR").param("departureDate", departure.toLocalDate().toString())
@@ -643,8 +1147,8 @@ class RoundTripBookingTest {
         var session = new MockHttpSession();
         String paymentStep = mvc.perform(postSingleSeat(outbound, session)
                         .param("returnTicketId", inbound.getId().toString()).param("returnDate", inbound.getDepartureTime().toLocalDate().toString())
-                        .param("roundTrip", "true").param("passengers[0].returnSeatNumber", inbound.getSeatNumber())
-                        .with(req -> { req.setParameter("quotedTotal", quote(outbound, false, 0).add(quote(inbound, false, 0)).toPlainString()); return req; }))
+                        .param("roundTrip", "true").param("passengers[0].returnSeatNumber", singleSeatChoice(inbound))
+                        .with(req -> { req.setParameter("quotedTotal", singleSeatQuote(outbound).add(singleSeatQuote(inbound)).toPlainString()); return req; }))
                 .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
         String code = paymentStep.split("/")[2];
         mvc.perform(post("/payments/process").with(traveler()).with(csrf())
@@ -680,8 +1184,8 @@ class RoundTripBookingTest {
                         .param("roundTrip", "true")
                         .param("returnTicketId", inbound.getId().toString())
                         .param("returnDate", inbound.getDepartureTime().toLocalDate().toString())
-                        .param("passengers[0].returnSeatNumber", inbound.getSeatNumber())
-                        .with(req -> { req.setParameter("quotedTotal", quote(outbound, false, 0).add(quote(inbound, false, 0)).toPlainString()); return req; }))
+                        .param("passengers[0].returnSeatNumber", singleSeatChoice(inbound))
+                        .with(req -> { req.setParameter("quotedTotal", singleSeatQuote(outbound).add(singleSeatQuote(inbound)).toPlainString()); return req; }))
                 .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
         String code = paymentStep.split("/")[2];
         Reservation held = reservations.findByBookingCode(code).orElseThrow();
@@ -761,6 +1265,10 @@ class RoundTripBookingTest {
         LocalDateTime departure = LocalDateTime.now().plusDays(10).withHour(9);
         TripSeat outbound = seat(type, "QUOTE-OUT", departure, "Test A", "Test B", "12A");
         TripSeat inbound = seat(type, "QUOTE-RET", departure.plusDays(2), "Test B", "Test A", "12B");
+        if (type == TransportType.AIR) {
+            outbound.setSeatClass("BUSINESS");
+            inbound.setSeatClass("BUSINESS");
+        }
         var before = quote(outbound, false, 0).add(quote(inbound, false, 0));
         long ordersBefore = reservations.count();
         inbound.setExtraFee(new BigDecimal("45000.25"));
@@ -782,7 +1290,7 @@ class RoundTripBookingTest {
         assertEquals(0, after.compareTo(reservations.findByBookingCode(confirmed.split("/")[2]).orElseThrow().getTotalAmount()));
         mvc.perform(get(confirmed).session(session).with(traveler()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(type == TransportType.AIR ? "1.285.000,25" : "1.065.000,25")));
+                .andExpect(content().string(containsString(type == TransportType.AIR ? "1.325.000,25" : "1.065.000,25")));
         assertEquals(ordersBefore + 1, reservations.count());
     }
 
@@ -885,6 +1393,136 @@ class RoundTripBookingTest {
     }
 
     @org.junit.jupiter.api.Test
+    void soloEconomyRejectsManualChoiceAndAssignsAnAvailableSeatAtTheDisplayedFare() throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(7).atTime(9, 0);
+        TripSeat window = seat(TransportType.AIR, "SOLO-AIR", departure, "Solo A", "Solo B", "4A");
+        window.setExtraFee(BigDecimal.valueOf(90000));
+        TripSeat aisle = seat(TransportType.AIR, "SOLO-AIR", departure, "Solo A", "Solo B", "4C");
+        TripSeat dearer = seat(TransportType.AIR, "SOLO-AIR", departure, "Solo A", "Solo B", "5C");
+        dearer.setBasePrice(BigDecimal.valueOf(700000));
+        em.flush();
+        var session = new MockHttpSession();
+        mvc.perform(postSingleSeat(window, session, "0901234567", window.getSeatNumber())
+                        .param("tripId", window.getTrip().getId().toString()).param("seatClass", "ECONOMY"))
+                .andExpect(model().attribute("errorMessage", containsString("phân ghế ngẫu nhiên")));
+        var response = mvc.perform(postSingleSeat(window, session)
+                        .param("tripId", window.getTrip().getId().toString()).param("seatClass", "ECONOMY"))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        var order = reservations.findByBookingCode(response.getRedirectedUrl().split("/")[2]).orElseThrow();
+        var allocated = order.getTickets().get(0);
+        assertTrue(java.util.Set.of(window.getId(), aisle.getId()).contains(allocated.getSeat().getId()));
+        assertEquals(0, allocated.getExtraFee().signum());
+        assertEquals(0, order.getTotalAmount().compareTo(BigDecimal.valueOf(620000)));
+    }
+
+    @org.junit.jupiter.api.Test
+    void airCatalogFeaturesEconomyAndGroupsPayForTheirChosenSeatsWithinOneFare() throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(8).atTime(10, 0);
+        TripSeat window = seat(TransportType.AIR, "GROUP-AIR", departure, "Group A", "Group B", "5A");
+        TripSeat aisle = seat(TransportType.AIR, "GROUP-AIR", departure, "Group A", "Group B", "5C");
+        TripSeat business = seat(TransportType.AIR, "GROUP-AIR", departure, "Group A", "Group B", "2A");
+        business.setSeatClass("BUSINESS");
+        business.setBasePrice(BigDecimal.valueOf(450000));
+        TripSeat first = seat(TransportType.AIR, "GROUP-AIR", departure, "Group A", "Group B", "1F");
+        first.setSeatClass("FIRST");
+        first.setBasePrice(BigDecimal.valueOf(700000));
+        em.flush();
+        mvc.perform(get("/catalog").param("type", "AIR").param("departureDate", departure.toLocalDate().toString())
+                        .param("departurePlace", "Group A").param("arrivalPlace", "Group B").param("passengers", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Giá từ · Phổ thông")))
+                .andExpect(content().string(containsString("data-price=\"620000")))
+                .andExpect(content().string(containsString("610.000 đ")))
+                .andExpect(content().string(containsString("860.000 đ")));
+        var session = new MockHttpSession();
+        mvc.perform(groupBooking(window, business.getSeatNumber(), session, "1280000"))
+                .andExpect(model().attribute("errorMessage", containsString("kho của từng chặng")));
+        mvc.perform(groupBooking(window, "AUTO", session, "1280000"))
+                .andExpect(model().attribute("errorMessage", containsString("chọn vị trí cụ thể")));
+        var response = mvc.perform(groupBooking(window, aisle.getSeatNumber(), session, "1280000"))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        Reservation order = reservations.findByBookingCode(response.getRedirectedUrl().split("/")[2]).orElseThrow();
+        assertTrue(order.getTickets().stream().allMatch(ticket -> "ECONOMY".equals(ticket.getSeatClass())));
+        assertEquals(0, order.getTotalAmount().compareTo(BigDecimal.valueOf(1280000)));
+        assertEquals(0, order.getTickets().get(0).getExtraFee().compareTo(BigDecimal.valueOf(40000)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BUSINESS", "FIRST"})
+    void premiumSoloCanSelectWindowAndPaysItsSurcharge(String fareClass) throws Exception {
+        TripSeat window = seat(TransportType.AIR, "PREMIUM-" + fareClass, LocalDateTime.now().plusDays(9),
+                "Premium A", "Premium B", "1F");
+        window.setSeatClass(fareClass);
+        em.flush();
+        var session = new MockHttpSession();
+        mvc.perform(postSingleSeat(window, session, "0901234567", "AUTO"))
+                .andExpect(model().attribute("errorMessage", containsString("chọn vị trí cụ thể")));
+        String code = holdSingleSeat(window, session);
+        var ticket = reservations.findByBookingCode(code).orElseThrow().getTickets().get(0);
+        assertEquals("1F", ticket.getCustomerSeatNumber());
+        assertEquals(0, ticket.getFinalPrice().compareTo(BigDecimal.valueOf(660000)));
+    }
+
+    @org.junit.jupiter.api.Test
+    void trainCatalogFeaturesHardSeatAndGroupBuysDifferentTiersWithinOneBerthClass() throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(8).atTime(10, 0);
+        TripSeat hard = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 1 - Ghế 1");
+        hard.setSeatClass("HARD_SEAT");
+        hard.setBasePrice(BigDecimal.valueOf(450000));
+        TripSeat soft = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 2 - Ghế 1");
+        soft.setBasePrice(BigDecimal.valueOf(400000));
+        TripSeat lower = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 3 - Giường 1");
+        lower.setSeatClass("SLEEPER_6");
+        lower.setBasePrice(BigDecimal.valueOf(950000));
+        TripSeat middle = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 3 - Giường 3");
+        middle.setSeatClass("SLEEPER_6");
+        middle.setBasePrice(BigDecimal.valueOf(880000));
+        TripSeat upper = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 3 - Giường 5");
+        upper.setSeatClass("SLEEPER_6");
+        upper.setBasePrice(BigDecimal.valueOf(800000));
+        TripSeat sleeper4 = seat(TransportType.TRAIN, "TRAIN-CLASSES", departure, "Ga A", "Ga B", "Toa 4 - Giường 3");
+        sleeper4.setSeatClass("SLEEPER_4");
+        sleeper4.setBasePrice(BigDecimal.valueOf(1150000));
+        em.flush();
+        mvc.perform(get("/catalog").param("type", "TRAIN").param("departureDate", departure.toLocalDate().toString())
+                        .param("departurePlace", "Ga A").param("arrivalPlace", "Ga B").param("passengers", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Giá từ · Ghế cứng")))
+                .andExpect(content().string(containsString("data-price=\"460000")))
+                .andExpect(content().string(containsString("data-fare-class=\"SOFT_SEAT\"")))
+                .andExpect(content().string(containsString("data-fare-class=\"SLEEPER_6\"")))
+                .andExpect(content().string(containsString("data-fare-class=\"SLEEPER_4\"")))
+                .andExpect(content().string(containsString("data-fare-tier=\"3\"")))
+                .andExpect(content().string(containsString("960.000 đ")))
+                .andExpect(content().string(containsString("890.000 đ")))
+                .andExpect(content().string(containsString("810.000 đ")))
+                .andExpect(content().string(containsString("1.160.000 đ")));
+        mvc.perform(get("/reservations/book").with(traveler()).param("tripId", lower.getTrip().getId().toString())
+                        .param("seatClass", lower.getSeatClass()).param("passengers", "2"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("data-berth-tier=\"3\"")));
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(groupBooking(lower, sleeper4.getSeatNumber(), session, "1770000"))
+                .andExpect(model().attribute("errorMessage", containsString("kho của từng chặng")));
+        var result = mvc.perform(groupBooking(lower, upper.getSeatNumber(), session, "1770000"))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        Reservation order = reservations.findByBookingCode(result.getRedirectedUrl().split("/")[2]).orElseThrow();
+        assertEquals(java.util.List.of("SLEEPER_6", "SLEEPER_6"), order.getTickets().stream().map(Ticket::getSeatClass).toList());
+        assertEquals(0, order.getTotalAmount().compareTo(BigDecimal.valueOf(1770000)));
+        mvc.perform(get(result.getRedirectedUrl()).session(session).with(traveler()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("1.770.000")));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder groupBooking(
+            TripSeat firstSeat, String secondSeatNumber, MockHttpSession session, String total) {
+        return postSingleSeat(firstSeat, session, "0901234567", firstSeat.getSeatNumber())
+                .param("tripId", firstSeat.getTrip().getId().toString()).param("seatClass", firstSeat.getSeatClass())
+                .param("passengers[1].fullName", "Khach Hai").param("passengers[1].title", "MALE")
+                .param("passengers[1].birthDate", "1991-01-01").param("passengers[1].idCard", "001200004321")
+                .param("passengers[1].passengerType", "ADULT").param("passengers[1].seatNumber", secondSeatNumber)
+                .with(req -> { req.setParameter("quotedTotal", total); return req; });
+    }
+
+    @org.junit.jupiter.api.Test
     void trainCannotAutoAssignOrCreateAHoldForInvalidAge() throws Exception {
         LocalDateTime departure = LocalDateTime.now().plusDays(6);
         TripSeat available = seat(TransportType.TRAIN, "V2-TRAIN", departure, "Test A", "Test B", "Toa 2 - Ghế 1");
@@ -906,6 +1544,31 @@ class RoundTripBookingTest {
         em.clear();
         assertEquals(before, reservations.count());
         assertEquals(TicketStatus.AVAILABLE, tickets.findById(available.getId()).orElseThrow().getStatus());
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void soloChildrenAndInfantsCannotHoldATicket(TransportType type) throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(6).atTime(10, 0);
+        TripSeat seat = seat(type, "SOLO-AGE", departure, "Age A", "Age B", "12A");
+        boolean air = type == TransportType.AIR;
+        long ordersBefore = reservations.count();
+        mvc.perform(get("/reservations/book").with(traveler()).param("ticketId", seat.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(air ? "Trẻ em (từ 2 đến dưới 12 tuổi)" : "Trẻ em (từ 6 đến dưới 10 tuổi)")))
+                .andExpect(content().string(containsString(air ? "Em bé (từ 7 ngày đến dưới 2 tuổi)" : "Trẻ nhỏ (dưới 6 tuổi)")))
+                .andExpect(content().string(containsString("Đơn một hành khách chỉ áp dụng cho người đi từ đủ " + (air ? 14 : 10) + " tuổi.")));
+        for (PassengerType passengerType : java.util.List.of(PassengerType.CHILD, PassengerType.INFANT)) {
+            int age = passengerType == PassengerType.CHILD ? 8 : 1;
+            mvc.perform(postSingleSeat(seat, new MockHttpSession()).with(request -> {
+                        request.setParameter("passengers[0].birthDate", departure.toLocalDate().minusYears(age).toString());
+                        request.setParameter("passengers[0].passengerType", passengerType.name());
+                        return request;
+                    }))
+                    .andExpect(status().isOk()).andExpect(model().attribute("errorMessage", containsString("Đơn một hành khách")));
+        }
+        assertEquals(ordersBefore, reservations.count());
+        assertEquals(TicketStatus.AVAILABLE, seat.getStatus());
     }
 
     @ParameterizedTest
@@ -943,7 +1606,16 @@ class RoundTripBookingTest {
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postSingleSeat(TripSeat seat, MockHttpSession guest, String phone) {
-        return postSingleSeat(seat, guest, phone, seat.getSeatNumber());
+        return postSingleSeat(seat, guest, phone, singleSeatChoice(seat));
+    }
+
+    private String singleSeatChoice(TripSeat seat) {
+        return seat.getTransportType() == TransportType.AIR && "ECONOMY".equals(seat.getSeatClass())
+                ? BookingFare.AUTO_SEAT : seat.getSeatNumber();
+    }
+
+    private BigDecimal singleSeatQuote(TripSeat seat) {
+        return quote(seat, BookingFare.AUTO_SEAT.equals(singleSeatChoice(seat)), 0);
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postSingleSeat(TripSeat seat, MockHttpSession guest, String phone, String number) {

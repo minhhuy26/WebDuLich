@@ -17,6 +17,7 @@ public class PaymentRequestDto {
     private PaymentMethod paymentMethod = PaymentMethod.VNPAY;
 
     private BigDecimal amount;
+    private BigDecimal reviewedAmount;
 
     private boolean simulateFailure;
 
@@ -56,6 +57,14 @@ public class PaymentRequestDto {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public BigDecimal getReviewedAmount() {
+        return reviewedAmount;
+    }
+
+    public void setReviewedAmount(BigDecimal reviewedAmount) {
+        this.reviewedAmount = reviewedAmount;
     }
 
     public boolean isSimulateFailure() {

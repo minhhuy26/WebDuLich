@@ -2,6 +2,13 @@
     <div class="fare-option-name">
         <strong th:text="${fare.label}"></strong>
         <small th:text="${fare.description}"></small>
+        <ul class="fare-berth-prices" th:unless="${fare.berthFares.empty}" aria-label="Giá người lớn theo tầng giường">
+            <li th:each="tier : ${fare.berthFares}" th:data-fare-tier="${tier.tier}">
+                <span th:text="|Tầng ${tier.tier}|">Tầng 1</span>
+                <span class="fare-berth-amount" th:text="${(tier.from ? 'Từ ' : '') + @moneyFormatter.vnd(tier.price)}"></span>
+                <span th:unless="${tier.available}">· Hết chỗ</span>
+            </li>
+        </ul>
     </div>
     <span class="fare-option-availability" th:text="${fare.free > 0 ? 'Còn ' + fare.free + ' chỗ' : 'Hết chỗ'}"></span>
     <span class="fare-option-price">

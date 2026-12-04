@@ -122,7 +122,7 @@ class ReservationServiceTest {
         passenger.setFullName("Trần Văn An");
         passenger.setIdCard("001200001234");
         passenger.setPassengerType(PassengerType.ADULT);
-        passenger.setSeatNumber("12A");
+        passenger.setSeatNumber("AUTO");
         request.setPassengers(List.of(passenger));
 
         when(ticketRepository.lockTripSeats(sampleTicket))
@@ -135,6 +135,8 @@ class ReservationServiceTest {
         assertNotNull(result);
         assertEquals(ReservationStatus.CREATED, result.getStatus());
         assertEquals(new BigDecimal("1620000"), result.getTotalAmount());
+        assertNull(result.getTickets().get(0).getCustomerSeatNumber());
+        assertEquals(0, result.getTickets().get(0).getExtraFee().signum());
         assertNotNull(result.getHoldExpiresAt());
         assertEquals(TicketStatus.HELD, sampleTicket.getStatus());
         verify(reservationRepository, times(1)).save(any(Reservation.class));
@@ -229,6 +231,7 @@ class ReservationServiceTest {
         TripSeat out = inventorySeat(101L, "VN320", departure, "Hà Nội (HAN)", "TP. Hồ Chí Minh (SGN)");
         TripSeat back = inventorySeat(102L, "VN321", departure.plusDays(2), "Sài Gòn (SGN)", "Hà Nội (HAN)");
         for (TripSeat ticket : List.of(out, back)) {
+            ticket.setSeatClass("BUSINESS");
             when(ticketRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
             when(ticketRepository.lockTripSeats(ticket))
                     .thenReturn(List.of(ticket));

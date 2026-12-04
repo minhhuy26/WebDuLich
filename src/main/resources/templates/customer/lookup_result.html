@@ -57,7 +57,8 @@
                 <article th:each="row : ${leg.tickets}" th:with="ticket=${row.ticket}" class="card lookup-ticket">
                     <div>
                         <h4 th:text="${ticket.passengerName ?: 'Hành khách'}"></h4>
-                        <p th:text="|${row.fareLabel} · ${ticket.customerSeatLabel}|"></p>
+                        <p th:text="|${row.fareLabel} · ${row.seatLabel()}|"></p>
+                        <p th:if="${row.companionName}" th:text="|Người đi kèm ${row.companionName}|"></p>
                         <p th:if="${ticket.ticketCode}" class="lookup-ticket-code" th:text="${ticket.ticketCode}"></p>
                     </div>
                     <th:block th:replace="~{reservation/issued_tickets :: qr(${ticket}, ${direction})}"></th:block>

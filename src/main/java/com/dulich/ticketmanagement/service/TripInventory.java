@@ -14,6 +14,8 @@ import com.dulich.ticketmanagement.entity.enums.TransportType;
 import java.util.List;
 
 public final class TripInventory {
+    public static final int MAX_PASSENGERS = 5;
+
     private TripInventory() {
     }
 
@@ -57,8 +59,10 @@ public final class TripInventory {
                 .sorted(Comparator.comparing(seat -> !seat.getId().equals(fare.getId()))).toList();
     }
 
-    public static boolean uniformBase(List<? extends TravelItem> seats) {
-        return seats.stream().map(seat -> seat.getBasePrice().stripTrailingZeros()).distinct().limit(2).count() < 2;
+    public static <T extends TravelItem> List<T> lowestBaseSeats(List<T> available) {
+        if (available.isEmpty()) return List.of();
+        BigDecimal lowest = available.stream().map(TravelItem::getBasePrice).min(BigDecimal::compareTo).orElseThrow();
+        return available.stream().filter(seat -> seat.getBasePrice().compareTo(lowest) == 0).toList();
     }
 
     private record Fare(TransportType type, String code, LocalDateTime departure, String from, String to,
@@ -99,7 +103,7 @@ public final class TripInventory {
     }
 
     public static void checkPartySize(int passengers) {
-        if (passengers < 1 || passengers > 5) {
+        if (passengers < 1 || passengers > MAX_PASSENGERS) {
             throw new BusinessException("Mỗi đơn cần từ 1 đến 5 hành khách.");
         }
     }

@@ -20,7 +20,7 @@ public record BookingFare(@JsonFormat(shape = JsonFormat.Shape.STRING) BigDecima
             throw new BusinessException("Vé tàu không bán gói hành lý ký gửi máy bay.");
         BigDecimal service = strategy.serviceFee(passenger);
         BigDecimal base = strategy.calculatePrice(ticket, passenger, BigDecimal.ZERO).subtract(service);
-        return new BookingFare(base, service, automatic ? BigDecimal.ZERO : ticket.getExtraFee(), baggageFee(baggageKg));
+        return new BookingFare(base, service, automatic ? BigDecimal.ZERO : strategy.selectedSeatFee(ticket), baggageFee(baggageKg));
     }
 
     public static BookingFare sharedSeat(TravelItem fare, TicketStrategy strategy) {

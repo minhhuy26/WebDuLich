@@ -28,8 +28,10 @@ import java.util.regex.Pattern;
 public class AirTicketStrategy implements TicketStrategy {
 
     public static final BigDecimal AIRPORT_TAX_FEE = new BigDecimal("120000");
+    public static final BigDecimal WINDOW_SEAT_SURCHARGE = BigDecimal.valueOf(40_000);
     private static final Pattern CCCD_PATTERN = Pattern.compile("^[0-9]{12}$");
     private static final Pattern PASSPORT_PATTERN = Pattern.compile("^[A-Z0-9]{8,9}$");
+    private static final Pattern WINDOW_SEAT = Pattern.compile("[0-9]+[AF]", Pattern.CASE_INSENSITIVE);
 
     private final FarePolicyRepository policies;
 
@@ -54,8 +56,20 @@ public class AirTicketStrategy implements TicketStrategy {
     }
 
     @Override
-    public boolean supportsAutomaticSeat() {
-        return true;
+    public boolean assignsSeatAutomatically(TravelItem fare, int passengerCount) {
+        return passengerCount == 1 && "ECONOMY".equalsIgnoreCase(fare.getSeatClass());
+    }
+
+    @Override
+    public boolean isWindowSeat(TravelItem seat) {
+        String number = seat.getSeatNumber();
+        return number != null && WINDOW_SEAT.matcher(number.trim()).matches();
+    }
+
+    @Override
+    public BigDecimal selectedSeatFee(TravelItem seat) {
+        BigDecimal fee = seat.getExtraFee();
+        return isWindowSeat(seat) ? fee.add(WINDOW_SEAT_SURCHARGE) : fee;
     }
 
     @Override

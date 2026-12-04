@@ -46,7 +46,7 @@ public class TicketCatalogController {
 
         var matches = fareAvailability.availableFares(
                 ticketCatalogService.searchTickets(searchDto), 1);
-        model.addAttribute("tickets", cards.build(matches));
+        model.addAttribute("tickets", cards.build(matches, searchDto.getPassengers()));
         model.addAttribute("transportTypes", TransportType.values());
         model.addAttribute("currentType", searchDto.getTransportType());
         model.addAttribute("isFallbackResults", !matches.isEmpty() && !ticketCatalogService.isExactMatchResult(searchDto, matches));

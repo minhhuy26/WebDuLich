@@ -1,9 +1,9 @@
 -- Fresh SQL Server database only. Existing databases must use the versioned migrations.
 SET XACT_ABORT ON;
-IF OBJECT_ID(N'dbo.DonDatCho',N'U') IS NOT NULL AND COL_LENGTH('dbo.DonDatCho','ma_yeu_cau') IS NULL
- THROW 51002,'Existing database: use the backed-up V10.2 migration; do not bootstrap.',1;
 IF OBJECT_ID('dbo.Ve','U') IS NOT NULL AND COL_LENGTH('dbo.Ve','cho_chuyen_id') IS NULL
  THROW 51000,'Existing V9 database: run scripts/db10.ps1 migration; never reset existing data.',1;
+IF OBJECT_ID(N'dbo.DonDatCho',N'U') IS NOT NULL AND COL_LENGTH('dbo.HanhKhachDatCho','so_thu_tu_nguoi_di_kem') IS NULL
+ THROW 51002,'Existing database: use the backed-up versioned migrations; do not bootstrap.',1;
 IF OBJECT_ID(N'dbo.NguoiDung',N'U') IS NULL
 CREATE TABLE dbo.NguoiDung (
     id BIGINT IDENTITY(1,1) PRIMARY KEY,
@@ -98,7 +98,10 @@ CREATE TABLE dbo.HanhKhachDatCho(
  id BIGINT IDENTITY PRIMARY KEY,don_dat_cho_id BIGINT NOT NULL REFERENCES dbo.DonDatCho(id),
  so_thu_tu INT NOT NULL CHECK(so_thu_tu>0),ho_ten NVARCHAR(100) NULL,so_giay_to VARCHAR(30) NULL,
  ngay_sinh DATE NULL,danh_xung VARCHAR(12) NULL,loai_khach VARCHAR(20) NOT NULL,
+ so_thu_tu_nguoi_di_kem INT NULL,
  CONSTRAINT UQ_V10_HanhKhach UNIQUE(don_dat_cho_id,so_thu_tu),
+ CONSTRAINT FK_V103_HanhKhach_nguoi_di_kem FOREIGN KEY(don_dat_cho_id,so_thu_tu_nguoi_di_kem) REFERENCES dbo.HanhKhachDatCho(don_dat_cho_id,so_thu_tu),
+ CONSTRAINT CK_V103_HanhKhach_nguoi_di_kem CHECK(so_thu_tu_nguoi_di_kem<>so_thu_tu),
  CHECK(loai_khach IN ('ADULT','CHILD','INFANT','STUDENT','SENIOR')));
 
 IF OBJECT_ID(N'dbo.Ve',N'U') IS NULL
@@ -152,4 +155,4 @@ IF OBJECT_ID('dbo.FK_V102_Ve_companion','F') IS NULL
 IF OBJECT_ID('dbo.CK_V102_Ve_companion','C') IS NULL
  ALTER TABLE dbo.Ve ADD CONSTRAINT CK_V102_Ve_companion CHECK(ve_nguoi_di_kem_id IS NULL OR ve_nguoi_di_kem_id<>id);
 IF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='WebDuLich.SchemaVersion')
- EXEC sys.sp_addextendedproperty @name=N'WebDuLich.SchemaVersion',@value=N'10.2';
+ EXEC sys.sp_addextendedproperty @name=N'WebDuLich.SchemaVersion',@value=N'10.3';

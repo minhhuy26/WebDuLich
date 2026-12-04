@@ -28,6 +28,7 @@ import com.dulich.ticketmanagement.service.BookingFare;
 import com.dulich.ticketmanagement.service.FareAvailability;
 import com.dulich.ticketmanagement.service.QrCodeService;
 import com.dulich.ticketmanagement.service.PassengerDetails;
+import com.dulich.ticketmanagement.service.PassengerParty;
 import com.dulich.ticketmanagement.service.ReservationService;
 import com.dulich.ticketmanagement.service.TripInventory;
 import com.dulich.ticketmanagement.service.strategy.TicketStrategy;
@@ -51,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -120,7 +120,7 @@ public class ReservationServiceImpl implements ReservationService {
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         if (dto.isBookerIsPassenger()) dto.getPassengers().get(0).setFullName(dto.getCustomerName());
         dto.getPassengers().forEach(passenger -> PassengerDetails.validate(passenger, departureDay, today, outbound.getTransportType()));
-        com.dulich.ticketmanagement.service.PassengerParty.validate(dto.getPassengers(),outbound.getTransportType(),departureDay);
+        PassengerParty.validate(dto.getPassengers(),outbound.getTransportType(),departureDay);
         TripSeat inbound = dto.getReturnTicketId() == null ? null : loadFare(dto.getReturnTicketId());
         verifyFareSelection(outbound, dto.getTripId(), dto.getSeatClass());
         verifyFareSelection(inbound, dto.getReturnTripId(), dto.getReturnSeatClass());
@@ -187,6 +187,16 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setTickets(tickets);
 
         Reservation saved = reservationRepository.save(reservation);
+        var accompanied = dto.getPassengers().stream().filter(passenger ->
+                PassengerParty.requiresCompanion(passenger, outbound.getTransportType(), departureDay)).toList();
+        if (!accompanied.isEmpty()) {
+            // Insert the whole group before linking passengers, since a child can be listed first.
+            reservationRepository.flush();
+            for (PassengerDto passenger : accompanied) {
+                BookingPassenger companion = passengerOrder.get(passenger.getAccompanyingPassengerIndex());
+                people.get(passenger).setAccompanyingPassengerSequence(companion.getSequence());
+            }
+        }
         log.info("Tạo đơn giữ chỗ thành công: {} cho khách {}", saved.getBookingCode(), saved.getCustomerName());
 
         Runnable notify=()->{try {emailService.sendReservationHeldEmail(saved);}
@@ -235,24 +245,18 @@ public class ReservationServiceImpl implements ReservationService {
     private void planLeg(TripSeat fare, List<TripSeat> trip, List<PassengerDto> passengers, boolean returning,
                          boolean byClass, TicketStrategy strategy, List<SeatHold> selections) {
         strategy.validateDeparture(fare,LocalDateTime.now());
-        checkAdvanceSale(fare, trip, com.dulich.ticketmanagement.service.PassengerParty.seatCount(passengers,fare.getTransportType()), strategy);
+        checkAdvanceSale(fare, trip, PassengerParty.seatCount(passengers,fare.getTransportType()), strategy);
         List<TripSeat> seats = TripInventory.bookingSeats(fare, trip, byClass);
-        boolean allowAuto = strategy.supportsAutomaticSeat() && TripInventory.uniformBase(seats);
+        boolean automatic = strategy.assignsSeatAutomatically(fare, passengers.size());
         Set<Long> planned = selections.stream().map(selection -> selection.seat().getId()).collect(Collectors.toSet());
-        Set<String> requested = passengers.stream().map(passenger -> seatChoice(passenger, returning))
-                .filter(Objects::nonNull).map(number -> number.toUpperCase(Locale.ROOT)).collect(Collectors.toSet());
         for (PassengerDto passenger : passengers) {
-            if(com.dulich.ticketmanagement.service.PassengerParty.sharesSeat(passenger,fare.getTransportType())) continue;
+            if(PassengerParty.sharesSeat(passenger,fare.getTransportType())) continue;
             String number = seatChoice(passenger, returning);
-            boolean automatic = BookingFare.AUTO_SEAT.equalsIgnoreCase(number);
-            if (automatic && !allowAuto) {
-                throw new BusinessException("Vui lòng chọn vị trí cụ thể để xác nhận giá vé.");
+            if (automatic != BookingFare.AUTO_SEAT.equalsIgnoreCase(number)) {
+                throw new BusinessException(automatic ? "Khách đi một mình hạng Phổ thông được phân ghế ngẫu nhiên."
+                        : "Vui lòng chọn vị trí cụ thể để xác nhận giá vé.");
             }
-            TripSeat seat = automatic ? seats.stream()
-                    .filter(candidate -> candidate.getStatus() == TicketStatus.AVAILABLE
-                            && !planned.contains(candidate.getId())
-                            && !requested.contains(candidate.getSeatNumber().toUpperCase(Locale.ROOT)))
-                    .findFirst().orElseThrow(() -> new BusinessException("Không còn ghế trống để phân chỗ tự động."))
+            TripSeat seat = automatic ? assignRandomSeat(seats, planned)
                     : seats.stream().filter(candidate -> candidate.getSeatNumber().equalsIgnoreCase(number)).findFirst()
                     .orElseThrow(() -> new BusinessException("Vui lòng chọn ghế từ kho của từng chặng."));
             if (!planned.add(seat.getId())) {
@@ -262,16 +266,22 @@ public class ReservationServiceImpl implements ReservationService {
                 throw new BusinessException("Ghế " + number + " vừa được giữ hoặc đã bán. Vui lòng chọn lại.");
             }
             PassengerType pricedType=passenger.getPassengerType()==PassengerType.INFANT?PassengerType.CHILD:passenger.getPassengerType();
-            var quote = BookingFare.quote(automatic ? fare : seat, pricedType,
-                    automatic, passenger.getBaggageKg(), strategy);
+            var quote = BookingFare.quote(seat, pricedType, automatic, passenger.getBaggageKg(), strategy);
             selections.add(new SeatHold(seat, passenger, automatic, quote, returning,null));
         }
         for(PassengerDto passenger:passengers) {
-            if(!com.dulich.ticketmanagement.service.PassengerParty.sharesSeat(passenger,fare.getTransportType())) continue;
+            if(!PassengerParty.sharesSeat(passenger,fare.getTransportType())) continue;
             PassengerDto companion=passengers.get(passenger.getAccompanyingPassengerIndex());
             SeatHold adult=selections.stream().filter(s->s.passenger()==companion && s.returning()==returning).findFirst().orElseThrow();
             selections.add(new SeatHold(adult.seat(),passenger,true,BookingFare.sharedSeat(adult.seat(),strategy),returning,companion));
         }
+    }
+
+    private TripSeat assignRandomSeat(List<TripSeat> seats, Set<Long> planned) {
+        var available = TripInventory.available(seats).stream().filter(seat -> !planned.contains(seat.getId())).toList();
+        var candidates = TripInventory.lowestBaseSeats(available);
+        if (candidates.isEmpty()) throw new BusinessException("Không còn ghế trống để phân chỗ tự động.");
+        return candidates.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(candidates.size()));
     }
 
     private Ticket claimSeat(SeatHold selection) {
@@ -351,11 +361,16 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void issueTicket(Reservation reservation, Ticket ticket, String ticketCode) {
+        String qrContent = String.format("ETICKET:%s|BOOKING:%s|PASSENGER:%s|SEAT:%s|ROUTE:%s|LEG:%s",
+                ticketCode, reservation.getBookingCode(), ticket.getPassengerName(), ticket.getCustomerSeatLabel(),
+                ticket.getRouteInfo(), ticket.getReturning() ? "INBOUND" : "OUTBOUND");
+        String qrImage = qrCodeService.generateBase64QrCode(qrContent, 200, 200);
+        if (qrImage == null || qrImage.isBlank()) {
+            throw new BusinessException("Chưa thể tạo mã QR cho vé. Vui lòng thử lại.");
+        }
         ticket.setStatus(TicketStatus.ISSUED);
         ticket.setTicketCode(ticketCode);
-        String qrContent = String.format("ETICKET:%s|BOOKING:%s|PASSENGER:%s|SEAT:%s|ROUTE:%s",
-                ticketCode, reservation.getBookingCode(), ticket.getPassengerName(), ticket.getCustomerSeatLabel(), ticket.getRouteInfo());
-        ticket.setQrCodeData(qrCodeService.generateBase64QrCode(qrContent, 200, 200));
+        ticket.setQrCodeData(qrImage);
     }
 
     private void sendTicketConfirmation(Reservation reservation) {

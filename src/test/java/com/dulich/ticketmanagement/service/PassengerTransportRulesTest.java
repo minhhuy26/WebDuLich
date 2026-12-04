@@ -35,6 +35,40 @@ class PassengerTransportRulesTest {
         PassengerDto baby=new PassengerDto();baby.setBirthDate(day.minusYears(1));baby.setPassengerType(PassengerType.INFANT);baby.setAccompanyingPassengerIndex(0);
         assertThrows(BusinessException.class,()->PassengerParty.validate(List.of(adult,baby),TransportType.AIR,day));
     }
+    @ParameterizedTest
+    @CsvSource({"AIR,13,14", "TRAIN,9,10"})
+    void soloAgeUsesTheDepartureDate(TransportType transport, int excludedAge, int eligibleAge) {
+        LocalDate day = LocalDate.of(2027, 3, 15);
+        var passenger = new PassengerDto();
+        passenger.setBirthDate(day.minusYears(excludedAge));
+        var error = assertThrows(BusinessException.class, () -> PassengerParty.validate(List.of(passenger), transport, day));
+        assertTrue(error.getMessage().contains("từ đủ " + eligibleAge + " tuổi"));
+        passenger.setBirthDate(day.minusYears(eligibleAge));
+        assertDoesNotThrow(() -> PassengerParty.validate(List.of(passenger), transport, day));
+    }
+    @ParameterizedTest
+    @CsvSource({"AIR,CHILD,8,3", "TRAIN,CHILD,8,3", "AIR,INFANT,1,2", "TRAIN,INFANT,1,2"})
+    void eachChildMustSelectAnEligibleAdultAndSharedInfantsDoNotNeedASeat(
+            TransportType transport, PassengerType type, int age, int seatCount) {
+        LocalDate day = LocalDate.of(2027, 3, 15);
+        var adult = new PassengerDto();
+        adult.setBirthDate(day.minusYears(18));
+        var teen = new PassengerDto();
+        teen.setBirthDate(day.minusYears(17));
+        var child = new PassengerDto();
+        child.setFullName("KHACH KIEM THU");
+        child.setPassengerType(type);
+        child.setBirthDate(day.minusYears(age));
+        var party = List.of(adult, teen, child);
+        assertThrows(BusinessException.class, () -> PassengerParty.validate(party, transport, day));
+        for (int index : new int[]{1, 2, 3}) {
+            child.setAccompanyingPassengerIndex(index);
+            assertThrows(BusinessException.class, () -> PassengerParty.validate(party, transport, day));
+        }
+        child.setAccompanyingPassengerIndex(0);
+        assertDoesNotThrow(() -> PassengerParty.validate(party, transport, day));
+        assertEquals(seatCount, PassengerParty.seatCount(party, transport));
+    }
     @Test void trainBaggagePackagesAreRejectedOnServer() {
         var seat=new com.dulich.ticketmanagement.entity.TripSeat();seat.setTransportType(TransportType.TRAIN);
         assertThrows(BusinessException.class,()->BookingFare.quote(seat,PassengerType.ADULT,false,20,new com.dulich.ticketmanagement.service.strategy.TrainTicketStrategy()));

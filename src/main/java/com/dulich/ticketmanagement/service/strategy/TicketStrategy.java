@@ -25,8 +25,16 @@ public interface TicketStrategy {
         return FarePolicy.defaults(getTransportType());
     }
 
-    default boolean supportsAutomaticSeat() {
+    default boolean assignsSeatAutomatically(TravelItem fare, int passengerCount) {
         return false;
+    }
+
+    default boolean isWindowSeat(TravelItem seat) {
+        return false;
+    }
+
+    default BigDecimal selectedSeatFee(TravelItem seat) {
+        return seat.getExtraFee();
     }
 
     default BigDecimal serviceFee(PassengerType passenger) {

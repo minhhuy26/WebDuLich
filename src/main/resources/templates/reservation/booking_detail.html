@@ -114,9 +114,9 @@
 
             <!-- BUTTONS -->
             <div class="no-print" style="display: flex; gap: 10px;">
-                <button th:if="${hasIssuedTickets}" type="button" onclick="window.print()" class="btn btn-primary btn-sm ticket-print-button">
+                <button th:if="${hasIssuedTickets}" type="button" data-print-all-tickets class="btn btn-primary btn-sm ticket-print-button">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -2px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    In vé điện tử
+                    In vé điện tử của đơn
                 </button>
                 <a th:href="${reservation.user == null} ? @{/my-bookings/lookup} : @{/my-bookings}" class="btn btn-secondary btn-sm">
                     <span th:text="${reservation.user == null ? 'Tra cứu đơn' : 'Đơn của tôi'}">Đơn của tôi</span>
@@ -189,7 +189,7 @@
                             </div>
                             <div style="font-size: 13px; line-height: 1.6; color: var(--text-secondary);">
                                 <div th:if="${reservation.consultationCode != null}">Mã lịch hẹn <strong class="appointment-code" th:text="${reservation.consultationCode}"></strong></div>
-                                <div>Thời gian hẹn: <strong th:text="${#temporals.format(reservation.consultationDate, 'dd/MM/yyyy HH:mm')}">12/11/2026 09:00</strong></div>
+                                <div>Thời gian hẹn: <strong th:text="|${#temporals.format(reservation.consultationDate, 'HH:mm - dd/MM/yyyy')} (giờ Việt Nam)|">09:00 - 12/11/2026</strong></div>
                                 <div>Nội dung yêu cầu: <i th:text="${reservation.consultationNotes != null ? reservation.consultationNotes : 'Hỗ trợ lộ trình'}">Tư vấn hành lý</i></div>
                                 <div th:if="${reservation.assignedConsultant != null}">
                                     Chuyên viên hỗ trợ: <strong th:text="${reservation.assignedConsultant.fullName}">Nguyễn Thị Mai</strong>

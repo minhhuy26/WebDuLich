@@ -29,10 +29,10 @@
         <h2 th:text="${t.routeInfo}"></h2>
         <p th:text="${card.code() + ' · ' + #temporals.format(t.effectiveDepartureTime, 'dd/MM/yyyy HH:mm') + ' · Còn ' + card.free + ' chỗ'}"></p>
         <p th:if="${t.scheduleNotice != null}" class="alert alert-warning" th:text="${t.scheduleNotice}"></p>
-        <p th:text="${'Giá từ ' + @moneyFormatter.vnd(card.price) + ' / khách'}"></p>
+        <p th:text="${card.featured.label + (card.featured.free == 0 ? ' · Hết chỗ · ' : ' · ') + 'Giá từ ' + @moneyFormatter.vnd(card.price) + ' / khách'}"></p>
         <p>Đến <span th:text="${#temporals.format(t.effectiveArrivalTime, 'HH:mm dd/MM/yyyy')}"></span> · <span th:text="${t.durationLabel}"></span></p>
         <button type="button" class="btn btn-primary btn-sm fare-toggle" data-fare-toggle aria-expanded="false"
-                th:aria-controls="${farePanel}">Chọn hạng vé chiều về <span aria-hidden="true">⌄</span></button>
+                th:aria-controls="${farePanel}">Chọn hạng vé chiều về <span class="fare-chevron" aria-hidden="true">⌄</span></button>
         <div class="fare-options" th:id="${farePanel}" hidden>
             <div th:each="fare : ${card.fares}"
                  th:with="href=${outboundTripId != null} ? @{/reservations/book(tripId=${outboundTripId},seatClass=${outbound.seatClass},returnTripId=${t.trip.id},returnSeatClass=${fare.code},returnDate=${returnDate},passengers=${passengers})} : @{/reservations/book(ticketId=${outbound.id},returnTripId=${t.trip.id},returnSeatClass=${fare.code},returnDate=${returnDate},passengers=${passengers})}">

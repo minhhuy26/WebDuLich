@@ -58,7 +58,7 @@ Với database mới, mở **SQL Server Management Studio (SSMS)**, tạo databa
 
 Với database cũ, dừng ứng dụng và làm theo [quy trình sao lưu, thử chuyển đổi, đối chiếu và migration](docs/DB10.md). Không khởi động mã mới trên schema cũ. Ứng dụng không tự sửa schema; không dùng các script bootstrap cũ. Các script mẫu mới không xóa dữ liệu hiện có.
 
-Bản sửa luồng đặt vé yêu cầu schema **10.2**, vẫn đúng 10 bảng. Nếu DB đang ở 10.1, làm theo [migration có backup và quy tắc tuổi/trẻ đi chung/hành lý/chống trùng](docs/audits/2026-12-03-booking-flow.md); không chạy lại migration V10 hoặc seed đè DB cũ. Vé, giá, hành lý và QR đã lưu được giữ nguyên; quy tắc mới áp dụng khi tạo/đổi vé. Mức 75% cho trẻ em máy bay là quy tắc mô phỏng của đồ án.
+Bản sửa luồng đặt vé yêu cầu schema **10.3**, vẫn gồm 10 bảng. Làm theo [quy trình nâng cấp có sao lưu](docs/DB10.md) để lưu người đi kèm trong đơn. Vé, giá, hành lý và QR đã lưu được giữ nguyên. Mức 75% cho trẻ em máy bay là quy tắc mô phỏng của đồ án.
 
 ### Bước 2: Thiết lập mật khẩu SQL Server
 - Trên **PowerShell**:
@@ -81,18 +81,22 @@ Ví dụ `https://tickets.example.com/tobigo`. Máy cục bộ mặc định dù
 
 ### Lịch mẫu để báo cáo khứ hồi
 
-Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ thêm chuyến/chỗ mẫu còn thiếu, có thể chạy lại trong cùng ngày. Mỗi chiều máy bay có 72 ghế Phổ thông và 8 ghế Thương gia. Mỗi chiều tàu có 2 toa ghế mềm, 20 ghế mỗi toa, và 16 giường khoang 4. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn ghế cụ thể để chốt giá.
+Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ tạo chuyến và chỗ cho các mã demo dưới đây khi còn thiếu. Mỗi máy bay có 2 ghế Hạng nhất, 8 ghế Thương gia và 30 ghế Phổ thông. Mỗi đoàn tàu có 24 ghế cứng, 16 ghế mềm, 12 giường khoang 6 và 8 giường khoang 4. Hai toa giường gồm hai khoang mỗi toa, giá cơ bản thay đổi theo tầng. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn vị trí cụ thể để chốt giá.
 
 Ngày khởi hành sớm nhất là **14/12/2026** cho cả hai phương tiện và mọi hạng vé. Sau ngày báo cáo, lịch tìm vé bắt đầu từ ngày hiện tại ở Việt Nam. Script tạo các chuyến dưới đây hằng ngày trong 7 ngày kể từ mốc đó hoặc ngày chạy nếu muộn hơn. Ví dụ cho buổi báo cáo, chọn chiều đi 14/12 và chiều về 17/12.
 
 | Phương tiện | Chiều đi | Chiều về |
 | --- | --- | --- |
-| Máy bay | VN320 Hà Nội → TP. Hồ Chí Minh, 09:00 | VN321 TP. Hồ Chí Minh → Hà Nội, 16:00 |
-| Tàu hỏa | SE7 Hà Nội → Đà Nẵng, 08:00 | SE8 Đà Nẵng → Hà Nội, 14:00 |
+| Máy bay | VN320-40 Hà Nội → TP. Hồ Chí Minh, 09:00 | VN321-40 TP. Hồ Chí Minh → Hà Nội, 16:00 |
+| Tàu hỏa | SE7-60 Hà Nội → Đà Nẵng, 08:00 | SE8-60 Đà Nẵng → Hà Nội, 14:00 |
 
 Tại trang chủ chọn **Khứ hồi**, nhập ngày đi và ngày về, chọn chuyến cho từng chiều rồi điền thông tin và chọn vị trí cho từng khách. Đặt mới yêu cầu đăng nhập tài khoản Khách hàng hoặc Đại lý. Sau khi giữ chỗ, chọn phương thức và bấm **Mô phỏng thanh toán**. Mở **Đơn của tôi** để xem hoặc đổi vé đã đặt bằng tài khoản. Các đơn khách vãng lai có từ phiên bản cũ vẫn được tra cứu bằng mã đơn và số điện thoại.
 
-Ở bước điền thông tin, dùng số điện thoại 10 chữ số bắt đầu bằng `0`. Chọn ngày sinh phù hợp với đối tượng của cả hai chặng. Hành khách máy bay có chỗ riêng có thể chọn phân chỗ khi check-in với phí chọn ghế bằng 0; vé tàu có chỗ riêng cần chọn toa/vị trí cụ thể. Trẻ đi chung chọn người từ đủ 18 tuổi, không giữ thêm vị trí. Gói hành lý mua thêm 20 kg và 30 kg giá 200.000 đ và 350.000 đ chỉ áp dụng cho hành khách máy bay có chỗ riêng, tính từng chặng; vé tàu không bán các gói này. Đồng hồ đếm ngược bắt đầu sau khi hệ thống giữ chỗ và mở bước thanh toán.
+Danh sách chuyến bay hiển thị giá Phổ thông khi chuyến có hạng này. Mở **Chọn hạng vé** để xem giá từng hạng. Khách Phổ thông đi một mình được phân ghế ngẫu nhiên với phí chọn ghế 0 đ. Nhóm Phổ thông và khách Thương gia hoặc Hạng nhất chọn ghế trong hạng đã chọn trên từng chặng. Phí ghế cửa sổ A/F cộng thêm 40.000 đ vào phí chọn ghế của vị trí.
+
+Danh sách chuyến tàu hiển thị giá Ghế cứng khi chuyến có hạng này. **Chọn hạng vé** mở giá từng loại chỗ trên chuyến, gồm giá từng tầng của toa giường. Mỗi khách chọn vị trí cụ thể trong cùng hạng vé của nhóm trên từng chặng.
+
+Ở bước điền thông tin, dùng số điện thoại 10 chữ số bắt đầu bằng `0`. Chọn ngày sinh phù hợp với đối tượng của cả hai chặng. Trẻ đi chung chọn người từ đủ 18 tuổi, không giữ thêm vị trí. Gói hành lý mua thêm 20 kg và 30 kg giá 200.000 đ và 350.000 đ chỉ áp dụng cho hành khách máy bay có chỗ riêng, tính từng chặng. Đồng hồ đếm ngược bắt đầu sau khi hệ thống giữ chỗ và mở bước thanh toán.
 
 ### Bước 4: Truy cập ứng dụng
 - Trang chủ người dùng: [http://localhost:8080](http://localhost:8080)
@@ -112,7 +116,7 @@ Khởi động bằng `.\mvnw.cmd spring-boot:run`. Đăng nhập với vai trò
 
 | Nút demo | Kết quả trên web |
 | --- | --- |
-| **Mô phỏng thanh toán** | Giao dịch **Thành công**, đơn chuyển sang **Đã thanh toán** và xuất vé QR. |
+| **Mô phỏng thanh toán** | Giao dịch **Thành công**, đơn chuyển sang **Đã thanh toán**. Mỗi hành khách có vé điện tử và mã QR riêng cho từng chiều. Có thể in từng vé hoặc in toàn bộ đơn. |
 | **Mô phỏng thanh toán thất bại** | Giao dịch **Thất bại**, đơn chuyển sang **Đã hủy**, ghế của mọi chặng được trả về kho ngay và số tiền ghi nhận thu là **0 đ**. Vé QR chỉ xuất ở nhánh thành công. |
 
 Sau nhánh thất bại, mở lại đúng chuyến và chọn lại ghế vừa giữ để chứng minh ghế đã được trả. Dùng đơn mới khi trình bày nhánh thành công. Các phương thức hiện trên màn hình đều dùng cho mô phỏng của đồ án.

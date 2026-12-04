@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initStationSwap();
   initCatalogPlaceComboboxes();
   initCatalogToolbar();
+  initIssuedTicketPrinting();
   for (const button of document.querySelectorAll('[data-fare-toggle]')) {
     const panel = document.getElementById(button.getAttribute('aria-controls'));
     button.addEventListener('click', () => {
@@ -19,6 +20,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+function initIssuedTicketPrinting() {
+  const list = document.querySelector('#issued-ticket-list');
+  if (!list) return;
+
+  function clearSelection() {
+    list.removeAttribute('data-print-single-ticket');
+    list.querySelector('[data-print-selected]')?.removeAttribute('data-print-selected');
+  }
+
+  window.addEventListener('afterprint', clearSelection);
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-print-one-ticket], [data-print-all-tickets]');
+    if (!button) return;
+    clearSelection();
+    const ticket = button.closest('[data-issued-ticket]');
+    if (ticket) {
+      ticket.setAttribute('data-print-selected', '');
+      list.setAttribute('data-print-single-ticket', '');
+    }
+    window.print();
+  });
+}
 
 window.addEventListener('load', () => {
   if (document.body.dataset.printTickets !== 'true') return;

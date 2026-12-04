@@ -17,6 +17,14 @@ public interface TripSeatRepository extends JpaRepository<TripSeat,Long>{
  List<TripSeat> findByVehicleAndDepartureTime(@Param("code") String code,@Param("time") LocalDateTime time);
  @Query("SELECT DISTINCT t FROM TripSeat t JOIN FETCH t.trip LEFT JOIN FETCH t.tickets WHERE t.trip.id IN :tripIds")
  List<TripSeat> findCabins(@Param("tripIds") Collection<Long> tripIds);
+ Optional<TripSeat> findFirstByTrip_IdAndSeatClassOrderByIdAsc(Long tripId,String seatClass);
+ @Query("SELECT trip FROM Trip trip WHERE trip.transportType=:type AND trip.id<>:currentId "
+         + "AND LOWER(trip.departurePlace) LIKE LOWER(:origin) AND LOWER(trip.arrivalPlace) LIKE LOWER(:destination) "
+         + "AND COALESCE(trip.revisedDepartureTime,trip.departureTime) BETWEEN :earliest AND :latest "
+         + "AND EXISTS (SELECT t.id FROM TripSeat t WHERE t.trip=trip AND t.seatClass=:fare AND "+FREE+")")
+ List<Trip> findTripsWithAvailableFare(@Param("type") TransportType type,@Param("currentId") Long currentId,
+         @Param("origin") String origin,@Param("destination") String destination,@Param("fare") String fare,
+         @Param("earliest") LocalDateTime earliest,@Param("latest") LocalDateTime latest);
  @Lock(LockModeType.PESSIMISTIC_WRITE)
  @Query("SELECT t FROM TripSeat t WHERE t.trip.vehicleCode=:code AND t.trip.departureTime=:departure AND t.trip.transportType=:type AND t.trip.departurePlace=:origin AND t.trip.arrivalPlace=:destination ORDER BY t.id")
  List<TripSeat> lockTripSeats(@Param("code") String code,@Param("departure") LocalDateTime departure,@Param("type") TransportType type,@Param("origin") String origin,@Param("destination") String destination);

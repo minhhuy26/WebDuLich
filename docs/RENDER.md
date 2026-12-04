@@ -4,7 +4,7 @@ Ngày 04/12/2026, chủ dự án xác nhận Render là môi trường demo bổ
 
 ## Sao lưu và thử migration
 
-Bản PostgreSQL cũ lưu dữ liệu trong schema public. Migration tạo schema tobigo 10.2 và sao chép dữ liệu đã chuyển đổi sang schema mới trong một giao dịch. Các bảng cũ, gồm cả bảng bản tin, vẫn nằm trong public. Ứng dụng chỉ dùng schema tobigo và kiểm tra phiên bản khi khởi động. Nếu migration đã thành công, chạy lại script sẽ giữ nguyên dữ liệu.
+Bản PostgreSQL cũ lưu dữ liệu trong schema public. Migration tạo schema `tobigo` 10.3 và sao chép dữ liệu đã chuyển đổi sang schema mới trong một giao dịch. Với `tobigo` 10.2, script bổ sung liên kết người đi kèm trong bảng hành khách hiện có. Các bảng cũ, gồm cả bảng bản tin, vẫn nằm trong `public`. Ứng dụng chỉ dùng `tobigo` và kiểm tra phiên bản khi khởi động. Nếu migration đã thành công, chạy lại script giữ nguyên dữ liệu.
 
 1. Dùng pg_dump để xuất toàn bộ PostgreSQL cũ thành bản sao lưu định dạng custom. Dùng kết nối ngoài của PostgreSQL và cung cấp thông tin xác thực bằng phương thức của psql hoặc pg_dump. Lưu file sao lưu ngoài Git. [Hướng dẫn sao lưu của Render](https://render.com/docs/postgresql-backups)
 2. Phục hồi file bằng pg_restore vào một database thử riêng. Chạy lệnh dưới đây từ thư mục gốc dự án với $trialDb là kết nối đến bản phục hồi. Lệnh cũng dùng được cho database mới rỗng.
@@ -26,6 +26,6 @@ psql --dbname $trialDb --file src/main/resources/sql/postgres/migrate.psql
 
 Các biến TOBIGO_JDBC_URL, TOBIGO_DB_USER và TOBIGO_DB_PASSWORD tiếp tục dùng được khi không đặt biến SPRING tương ứng. Giữ các thông tin xác thực trong Render Environment. Dùng kết nối có xác thực TLS khi đi qua mạng công khai.
 
-Để bổ sung lịch demo cho tuần báo cáo, chạy `psql --dbname $trialDb --file src/main/resources/sql/postgres/demo_round_trip.psql` trên bản phục hồi trước. Script thêm các chuyến Air và Train còn thiếu trong 7 ngày, bắt đầu từ 14/12/2026 hoặc ngày hiện tại ở Việt Nam nếu muộn hơn. Chạy lại cùng ngày sẽ giữ nguyên các chuyến đã có.
+Để bổ sung lịch demo cho tuần báo cáo, chạy `psql --dbname $trialDb --file src/main/resources/sql/postgres/demo_round_trip.psql` trên bản phục hồi trước. Script tạo các chuyến mẫu VN320-40 và VN321-40 với 40 ghế, SE7-60 và SE8-60 với 60 chỗ. Lịch kéo dài 7 ngày từ 14/12/2026 hoặc ngày hiện tại ở Việt Nam nếu muộn hơn. Mỗi chuyến chỉ được tạo một lần.
 
 Sau deploy, mở trang chủ, tìm chuyến Air và Train và kiểm tra một đơn cũ. Thử đặt vé, thanh toán mô phỏng và đặt lịch bằng dữ liệu thử. Danh mục giữ lịch chạy cũ đã có trong PostgreSQL. Chuyến đã khởi hành vẫn xuất hiện trong lịch sử theo trạng thái cũ.

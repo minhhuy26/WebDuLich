@@ -16,11 +16,13 @@ import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import jakarta.mail.internet.MimeMessage;
+import java.time.format.DateTimeFormatter;
 
 @Service
 public class EmailServiceImpl implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
+    private static final DateTimeFormatter APPOINTMENT_TIME = DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy");
 
     private final JavaMailSender mailSender;
     private final MoneyFormatter moneyFormatter;
@@ -135,7 +137,7 @@ public class EmailServiceImpl implements EmailService {
                 "<p>Chiều đi: " + esc(reservation.getDeparturePlace()) + " ➔ " + esc(reservation.getArrivalPlace()) + "</p>" +
                 (Boolean.TRUE.equals(reservation.getIsRoundTrip()) ? "<p>Chiều về: " + esc(reservation.getArrivalPlace())
                         + " ➔ " + esc(reservation.getDeparturePlace()) + " · " + reservation.getReturnDate() + "</p>" : "") +
-                "<p style='margin: 4px 0;'>Thời gian hẹn tư vấn: <b>" + reservation.getConsultationDate() + "</b></p>" +
+                "<p style='margin: 4px 0;'>Thời gian hẹn tư vấn: <b>" + reservation.getConsultationDate().format(APPOINTMENT_TIME) + "</b> (giờ Việt Nam)</p>" +
                 "<p style='margin: 4px 0;'>Số điện thoại liên hệ: <b>" + esc(reservation.getCustomerPhone()) + "</b></p>" +
                 "<p style='margin: 4px 0;'>Ghi chú yêu cầu: <i>" + (reservation.getConsultationNotes() != null ? esc(reservation.getConsultationNotes()) : "Tư vấn chuyến đi") + "</i></p>" +
                 "</div>" +
@@ -149,7 +151,7 @@ public class EmailServiceImpl implements EmailService {
     @Async
     public void sendStandaloneConsultationConfirmedEmail(Appointment appointment) {
         if (appointment.getEmail() == null || appointment.getEmail().isBlank()) return;
-        String time = appointment.getPreferredDate().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy"));
+        String time = appointment.getPreferredDate().format(APPOINTMENT_TIME);
         String content = "<p>Chào " + esc(appointment.getCustomerName()) + ",</p>"
                 + "<p>TobiGo đã ghi nhận lịch hẹn tư vấn của bạn.</p>"
                 + "<p>Mã lịch hẹn: <b>" + esc(appointment.getAppointmentCode()) + "</b></p>"

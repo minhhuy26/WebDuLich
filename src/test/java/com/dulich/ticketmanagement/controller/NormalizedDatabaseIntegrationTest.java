@@ -26,7 +26,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doCallRealMethod;
 
 @SpringBootTest(properties={"app.tickets.first-departure=2000-01-01", "app.demo-data.enabled=false","spring.jpa.hibernate.ddl-auto=none"})
 @EnabledIfSystemProperty(named="booking.sql.tests",matches="true")
@@ -91,6 +91,14 @@ class NormalizedDatabaseIntegrationTest {
         var p=new PassengerDto("AUDIT BABY",null,PassengerType.INFANT,"SHARED");p.setTitle(PassengerTitle.FEMALE);
         p.setBirthDate(f.seat().getDepartureTime().toLocalDate().minusYears(1));p.setAccompanyingPassengerIndex(0);return p;
     }
+    private ReservationRequestDto airFamily(Fixture f) {
+        var dto = request(f);
+        var adult = dto.getPassengers().get(0);
+        adult.setSeatNumber(f.seat().getSeatNumber());
+        dto.setPassengers(List.of(adult, baby(f)));
+        dto.setQuotedTotal(BigDecimal.valueOf(710000));
+        return dto;
+    }
     private void addPosition(Fixture f) {tx(()->{
         TripSeat source=seats.findById(f.seat().getId()).orElseThrow();TripSeat second=new TripSeat();second.setTrip(source.getTrip());
         second.setSeatNumber("12B");second.setSeatClass(source.getSeatClass());second.setBasePrice(source.getBasePrice());seats.saveAndFlush(second);
@@ -98,7 +106,7 @@ class NormalizedDatabaseIntegrationTest {
         fixtureSeats.add(second.getId());return null;
     });}
     @Test void adultAndInfantUseOneAirSeatButBothReceiveTicketsAndQr() {
-        Fixture f=fixture();var dto=request(f);dto.setPassengers(List.of(dto.getPassengers().get(0),baby(f)));dto.setQuotedTotal(BigDecimal.valueOf(670000));
+        Fixture f=fixture();var dto=airFamily(f);
         String code=reservations.createHoldReservation(dto,f.user()).getBookingCode();payments.processPayment(new PaymentRequestDto(code,PaymentMethod.CASH,BigDecimal.ONE));
         tx(()->{var order=orders.findByBookingCode(code).orElseThrow();assertEquals(2,order.getTickets().size());
             assertEquals(1,order.getTickets().stream().filter(Ticket::occupiesSeat).count());
@@ -133,22 +141,24 @@ class NormalizedDatabaseIntegrationTest {
         }finally{pool.shutdownNow();}
     }
     @Test void infantFirstInTheFormStillReferencesTheCorrectAdult() {
-        Fixture f=fixture();var dto=request(f);var baby=baby(f);baby.setAccompanyingPassengerIndex(1);
-        dto.setPassengers(List.of(baby,dto.getPassengers().get(0)));dto.setQuotedTotal(BigDecimal.valueOf(670000));
+        Fixture f=fixture();var dto=airFamily(f);var baby=dto.getPassengers().get(1);baby.setAccompanyingPassengerIndex(1);
+        dto.setPassengers(List.of(baby,dto.getPassengers().get(0)));
         String code=reservations.createHoldReservation(dto,f.user()).getBookingCode();
         tx(()->{var order=orders.findByBookingCode(code).orElseThrow();assertEquals("AUDIT BABY",order.getTickets().get(0).getPassengerName());var child=order.getTickets().stream().filter(Ticket::isSharingSeat).findFirst().orElseThrow();
             assertEquals("AUDIT PASSENGER",child.getAccompanyingTicket().getPassengerName());return null;});
     }
     @Test void twelveYearOldPaysAdultAirFareWithoutRequiringAnAdultDocumentNumber() {
-        Fixture f=fixture();addPosition(f);var dto=request(f);var child=new PassengerDto("AUDIT CHILD",null,PassengerType.ADULT,"AUTO");
+        Fixture f=fixture();addPosition(f);var dto=request(f);var child=new PassengerDto("AUDIT CHILD",null,PassengerType.ADULT,"12B");
         child.setTitle(PassengerTitle.MALE);child.setBirthDate(f.seat().getDepartureTime().toLocalDate().minusYears(12));
-        dto.setPassengers(List.of(dto.getPassengers().get(0),child));dto.setQuotedTotal(BigDecimal.valueOf(1240000));
+        child.setAccompanyingPassengerIndex(0);
+        dto.getPassengers().get(0).setSeatNumber("12A");
+        dto.setPassengers(List.of(dto.getPassengers().get(0),child));dto.setQuotedTotal(BigDecimal.valueOf(1280000));
         String code=reservations.createHoldReservation(dto,f.user()).getBookingCode();
         tx(()->{assertEquals(2,orders.findByBookingCode(code).orElseThrow().getTickets().stream().filter(Ticket::occupiesSeat).count());return null;});
     }
     @Test void failedPaymentAndExpiredHoldReleaseTheOnlySeatForAdultAndInfant() {
         for(boolean expired:List.of(false,true)) {
-            Fixture f=fixture();var dto=request(f);dto.setPassengers(List.of(dto.getPassengers().get(0),baby(f)));dto.setQuotedTotal(BigDecimal.valueOf(670000));
+            Fixture f=fixture();var dto=airFamily(f);
             String code=reservations.createHoldReservation(dto,f.user()).getBookingCode();
             if(expired) tx(()->{orders.findByBookingCode(code).orElseThrow().setHoldExpiresAt(LocalDateTime.now().minusSeconds(5));return null;});
             var payment=new PaymentRequestDto(code,PaymentMethod.CASH,BigDecimal.ONE);payment.setSimulateFailure(!expired);payments.processPayment(payment);
@@ -160,7 +170,7 @@ class NormalizedDatabaseIntegrationTest {
     @Test void exchangingAdultAndInfantUsesOneReplacementSeatAndPreservesOldQr() {
         Fixture original=fixture();Fixture replacement=fixture();
         tx(()->{var next=seats.findById(replacement.seat().getId()).orElseThrow();next.setDepartureTime(original.seat().getDepartureTime().plusDays(1));next.setArrivalTime(next.getDepartureTime().plusHours(2));return null;});
-        var dto=request(original);dto.setPassengers(List.of(dto.getPassengers().get(0),baby(original)));dto.setQuotedTotal(BigDecimal.valueOf(670000));
+        var dto=airFamily(original);
         String code=reservations.createHoldReservation(dto,original.user()).getBookingCode();payments.processPayment(new PaymentRequestDto(code,PaymentMethod.CASH,BigDecimal.ONE));
         List<String> oldQr=tx(()->orders.findByBookingCode(code).orElseThrow().getTickets().stream().map(Ticket::getQrCodeData).toList());
         var quote=reservations.quoteExchange(code,false,replacement.seat().getId());
@@ -196,10 +206,22 @@ class NormalizedDatabaseIntegrationTest {
         } finally {pool.shutdownNow();}
     }
     @Test void failureDuringQrIssuanceRollsBackTheWholePayment(){
-        Fixture fixture=fixture();String code=reservations.createHoldReservation(request(fixture),fixture.user()).getBookingCode();
-        doThrow(new IllegalStateException("forced QR failure")).when(qr).generateBase64QrCode(anyString(),anyInt(),anyInt());
-        assertThrows(IllegalStateException.class,()->payments.processPayment(new PaymentRequestDto(code,PaymentMethod.CASH,BigDecimal.ONE)));
-        tx(()->{Reservation order=orders.findByBookingCode(code).orElseThrow();assertEquals(ReservationStatus.CREATED,order.getStatus());assertTrue(order.getTransDetails().isEmpty());var ticket=order.getTickets().get(0);assertEquals(TicketStatus.HELD,ticket.getStatus());assertNull(ticket.getTicketCode());assertNull(ticket.getQrCodeData());return null;});
+        Fixture fixture = fixture();
+        String code = reservations.createHoldReservation(airFamily(fixture), fixture.user()).getBookingCode();
+        doCallRealMethod().doReturn("").when(qr).generateBase64QrCode(anyString(), anyInt(), anyInt());
+        assertThrows(BusinessException.class, () -> payments.processPayment(new PaymentRequestDto(code, PaymentMethod.CASH, BigDecimal.ONE)));
+        tx(() -> {
+            Reservation order = orders.findByBookingCode(code).orElseThrow();
+            assertEquals(ReservationStatus.CREATED, order.getStatus());
+            assertTrue(order.getTransDetails().isEmpty());
+            assertEquals(2, order.getTickets().size());
+            for (Ticket ticket : order.getTickets()) {
+                assertEquals(TicketStatus.HELD, ticket.getStatus());
+                assertNull(ticket.getTicketCode());
+                assertNull(ticket.getQrCodeData());
+            }
+            return null;
+        });
     }
     @Test void expiredPaymentCommitsCancellationAndOneFailedAttemptAcrossTransactions(){
         Fixture fixture=fixture();String code=reservations.createHoldReservation(request(fixture),fixture.user()).getBookingCode();

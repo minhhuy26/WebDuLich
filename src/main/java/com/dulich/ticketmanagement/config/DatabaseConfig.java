@@ -27,14 +27,14 @@ public class DatabaseConfig {
                 String database = connection.getMetaData().getDatabaseProductName();
                 boolean postgres = "PostgreSQL".equals(database);
                 try (var version = statement.executeQuery(postgres ? POSTGRES_VERSION : SQL_SERVER_VERSION)) {
-                    String expected = postgres ? "TobiGo schema 10.2" : "10.2";
+                    String expected = postgres ? "TobiGo schema 10.3" : "10.3";
                     if (!version.next() || !expected.equals(version.getString(1))) {
                         String migration = postgres ? "docs/RENDER.md" : "docs/DB10.md";
                         throw new IllegalStateException(
-                                "CSDL cần schema 10.2. Chạy migration có sao lưu theo " + migration + ".");
+                                "CSDL cần schema 10.3. Chạy migration có sao lưu theo " + migration + ".");
                     }
                 }
-                log.info("Đã kết nối {} và xác minh schema 10.2.", database);
+                log.info("Đã kết nối {} và xác minh schema 10.3.", database);
             }
         };
     }

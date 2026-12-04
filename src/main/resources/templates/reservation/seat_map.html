@@ -1,0 +1,26 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <template th:fragment="inventory(seats, leg, auto)" th:attr="data-seat-inventory=${leg},data-auto-single=${auto}">
+        <span th:each="seat : ${seats}" th:attr="data-seat=${seat.number},data-id=${seat.id},data-fare-class=${seat.fareClass},data-fare-label=${seat.fareLabel},data-base-price=${seat.basePrice},data-fee=${seat.fee},data-window=${seat.window},data-in-fare=${seat.inFare},data-free=${seat.free},data-berth-compartment=${seat.berth?.compartment},data-berth-tier=${seat.berth?.tier},data-berth-left=${seat.berth?.left},data-seat-section=${seat.position?.section},data-seat-index=${seat.position?.index}"></span>
+    </template>
+    <div th:fragment="alternativeTrip(plan)" th:with="trip=${plan.trip}">
+        <strong th:text="|${trip.displayVehicleCode} · ${trip.seatClassDisplayName}|"></strong>
+        <span th:text="|${#temporals.format(trip.effectiveDepartureTime, 'HH:mm · dd/MM/yyyy')} → ${#temporals.format(trip.effectiveArrivalTime, 'HH:mm · dd/MM/yyyy')}|"></span>
+        <span th:text="|Chỗ của trẻ ${plan.childSeat} · Người đi kèm ${plan.companionSeat}|"></span>
+    </div>
+    <div th:fragment="alternativeFare(plan)">
+        <strong th:text="${plan.trip.seatClassDisplayName}"></strong>
+        <span th:text="|Chỗ của trẻ ${plan.childSeat} · Người đi kèm ${plan.companionSeat}|"></span>
+        <span th:text="${plan.adjacent ? 'Có chỗ liền nhau cho trẻ và người đi kèm.' : 'Đủ chỗ cho nhóm, trẻ và người đi kèm ngồi tách nhau.'}"></span>
+    </div>
+    <dl class="fare-alternative-prices" th:fragment="fareComparison(newTotal, difference)">
+        <div th:if="${difference != null}">
+            <dt>Giá hiện tại của chiều này</dt><dd th:text="${@moneyFormatter.vnd(newTotal.subtract(difference))}"></dd>
+        </div>
+        <div><dt>Giá hạng mới của chiều này</dt><dd th:text="${@moneyFormatter.vnd(newTotal)}"></dd></div>
+        <div>
+            <dt>Chênh lệch</dt>
+            <dd class="fare-alternative-difference" data-fare-difference
+                th:text="${difference == null ? 'Cần chọn đủ chỗ ở hạng hiện tại để so sánh' : (difference.signum() == 0 ? 'Giữ nguyên giá' : ((difference.signum() > 0 ? 'Tăng ' : 'Giảm ') + @moneyFormatter.vnd(difference.abs())))}"></dd>
+        </div>
+    </dl>
+</th:block>

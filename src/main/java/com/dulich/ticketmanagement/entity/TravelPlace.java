@@ -12,7 +12,7 @@ public final class TravelPlace {
         return first != null && second != null && key(first).equalsIgnoreCase(key(second));
     }
 
-    private static String key(String place) {
+    public static String key(String place) {
         var code = AIRPORT_CODE.matcher(place);
         return code.find() ? code.group(1) : place.trim();
     }

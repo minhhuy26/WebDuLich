@@ -1,9 +1,18 @@
 \set ON_ERROR_STOP on
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('tobigo:postgres-schema-migration'));
-SELECT COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace') = 'TobiGo schema 10.2', false) AS current_schema \gset
+SELECT description IS NOT DISTINCT FROM 'TobiGo schema 10.3' AS current_schema,
+       description IS NOT DISTINCT FROM 'TobiGo schema 10.2' AS upgrade_schema
+FROM (SELECT obj_description(to_regnamespace('tobigo'), 'pg_namespace') AS description) AS version \gset
 \if :current_schema
-    \echo TobiGo schema 10.2 is already installed.
+    \echo TobiGo schema 10.3 is already installed.
+\elif :upgrade_schema
+    ALTER TABLE tobigo.HanhKhachDatCho
+        ADD COLUMN so_thu_tu_nguoi_di_kem INT,
+        ADD CONSTRAINT FK_V103_HanhKhach_nguoi_di_kem FOREIGN KEY(don_dat_cho_id,so_thu_tu_nguoi_di_kem)
+            REFERENCES tobigo.HanhKhachDatCho(don_dat_cho_id,so_thu_tu),
+        ADD CONSTRAINT CK_V103_HanhKhach_nguoi_di_kem CHECK(so_thu_tu_nguoi_di_kem<>so_thu_tu);
+    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.3';
 \else
     SELECT to_regclass('public.nguoidung') IS NOT NULL
         OR to_regclass('public.dondatcho') IS NOT NULL
@@ -16,6 +25,6 @@ SELECT COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace') = 'To
         \ir copy-legacy.sql
     \endif
 
-    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.2';
+    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.3';
 \endif
 COMMIT;

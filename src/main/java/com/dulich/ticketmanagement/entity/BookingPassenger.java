@@ -14,6 +14,8 @@ public class BookingPassenger {
     private Reservation reservation;
     @Column(name="so_thu_tu", nullable=false)
     private int sequence = 1;
+    @Column(name="so_thu_tu_nguoi_di_kem")
+    private Integer accompanyingPassengerSequence;
     @Column(name="ho_ten", nullable=true,length=100)
     private String fullName;
     @Column(name="so_giay_to", nullable=true,length=30)
@@ -24,7 +26,7 @@ public class BookingPassenger {
     private PassengerTitle title;
     @Enumerated(EnumType.STRING) @Column(name="loai_khach",nullable=false,length=20)
     private PassengerType passengerType = PassengerType.ADULT;
-    @OneToMany(mappedBy="passenger",cascade={CascadeType.PERSIST,CascadeType.MERGE})
+    @OneToMany(mappedBy="passenger",cascade={CascadeType.PERSIST,CascadeType.MERGE,CascadeType.REFRESH})
     private List<Ticket> tickets = new ArrayList<>();
     public Long getId() { return id; }
     public void setId(Long value) { this.id=value; }
@@ -32,6 +34,8 @@ public class BookingPassenger {
     public void setReservation(Reservation value) { this.reservation=value; }
     public int getSequence() { return sequence; }
     public void setSequence(int value) { this.sequence=value; }
+    public Integer getAccompanyingPassengerSequence() { return accompanyingPassengerSequence; }
+    public void setAccompanyingPassengerSequence(Integer value) { this.accompanyingPassengerSequence = value; }
     public String getFullName() { return fullName; }
     public void setFullName(String value) { this.fullName=value; }
     public String getIdCard() { return idCard; }

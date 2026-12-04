@@ -33,9 +33,10 @@ public class SecurityConfig {
                 .requestMatchers("/", "/catalog/**", "/tickets/**", "/flights/**", "/trains/**", "/policies", "/my-bookings/lookup").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/my-bookings/lookup/result/*").permitAll()
 
-                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/return")
+                .requestMatchers("/reservations/book", "/reservations/hold", "/reservations/return", "/reservations/seat-alternatives")
                         .hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
-                .requestMatchers("/reservations/*/exchange").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
+                .requestMatchers("/reservations/*/exchange", "/reservations/*/seat-change", "/reservations/*/seat-change-trip")
+                        .hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
                 .requestMatchers("/reservations/**").permitAll()
                 .requestMatchers("/payments/**").permitAll()
 

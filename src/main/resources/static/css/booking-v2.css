@@ -83,6 +83,7 @@
 .field-error { color: #a12732; }
 .field-error:empty { display: none; }
 .field-help { color: #53685c; }
+.field-help[hidden] { display: none; }
 .checkout-errors ul { margin: 0; padding-inline-start: 1.2rem; }
 .copy-booker { min-height: 3.25rem; padding: .55rem .75rem; display: flex; gap: .65rem; align-items: center; border: 1px solid #dcebe1; border-radius: .65rem; background: #f3f8f4; margin-bottom: 1rem; cursor: pointer; }
 .copy-booker input { accent-color: #176947; width: 1.1rem; height: 1.1rem; }
@@ -90,13 +91,25 @@
 .checkout-passenger { padding: 1rem; border: 1px solid #dce7df; border-radius: .75rem; }
 .checkout-passenger + .checkout-passenger { margin-top: .9rem; }
 .checkout-passenger h3 { margin: 0 0 .75rem; font-size: 1rem; color: #193b2d; }
+.checkout-party-seats { border-top: 1px solid #dce7df; margin-top: 1.15rem; padding-top: 1rem; }
+.checkout-party-seats h3 { margin: 0 0 .25rem; color: #193b2d; font-size: 1rem; }
+.checkout-party-seats p { margin: 0 0 .65rem; color: #53685c; font-size: .875rem; }
+.checkout-party-seats .checkout-party-count { margin: .65rem 0 0; color: #193b2d; font-weight: 700; }
+.checkout-party-seats [data-party-seat-caption] { display: block; margin-top: .2rem; font-weight: 500; overflow-wrap: anywhere; }
+.checkout-passenger-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; margin-bottom: .75rem; }
+.checkout-passenger-heading h3 { margin: 0; }
+.checkout-party-link { border: 0; padding: .35rem 0; min-height: 36px; background: transparent; color: #176947; font: inherit; font-size: .875rem; font-weight: 750; text-align: left; text-decoration: underline; cursor: pointer; }
+.checkout-party-link:disabled { color: #53685c; cursor: default; }
+.checkout-add-shared { margin-top: .6rem; }
 .checkout-seat-button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .7rem; color: #16573a; background: #f4faf6; border: 1px solid #a6c8b4; border-radius: .5rem; text-align: left; font-weight: 700; cursor: pointer; }
 .checkout-seat-button:hover { background: #e7f3ec; }
 .checkout-seat-button:disabled { background: #f1f5f2; border-color: #dce7df; color: #53685c; cursor: default; }
 .seat-button-action { flex: none; padding: .25rem .45rem; border-radius: .3rem; background: #d9efe2; font-size: .78rem; }
 .checkout-seat-button:hover .seat-button-action { background: #cbe7d7; }
-.checkout-summary { position: sticky; top: 24px; }
+.checkout-summary { position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100dvh - 3rem); }
 .checkout-summary h2 { margin-bottom: 1rem; }
+.checkout-summary-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-inline-end: .25rem; }
+.checkout-summary-scroll:focus-visible { outline: 2px solid #136c49; outline-offset: -2px; }
 .checkout-trip { border-radius: .65rem; background: #f3f8f4; padding: .8rem; margin-bottom: .6rem; }
 .checkout-trip-top { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; color: #53685c; font-size: .8125rem; }
 .checkout-trip-top strong { color: #216346; font-family: ui-monospace, monospace; }
@@ -108,8 +121,20 @@
 .checkout-trip-times span, .checkout-trip-times time { display: block; font-size: .8rem; color: #53685c; }
 .checkout-trip-times time { font-weight: 700; color: #193b2d; }
 .checkout-trip-class { margin-top: .6rem; font-size: .825rem; font-weight: 700; color: #193b2d; }
-.checkout-trip-seats { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; margin: .35rem 0 0; padding: 0; }
-.checkout-trip-seats li { padding: .18rem .4rem; border-radius: .25rem; background: #e5efe9; color: #245940; font-size: .75rem; overflow-wrap: anywhere; }
+.checkout-trip-travelers { list-style: none; margin: .55rem 0 0; padding: 0; }
+.checkout-traveler-price { padding: .5rem 0; border-top: 1px solid #d5e3d9; }
+.checkout-traveler-heading, .checkout-leg-subtotal { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; }
+.checkout-traveler-heading { color: #193b2d; font-size: .84rem; overflow-wrap: anywhere; }
+.checkout-traveler-heading [data-summary-passenger-total], .checkout-leg-subtotal dd { flex: none; font-variant-numeric: tabular-nums; }
+.checkout-traveler-seat { color: #53685c; margin: .1rem 0 .35rem; font-size: .77rem; overflow-wrap: anywhere; }
+.traveler-price-lines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .6rem; margin: 0; }
+.traveler-price-lines dt { color: #53685c; font-size: .76rem; }
+.traveler-price-lines dd { margin: .04rem 0 0; color: #193b2d; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.checkout-leg-totals { border-top: 1px solid #d5e3d9; padding: .35rem 0; margin: 0; }
+.checkout-leg-subtotal { color: #21573d; font-size: .83rem; padding-block: .16rem; }
+.checkout-leg-subtotal dd { margin: 0; font-weight: 750; }
+.fare-group-breakdown { margin: .5rem 0 .65rem; }
+.fare-group-breakdown > summary { cursor: pointer; color: #21573d; font-size: .85rem; font-weight: 750; padding-block: .35rem; }
 .checkout-baggage-note { margin: .65rem 0 0; font-size: .8125rem; color: #53685c; }
 .checkout-trip-notice { color: #6a4e1d; margin: .35rem 0 0; font-size: .8125rem; }
 .checkout-price { margin: 1rem 0 .75rem; }
@@ -132,14 +157,14 @@
 .payment-leg-code strong, .payment-leg-times time { color: #193b2d; font-weight: 700; }
 .payment-leg-times { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .35rem 0 1rem; }
 .payment-travelers { margin: .75rem 0 0; padding: 0; border-top: 1px solid #dce7df; list-style: none; }
-.payment-traveler { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); gap: .6rem 1rem; padding: .8rem 0; border-bottom: 1px solid #dce7df; }
+.payment-traveler { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: .6rem 1rem; padding: .8rem 0; border-bottom: 1px solid #dce7df; }
 .payment-traveler-name { overflow-wrap: anywhere; }
 .payment-traveler-name small { display: block; margin-top: .15rem; color: #53685c; }
-.payment-traveler-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(max-content, .75fr); gap: .45rem .75rem; }
-.payment-traveler-details, .payment-traveler-details dd, .payment-breakdown dd { margin: 0; }
+.payment-traveler-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .75rem; margin: .45rem 0 0; }
+.payment-traveler-details dd, .payment-breakdown dd { margin: 0; }
 .payment-traveler-details dt { font-size: .78rem; color: #53685c; }
 .payment-traveler-details dd { font-size: .88rem; font-weight: 700; overflow-wrap: anywhere; }
-.payment-traveler-amount { text-align: right; }
+.payment-traveler-amount { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; border-top: 1px solid #dce7df; padding-top: .35rem; }
 .payment-leg-subtotal, .payment-breakdown > div { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
 .payment-leg-subtotal { margin: .7rem 0 0; color: #21573d; font-size: .875rem; }
 .payment-summary { margin-bottom: 1.5rem; scroll-margin-top: 1rem; }
@@ -163,19 +188,19 @@
 @media (max-width: 768px) {
   .payment-layout { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 390px) {
-  .payment-traveler-details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .payment-traveler-amount { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: .5rem; }
-}
-
 .booking-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .75rem; margin-bottom: .4rem; overflow-wrap: anywhere; }
 .booking-title-line .badge { white-space: normal; }
 .ticket-print-button { min-height: 44px; }
 .ticket-print-only { display: none; }
+.issued-leg-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.issued-leg-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .38rem .7rem; border: 1px solid #bad4c2; border-radius: .5rem; color: #21573d; background: #f6faf7; font-size: .86rem; font-weight: 750; }
+.issued-leg-nav a:hover { background: #e2f1e7; }
+.issued-leg { scroll-margin-top: 6rem; }
 .issued-leg + .issued-leg { margin-top: 1.7rem; }
 .issued-leg-heading { margin-bottom: .8rem; }
 .issued-leg-label { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .35rem; }
 .issued-leg-label h2 { margin: 0; font-size: 1rem; color: #21573d; }
+.issued-leg-count { color: #53685c; font-size: .8rem; }
 .issued-route { display: block; font-size: clamp(1.05rem, 2vw, 1.35rem); overflow-wrap: anywhere; }
 .issued-trip-code, .issued-trip-times { margin: .2rem 0 0; color: #53685c; font-size: .875rem; }
 .issued-trip-times { display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
@@ -185,6 +210,7 @@
 .issued-ticket { display: grid; grid-template-columns: minmax(0, 1fr) 10.75rem; align-items: center; gap: 1rem; }
 .issued-ticket + .issued-ticket { margin-top: .65rem; }
 .issued-ticket-info { min-width: 0; overflow-wrap: anywhere; }
+.issued-ticket-direction { margin: 0 0 .3rem; color: #21573d; font-size: .82rem; font-weight: 750; }
 .issued-passenger { margin: 0; color: #193b2d; font-size: 1.15rem; font-weight: 800; }
 .issued-passenger-type { color: #53685c; margin: .15rem 0 .65rem; font-size: .85rem; }
 .issued-ticket-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem 1rem; padding: .65rem 0; margin: 0; border-block: 1px solid #dce7df; }
@@ -192,6 +218,7 @@
 .issued-ticket-details dd { margin: .15rem 0 0; color: #193b2d; font-size: .92rem; font-weight: 750; }
 .issued-ticket-code { margin: .55rem 0 0; }
 .issued-ticket-code strong { display: block; color: #193b2d; font: 700 .8rem var(--font-mono); }
+.issued-print-one { min-height: 44px; margin-top: .6rem; }
 .issued-ticket-qr { display: grid; justify-items: center; gap: .25rem; margin: 0; padding: .3rem 0 .3rem .75rem; border-inline-start: 1px dashed #b5c9bc; }
 .issued-ticket-qr img { display: block; width: 8.75rem; height: auto; max-width: 100%; background: #fff; }
 .issued-ticket-qr figcaption, .issued-ticket-qr-missing { color: #53685c; font-size: .8rem; text-align: center; }
@@ -208,6 +235,8 @@
   .ticket-result-page .booking-layout { display: block; }
   .ticket-print-only { display: block; }
   .ticket-print-title { display: flex; flex-wrap: wrap; gap: 4mm; justify-content: space-between; margin-bottom: 4mm; break-after: avoid; }
+  [data-print-single-ticket] .issued-leg:not(:has([data-print-selected])),
+  [data-print-single-ticket] .issued-ticket:not([data-print-selected]) { display: none !important; }
   .issued-leg + .issued-leg { margin-top: 3mm; }
   .issued-ticket { grid-template-columns: minmax(0, 1fr) 34mm; gap: 4mm; break-inside: avoid; box-shadow: none; border: 1px solid #777; padding: 4mm; }
   .issued-ticket + .issued-ticket { margin-top: 3mm; }
@@ -233,6 +262,31 @@
 .seat-dialog-close:hover { background: #eef1ef; }
 .checkout-page .seat-dialog-close:focus-visible { outline-color: #69766e; }
 .seat-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 1rem .85rem; }
+.seat-party-help { margin: .8rem 0 0; color: #53685c; font-size: .875rem; }
+.seat-proximity-warning { margin: .7rem 0; padding: .65rem .75rem; border: 1px solid #dfbf79; border-radius: .5rem; background: #fff5df; color: #654411; font-size: .875rem; overflow-wrap: anywhere; }
+.seat-proximity-warning ul { margin: .25rem 0 0; padding-inline-start: 1.15rem; }
+.seat-proximity-warning li + li { margin-top: .25rem; }
+.seat-warning-row { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .55rem; }
+.seat-warning-action { display: inline-flex; align-items: center; flex: none; min-height: 36px; padding: .2rem .45rem; border: 1px solid #bb8b36; border-radius: .35rem; background: #fffdfa; color: #62400d; font: inherit; font-weight: 750; cursor: pointer; text-decoration: none; }
+.seat-warning-action:hover { background: #fbe8b9; color: #4c310a; }
+.seat-change-main { max-width: 48rem; }
+.seat-change-confirmation { position: sticky; bottom: 0; z-index: 1; margin-top: .75rem; flex-wrap: wrap; }
+.seat-pair-options { margin: .65rem 0; }
+.seat-pair-options h2, .seat-pair-options h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.seat-pair-options p { margin: 0 0 .5rem; font-size: .875rem; }
+.seat-pair-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .45rem; }
+.seat-pair-option { display: grid; gap: .15rem; min-height: 44px; padding: .45rem .65rem; border: 1px solid #9dbda9; border-radius: .45rem; background: #f3f9f5; color: #164230; text-align: left; font: inherit; font-size: .875rem; overflow-wrap: anywhere; cursor: pointer; }
+.seat-pair-option[aria-pressed="true"] { border-color: #176947; box-shadow: inset 0 0 0 1px #176947; background: #dcefe4; }
+.trip-alternatives { margin-bottom: .85rem; }
+.trip-alternatives h2, .trip-alternatives h3 { font-size: 1rem; margin: 0 0 .35rem; }
+.trip-alternatives p { font-size: .875rem; margin: 0 0 .55rem; }
+.trip-alternative { display: grid; gap: .35rem; padding: .6rem 0; border-top: 1px solid #dce7df; overflow-wrap: anywhere; }
+.trip-alternative span { display: block; font-size: .875rem; }
+.trip-alternative button { justify-self: start; }
+.fare-alternative-prices { margin: .2rem 0; font-size: .875rem; }
+.fare-alternative-prices div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .55rem; }
+.fare-alternative-prices dd { margin: 0; }
+.fare-alternative-difference { font-weight: 750; }
 .seat-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding: .75rem 1rem; border-top: 1px solid #dce7df; background: #f6faf7; }
 .seat-draft { min-width: 0; }
 .seat-draft span, .seat-draft strong { display: block; line-height: 1.3; }
@@ -245,19 +299,30 @@
 .seat-legend span::before { content: ""; display: inline-block; margin-right: .3rem; width: .7rem; height: .7rem; border-radius: .18rem; background: #e4f2e9; border: 1px solid #a6c8b4; }
 .seat-legend span:nth-child(2)::before { background: #176947; }
 .seat-legend span:nth-child(3)::before { background: #e6ebe7; border-color: #c9d2cc; }
-.seat-auto { display: flex; align-items: center; justify-content: space-between; gap: .4rem; width: 100%; min-height: 44px; margin-bottom: .75rem; padding: .5rem .65rem; border-radius: .5rem; color: #16583b; border: 1px solid #a6c8b4; background: #f4faf6; cursor: pointer; font-weight: 700; text-align: left; }
-.seat-auto strong { flex: none; white-space: nowrap; }
-.seat-auto[hidden] { display: none; }
-.seat-auto[aria-pressed="true"] { background: #176947; border-color: #176947; color: #fff; }
+.seat-legend [data-window-legend]::before, .seat-option.seat-option-window:enabled { border-inline-start: 3px solid #a77b31; }
 .seat-plan-row, .seat-train-row { display: grid; gap: .35rem; margin-top: .35rem; align-items: center; }
 .seat-plan-row { grid-template-columns: repeat(3,minmax(0,1fr)) 2rem repeat(3,minmax(0,1fr)); }
 .seat-train-row { grid-template-columns: repeat(2,minmax(0,1fr)) minmax(2.5rem,.72fr) repeat(2,minmax(0,1fr)); }
 .seat-train-guide, .seat-plan-guide { margin-bottom: .5rem; }
 .seat-plan-label { font-size: 12px; text-align: center; color: #53685c; font-weight: 800; }
-.seat-tabs { display: flex; overflow-x: auto; gap: .4rem; padding: .2rem; margin: 0 -.2rem .55rem; }
+.seat-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .4rem; padding: .2rem; margin: 0 -.2rem .55rem; }
 .seat-tabs[hidden] { display: none; }
-.seat-tabs button { flex: none; min-height: 40px; padding: .3rem .7rem; background: #f4f7f5; color: #365346; border: 1px solid #dce7df; border-radius: .4rem; font-weight: 750; cursor: pointer; }
+.seat-tabs button { min-height: 48px; padding: .3rem .45rem; background: #f4f7f5; color: #365346; border: 1px solid #dce7df; border-radius: .4rem; cursor: pointer; }
+.seat-tabs button strong, .seat-tabs button small { display: block; }
+.seat-tabs button small { margin-top: .1rem; font-size: .72rem; line-height: 1.2; }
 .seat-tabs button[aria-selected="true"] { background: #dcefe4; border-color: #7cae92; color: #164230; }
+.seat-train-overview, .seat-carriage-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; margin: .6rem 0; color: #53685c; font-size: .82rem; }
+.seat-train-overview[hidden] { display: none; }
+.seat-carriage-heading h3 { margin: 0; color: #193b2d; font-size: .94rem; }
+.seat-carriage-heading > span { white-space: nowrap; }
+.seat-berth-price-note { margin: -.25rem 0 .55rem; color: #53685c; font-size: .8rem; }
+.seat-compartments { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .6rem; }
+.seat-compartment { min-width: 0; padding: .6rem; border: 1px solid #dce7df; border-radius: .65rem; background: #f6f9f7; }
+.seat-compartment h4 { margin: 0 0 .4rem; font-size: .875rem; color: #193b2d; }
+.seat-berth-row { display: grid; grid-template-columns: minmax(0, .74fr) repeat(2, minmax(0, 1fr)); gap: .25rem; align-items: center; margin-top: .3rem; }
+.seat-berth-row .seat-plan-label { text-align: left; }
+.seat-berth-guide { font-size: .72rem; font-weight: 700; color: #53685c; text-align: center; }
+.seat-berth-guide > :first-child { text-align: left; }
 .seat-group-title { margin: .75rem 0 .35rem; font-size: .94rem; }
 .seat-group { display: grid; grid-template-columns: repeat(auto-fit,minmax(4.1rem,1fr)); gap: .4rem; }
 .seat-option { min-height: 44px; min-width: 0; border: 1px solid #a6c8b4; border-radius: .45rem; padding: .2rem .15rem; background: #e9f5ed; color: #164230; cursor: pointer; font-size: .8rem; font-weight: 800; overflow-wrap: anywhere; }
@@ -266,6 +331,8 @@
 .seat-option[aria-pressed="true"] { background: #176947; color: #fff; }
 .seat-option:disabled { color: #53685c; background: #e6ebe7; border-color: #c9d2cc; cursor: not-allowed; }
 .seat-option.seat-option-party { background: #f6ead9; border-color: #e7d3b8; color: #69502e; }
+.seat-option[data-seat-nearby]:enabled, .seat-legend [data-nearby-legend]::before { outline: 2px solid #2161a0; outline-offset: -2px; }
+.seat-option[data-seat-nearby]:focus-visible { outline-offset: 2px; }
 .seat-legend [hidden] { display: none; }
 .seat-legend [data-other-fare-legend]::before, .seat-option.seat-option-other-fare {
   background: #f6f7f6; border-color: #bfc9c3; border-style: dashed; color: #66716a;
@@ -274,8 +341,13 @@
 .seat-cabin { background: #f6f9f7; border: 1px solid #e0e9e3; border-radius: .85rem; padding: .5rem; }
 .seat-cabin-heading { display: flex; justify-content: space-between; gap: .5rem; color: #53685c; font-size: .8rem; }
 .seat-cabin-heading strong { color: #193b2d; }
+.seat-cabin-class { display: flex; justify-content: space-between; gap: .5rem; margin: .5rem 0 .28rem; padding: .34rem .4rem; border-top: 1px solid #d3e1d8; color: #193b2d; font-size: .81rem; }
+.seat-cabin-class > :last-child { color: #53685c; font-weight: 600; }
+.seat-exit-label { margin: .1rem 0 .25rem; padding: .22rem .4rem; border-radius: .24rem; background: #f8eddc; color: #674b20; font-size: .74rem; font-weight: 750; }
+.seat-exit-row .seat-option:enabled:not([aria-pressed="true"]) { border-color: #b49257; }
 .seat-dialog-air .seat-plan-row { margin-top: .23rem; }
 .seat-dialog-air .seat-plan-guide { margin-block: .35rem; }
+.seat-plan-guide .seat-plan-label:nth-child(4) { font-size: .68rem; white-space: nowrap; }
 @media (min-width: 51rem) and (min-height: 47rem) and (pointer: fine) {
   .seat-dialog-air .seat-option { min-height: 34px; padding-block: .1rem; line-height: 1.15; }
 }
@@ -286,7 +358,8 @@
 .checkout-page :is(a,button,input,select):focus-visible, .checkout-header :is(a,button):focus-visible { outline: 2px solid #136c49; outline-offset: 2px; }
 @media (max-width: 54rem) {
   .checkout-grid { grid-template-columns: minmax(0, 1fr); }
-  .checkout-summary { position: static; }
+  .checkout-summary { position: static; max-height: none; }
+  .checkout-summary-scroll { overflow: visible; overscroll-behavior: auto; padding-inline-end: 0; }
 }
 @media (max-width: 38rem) {
   .checkout-header-inner { width: calc(100% - 2rem); grid-template-columns: minmax(0,1fr); gap: .45rem; padding: .7rem 0; }
@@ -300,6 +373,7 @@
 @media (max-width: 27rem) {
   .checkout-input-grid { grid-template-columns: minmax(0, 1fr); }
   .seat-plan-row { gap: .15rem; }
+  .seat-plan-row .seat-option small { font-size: .63rem; overflow-wrap: anywhere; }
 }
 @media (max-width: 22rem) {
   .checkout-seat-dialog { width: calc(100% - 6px); max-width: none; }

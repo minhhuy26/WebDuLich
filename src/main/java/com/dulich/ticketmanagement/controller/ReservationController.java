@@ -1,16 +1,24 @@
 package com.dulich.ticketmanagement.controller;
 
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
+import com.dulich.ticketmanagement.dto.HeldSeatChangeRequest;
+import com.dulich.ticketmanagement.dto.DraftTripChoiceRequest;
+import com.dulich.ticketmanagement.dto.HeldTripChangeRequest;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.PaymentMethod;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.exception.BusinessException;
+import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import com.dulich.ticketmanagement.service.BookingActions;
 import com.dulich.ticketmanagement.service.BookingPageService;
+import com.dulich.ticketmanagement.service.HeldSeatChangeService;
+import com.dulich.ticketmanagement.service.DraftTripChangeService;
+import com.dulich.ticketmanagement.service.PassengerParty;
 import com.dulich.ticketmanagement.service.ReservationService;
+import com.dulich.ticketmanagement.service.TripInventory;
 import java.time.LocalDate;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -40,13 +48,18 @@ public class ReservationController {
     private final BookingAccess bookingAccess;
     private final AppointmentService appointmentService;
     private final BookingPageService bookingPages;
+    private final HeldSeatChangeService heldSeats;
+    private final DraftTripChangeService draftTrips;
 
     public ReservationController(ReservationService reservationService, BookingAccess bookingAccess,
-                                 AppointmentService appointmentService, BookingPageService bookingPages) {
+                                 AppointmentService appointmentService, BookingPageService bookingPages,
+                                 HeldSeatChangeService heldSeats, DraftTripChangeService draftTrips) {
         this.reservationService = reservationService;
         this.bookingAccess = bookingAccess;
         this.appointmentService = appointmentService;
         this.bookingPages = bookingPages;
+        this.heldSeats = heldSeats;
+        this.draftTrips = draftTrips;
     }
 
     @GetMapping("/return")
@@ -58,7 +71,7 @@ public class ReservationController {
         var page = bookingPages.returnChoices(outbound.getId(), returnDate, passengers);
         model.addAttribute("outbound", page.outbound());
         model.addAttribute("choices", page.choices());
-        model.addAttribute("returnCards", bookingPages.returnCards(page));
+        model.addAttribute("returnCards", bookingPages.returnCards(page, passengers));
         model.addAttribute("outboundTripId", tripId);
         model.addAttribute("returnDate", returnDate);
         model.addAttribute("passengers", passengers);
@@ -90,7 +103,7 @@ public class ReservationController {
         model.addAttribute("ticket", form.outbound());
         model.addAttribute("fares", form.fares());
         model.addAttribute("legs", form.legs());
-        model.addAttribute("automaticAllowed", form.automaticAllowed());
+        model.addAttribute("automaticForSingle", form.automaticForSingle());
         model.addAttribute("includedBaggage", form.includedBaggage());
         model.addAttribute("seatPrices", form.seatPrices());
         model.addAttribute("automaticPrices", form.automaticPrices());
@@ -99,9 +112,41 @@ public class ReservationController {
         model.addAttribute("baggagePrices", java.util.Map.of(0, com.dulich.ticketmanagement.service.BookingFare.baggageFee(0),
                 20, com.dulich.ticketmanagement.service.BookingFare.baggageFee(20), 30, com.dulich.ticketmanagement.service.BookingFare.baggageFee(30)));
         model.addAttribute("enoughSeats", form.enoughSeats());
+        model.addAttribute("maxPassengers", TripInventory.MAX_PASSENGERS);
         model.addAttribute("bookingRequest", request);
         model.addAttribute("passengerTypes", form.passengerTypes());
+        model.addAttribute("minimumSoloAge", PassengerParty.minimumSoloAge(form.outbound().getTransportType()));
+        model.addAttribute("soloAgeMessage", PassengerParty.soloAgeMessage(form.outbound().getTransportType()));
         return "reservation/booking_form";
+    }
+
+    @PostMapping("/seat-alternatives")
+    public String draftAlternatives(@ModelAttribute("bookingRequest") ReservationRequestDto booking, BindingResult binding,
+                                    @ModelAttribute DraftTripChoiceRequest choice, BindingResult choiceBinding, Model model) {
+        if (booking.getTicketId() == null) throw new BusinessException("Vui lòng chọn chuyến đi.");
+        if (binding.hasErrors() || choiceBinding.hasErrors()) return renderForm(booking, model, false);
+        model.addAttribute("tripChoice", choice);
+        try {
+            var choices = draftTrips.alternatives(booking, choice);
+            if (choice.replacementTripId() != null || choice.replacementFare() != null) {
+                var selected = choice.replacementTripId() != null
+                        ? choices.trips().stream().filter(plan -> choice.replacementTripId().equals(plan.trip().getTrip().getId())).findFirst()
+                        : choices.fares().stream().map(DraftTripChangeService.FareChoice::plan)
+                                .filter(plan -> choice.replacementFare().equals(plan.trip().getSeatClass())).findFirst();
+                if (selected.isPresent()) {
+                    draftTrips.apply(booking, choice.tripLeg() == 1, selected.get());
+                    model.addAttribute("tripChanged", true);
+                    model.addAttribute("fareAlternativeApplied", choice.replacementFare() != null);
+                } else {
+                    model.addAttribute("errorMessage", "Phương án thay thế vừa thay đổi. Vui lòng chọn lại.");
+                }
+            }
+            model.addAttribute("tripAlternatives", choices.trips());
+            model.addAttribute("fareAlternatives", choices.fares());
+        } catch (BusinessException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+        }
+        return renderForm(booking, model, false);
     }
 
     // 2. TIẾP NHẬN FORM ĐẶT GIỮ CHỖ & MÔ HÌNH PRG (POST /reservations/book)
@@ -179,6 +224,7 @@ public class ReservationController {
             var review = bookingPages.paymentReview(reservation);
             model.addAttribute("paymentReview", review);
             model.addAttribute("canPayHold", review.hasTickets() && actions.cancel());
+            model.addAttribute("canChangeHeldSeat", customer && review.hasTickets() && actions.cancel());
         } else if (reservation.getStatus() == ReservationStatus.CONFIRMED) {
             model.addAttribute("issuedLegs", bookingPages.issuedLegs(reservation));
             model.addAttribute("hasIssuedTickets", actions.print());
@@ -187,6 +233,67 @@ public class ReservationController {
         model.addAttribute("paymentMethods", PaymentMethod.values());
 
         return "reservation/booking_detail";
+    }
+
+    @GetMapping("/{code}/seat-change")
+    public String chooseHeldSeat(@PathVariable String code, @RequestParam long ticketId, HttpSession session,
+                                 Model model, RedirectAttributes flash) {
+        try {
+            Reservation reservation = reservationService.getByBookingCode(code);
+            if (!bookingAccess.allows(reservation, null, session)) return "redirect:/my-bookings";
+            model.addAttribute("change", heldSeats.options(reservation, ticketId));
+            model.addAttribute("reservation", reservation);
+            return "reservation/seat_change";
+        } catch (ResourceNotFoundException ex) {
+            return "redirect:/my-bookings";
+        } catch (BusinessException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/reservations/" + code + "/payment-step";
+        }
+    }
+
+    @PostMapping("/{code}/seat-change")
+    public RedirectView changeHeldSeat(@PathVariable String code, @Valid @ModelAttribute HeldSeatChangeRequest request,
+                                       BindingResult binding, HttpSession session, RedirectAttributes flash) {
+        try {
+            Reservation reservation = reservationService.getByBookingCode(code);
+            if (!bookingAccess.allows(reservation, null, session)) return seeOther("/my-bookings");
+            if (binding.hasErrors()) {
+                flash.addFlashAttribute("errorMessage", "Thông tin chỗ cần đổi chưa hợp lệ. Vui lòng chọn lại.");
+                return seeOther("/reservations/" + code + "/payment-step#checkout-payment");
+            }
+            heldSeats.change(code, request);
+            flash.addFlashAttribute("successMessage", "Đã đổi chỗ và cập nhật tổng tiền.");
+            return seeOther("/reservations/" + code + "/payment-step#checkout-payment");
+        } catch (ResourceNotFoundException ex) {
+            return seeOther("/my-bookings");
+        } catch (BusinessException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return seeOther("/reservations/" + code + "/seat-change?ticketId=" + request.ticketId());
+        }
+    }
+
+    @PostMapping("/{code}/seat-change-trip")
+    public RedirectView changeHeldTrip(@PathVariable String code, @Valid @ModelAttribute HeldTripChangeRequest request,
+                                       BindingResult binding, HttpSession session, RedirectAttributes flash) {
+        try {
+            Reservation reservation = reservationService.getByBookingCode(code);
+            if (!bookingAccess.allows(reservation, null, session)) return seeOther("/my-bookings");
+            if (binding.hasErrors()) {
+                flash.addFlashAttribute("errorMessage", "Vui lòng chọn lại chuyến thay thế.");
+                return seeOther("/reservations/" + code + "/payment-step#checkout-payment");
+            }
+            heldSeats.changeTrip(code, request);
+            flash.addFlashAttribute("successMessage", request.replacementFare() == null
+                    ? "Đã đổi chuyến của chiều đã chọn và cập nhật tổng tiền."
+                    : "Đã đổi hạng vé của chiều đã chọn và cập nhật tổng tiền.");
+            return seeOther("/reservations/" + code + "/payment-step#checkout-payment");
+        } catch (ResourceNotFoundException ex) {
+            return seeOther("/my-bookings");
+        } catch (BusinessException ex) {
+            flash.addFlashAttribute("errorMessage", ex.getMessage());
+            return seeOther("/reservations/" + code + "/seat-change?ticketId=" + request.ticketId() + "#held-trip-alternatives");
+        }
     }
 
     @GetMapping("/{code}/exchange")

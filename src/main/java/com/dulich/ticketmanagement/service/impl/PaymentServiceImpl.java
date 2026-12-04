@@ -39,6 +39,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public TransDetail processPayment(PaymentRequestDto request) {
         Reservation reservation = reservationService.getByBookingCode(request.getBookingCode());
+        // Refresh active ticket assignments after taking the lock shared with held-seat changes.
         entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
 
         boolean simulateFailure = request.isSimulateFailure();
@@ -57,6 +58,9 @@ public class PaymentServiceImpl implements PaymentService {
         }
         if (reservation.getStatus() != ReservationStatus.CREATED) {
             throw new BusinessException("Đơn này không còn chờ thanh toán.");
+        }
+        if (request.getReviewedAmount() != null && request.getReviewedAmount().compareTo(reservation.getTotalAmount()) != 0) {
+            throw new BusinessException("Tổng tiền đã thay đổi. Vui lòng kiểm tra lại trước khi thanh toán.");
         }
         if (reservation.getTransDetails().stream().anyMatch(payment ->
                 payment.getPaymentStatus() == PaymentStatus.PENDING && payment.getPaymentCode().matches("VNP[0-9]+"))) {

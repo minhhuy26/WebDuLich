@@ -1,3 +1,5 @@
+import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, seatButton, seatOrder} from './seat-map.js';
+
 (() => {
   const form = document.querySelector('#checkoutForm');
   if (!form) return;
@@ -7,56 +9,63 @@
   const baseQuotes = readQuotes('bookingBaseQuotes');
   const baggageQuotes = readQuotes('bookingBaggageQuotes');
   const cards = [...form.querySelectorAll('[data-passenger]')];
-  const fares = new Map([...form.querySelectorAll('[data-fare]')].map(el => [el.dataset.leg, el.dataset.fare]));
-  function cents(value) {
-    const amount = String(value ?? 0);
-    const [whole, fraction = ''] = amount.replace(/^-/, '').split('.');
-    return (amount.startsWith('-') ? -1n : 1n) * (BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0')));
-  }
+  if (!cards.length) return;
+  const passengerPrototype = cards[0].cloneNode(true);
+  const maxPassengers = Number(form.dataset.maxPassengers);
+  const minimumSoloAge = Number(form.dataset.minimumSoloAge);
+  const partySeats = form.querySelector('[data-party-seats]');
+  const partyButtons = [...partySeats.querySelectorAll('[data-party-leg]')];
+  const addShared = form.querySelector('[data-add-shared]');
+  const summaryLegs = [...form.querySelectorAll('[data-fare]')];
+  const travelerPriceTemplate = document.querySelector('#checkoutTravelerPrice').content.firstElementChild;
   const inventoryTemplates = [...document.querySelectorAll('[data-seat-inventory]')];
-  const automaticLegs = new Set(inventoryTemplates.filter(t => t.dataset.allowAuto === 'true').map(t => t.dataset.seatInventory));
-  const allowsAuto = input => automaticLegs.has(input.dataset.leg);
+  const automaticLegs = new Set(inventoryTemplates.filter(t => t.dataset.autoSingle === 'true').map(t => t.dataset.seatInventory));
+  const isAutomaticLeg = leg => cards.length === 1 && automaticLegs.has(leg);
   const inventories = new Map(inventoryTemplates.map(template => [
-    template.dataset.seatInventory,
-    [...template.content.querySelectorAll('[data-seat]')].map(el => ({
-      number: el.dataset.seat,
-      id: el.dataset.id,
-      fee: cents(el.dataset.fee),
-      inFare: el.dataset.inFare === 'true',
-      available: el.dataset.free === 'true' && el.dataset.inFare === 'true'
-    }))
+    template.dataset.seatInventory, readSeatInventory(template)
   ]));
   const isAir = form.dataset.transport === 'AIR';
   const dialog = document.querySelector('#seatDialog');
   const map = dialog.querySelector('[data-seat-map]');
-  const tabs = dialog.querySelector('[data-seat-tabs]');
-  const autoSeat = dialog.querySelector('[data-auto-seat]');
   const confirmSeat = dialog.querySelector('[data-seat-confirm]');
   const draftSummary = dialog.querySelector('[data-seat-draft]');
+  const partyHelp = dialog.querySelector('[data-seat-party-help]');
+  const suggestSeats = dialog.querySelector('[data-suggest-party-seats]');
+  const suggestion = dialog.querySelector('[data-seat-suggestion]');
+  const pairOptions = dialog.querySelector('[data-checkout-pairs]');
+  const pairList = pairOptions.querySelector('[data-checkout-pair-list]');
+  const findTrip = pairOptions.querySelector('[data-find-alternative-trip]');
+  const nearbyLegend = dialog.querySelector('[data-nearby-legend]');
+  const seatWarnings = form.querySelector('[data-seat-warnings]');
   const otherFareLegend = dialog.querySelector('[data-other-fare-legend]');
-  const submit = form.querySelector('[type="submit"]');
+  const windowLegend = dialog.querySelector('[data-window-legend]');
+  const submit = form.querySelector('[data-booking-submit]');
   const quotedTotal = form.elements.quotedTotal;
   const unavailable = submit.disabled;
   const phone = form.querySelector('#customerPhone');
   const email = form.querySelector('#customerEmail');
   const bookerName = form.querySelector('#customerName');
   const copyBooker = form.querySelector('input[type="checkbox"][name="bookerIsPassenger"]');
-  const firstName = cards[0]?.querySelector('.pax-name');
-  let manualName = firstName?.value || '';
+  let copiedName;
+  let manualName;
   let activeField;
+  let activeLeg;
   let draftSeat;
-  let trainCarriages = [];
-  let activeCarriage = 0;
-  const currency = new Intl.NumberFormat('vi-VN');
-  const seatOrder = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
-  function money(amount) {
-    const absolute = amount < 0n ? -amount : amount;
-    const fraction = String(absolute % 100n).padStart(2, '0').replace(/0+$/, '');
-    return (amount < 0n ? '-' : '') + currency.format(absolute / 100n) + (fraction ? ',' + fraction : '') + ' đ';
-  }
+  let warningOpener;
+  let partyDraft;
+  let suggestedAssignment;
+  let pairPreview;
+  let nearby = new Set();
+  const seatPlan = createSeatPlan(dialog, drawSeat, () => {
+    if (partyDraft) previewPartySeats();
+    else if (pairPreview) previewPair();
+    else previewSeat(draftSeat);
+  });
   const seatsOf = input => inventories.get(input.dataset.leg);
   const passengerCard = input => input.closest('[data-passenger]');
   const seatControl = input => input.closest('.checkout-field').querySelector('button');
+  const seatInput = (card, leg) => card.querySelector(`.pax-seat[data-leg="${leg}"]`);
+  const formFields = root => root.querySelectorAll('.checkout-field input:not([type="hidden"], .pax-birth), .checkout-field select');
   form.noValidate = true;
 
   function normalizeName(value) {
@@ -107,14 +116,24 @@
     return value && value <= form.dataset.today && value <= form.dataset.departure;
   }
 
+  function passengerAge(card) {
+    const birth = card.querySelector('.pax-birth').value;
+    return validBirth(birth) ? ageAtDeparture(birth, form.dataset.departure) : null;
+  }
+
   function syncPassengerType(card) {
-    const value = card.querySelector('.pax-birth').value;
     const select = card.querySelector('.pax-type');
-    const age = validBirth(value) ? ageAtDeparture(value, form.dataset.departure) : null;
+    const age = passengerAge(card);
+    const solo = cards.length === 1;
     for (const option of select.options) {
-      option.disabled = age !== null && !matchesAge(option.value, age);
+      const childFare = option.value === 'CHILD' || option.value === 'INFANT';
+      option.disabled = !option.value || (solo && childFare) || (age !== null && !matchesAge(option.value, age));
     }
-    if (age !== null && !matchesAge(select.value, age)) select.value = ageCategory(age);
+    if (!select.value || select.selectedOptions[0]?.disabled) {
+      const fallback = age === null ? 'ADULT' : ageCategory(age);
+      select.value = [...select.options].some(option => option.value === fallback && !option.disabled) ? fallback : '';
+    }
+    card.querySelector('[data-solo-age-help]').hidden = !solo;
   }
 
   function enhanceBirthDate(native, onEdit) {
@@ -149,16 +168,50 @@
   const sharing = card => card.querySelector('.pax-type').value === 'INFANT' &&
     (isAir || !card.querySelector('.pax-separate')?.checked);
 
-  function updateParty() {
+  function needsCompanion(card) {
+    const age = passengerAge(card);
+    return cards.length > 1 && (age === null ? ['INFANT', 'CHILD'].includes(card.querySelector('.pax-type').value)
+      : age < minimumSoloAge);
+  }
+
+  function companionChoice(card) {
+    const value = card.querySelector('.pax-companion').value;
+    return value === '' ? null : cards[Number(value)];
+  }
+
+  function selectedCompanion(card) {
+    const adult = companionChoice(card);
+    return adult && adult !== card && passengerAge(adult) >= 18 ? adult : null;
+  }
+
+  function companionLabel(card) {
+    return `${summaryName(card)} · ${passengerAge(card)} tuổi`;
+  }
+
+  function updateCompanions(previousChoices) {
+    const adults = cards.filter(card => passengerAge(card) >= 18);
+    for (const [index, card] of cards.entries()) {
+      const select = card.querySelector('.pax-companion');
+      const required = needsCompanion(card);
+      const previous = previousChoices ? previousChoices[index] : companionChoice(card);
+      const candidates = required ? adults.filter(adult => adult !== card) : [];
+      select.closest('.checkout-field').hidden = !required;
+      select.required = required;
+      select.disabled = !required;
+      card.querySelector('[data-companion-help]').hidden = !required || candidates.length > 0;
+      select.replaceChildren(new Option('Chọn người đi kèm từ đủ 18 tuổi', ''),
+        ...candidates.map(adult => new Option(companionLabel(adult), adult.dataset.passenger)));
+      select.value = candidates.includes(previous) ? previous.dataset.passenger : '';
+      if (!required) setError(select, '');
+      else if (previous || select.getAttribute('aria-invalid') === 'true') validate(select);
+    }
+  }
+
+  function updateParty(previousChoices) {
     for (const card of cards) {
+      syncPassengerType(card);
+      updateDocument(card);
       const infant=card.querySelector('.pax-type').value==='INFANT';
-      const companion=card.querySelector('.pax-companion');
-      companion.closest('.checkout-field').hidden=!infant;
-      companion.required=infant;
-      if(!infant) {
-        companion.value='';
-        setError(companion, '');
-      }
       const separate=card.querySelector('.pax-separate');
       if(separate) {
         separate.closest('.checkout-field').hidden=!infant;
@@ -166,12 +219,19 @@
       }
       const baggage=card.querySelector('.pax-baggage');
       if(baggage) { baggage.disabled=sharing(card); if(baggage.disabled) baggage.value='0'; }
-      for(const seat of card.querySelectorAll('.pax-seat')) {
-        seatControl(seat).disabled=sharing(card);
-        if(sharing(card)) { seat.value='SHARED';setError(seatControl(seat),'','[data-seat-error]'); }
-        else if(seat.value==='SHARED') seat.value=allowsAuto(seat)?'AUTO':'';
+      const shared = sharing(card);
+      card.querySelector('[data-remove-shared]').hidden = !shared || cards.length === 1;
+      for (const seat of card.querySelectorAll('.pax-seat')) {
+        const button = seatControl(seat);
+        const automatic = isAutomaticLeg(seat.dataset.leg);
+        button.disabled = shared || automatic;
+        if (button.disabled) {
+          seat.value = shared ? 'SHARED' : 'AUTO';
+          setError(button, '', '[data-seat-error]');
+        } else if (seat.value === 'SHARED' || seat.value === 'AUTO') seat.value = '';
       }
     }
+    updateCompanions(previousChoices);
   }
 
   function validate(input) {
@@ -188,6 +248,7 @@
       const age = ageAtDeparture(birth, form.dataset.departure);
       const type = passengerCard(input).querySelector('.pax-type').value;
       if (!validBirth(birth)) message = 'Nhập ngày sinh hợp lệ theo dd/mm/yyyy, không sau hôm nay hoặc ngày đi.';
+      else if (cards.length === 1 && age < minimumSoloAge) message = form.dataset.soloAgeMessage;
       else if (isAir && age < 2 && Date.parse(form.dataset.departure) - Date.parse(birth) < 7 * 86400000)
         message = 'Em bé cần đủ 7 ngày tuổi vào ngày bay.';
       else if (type === 'SENIOR' && age < 60) message = 'Vé người cao tuổi áp dụng từ đủ 60 tuổi.';
@@ -199,11 +260,8 @@
     } else if (input.classList.contains('pax-paper')) {
       if (input.required && !/^(?:[0-9]{12}|[A-Z0-9]{8,9})$/i.test(value)) message = 'Nhập CCCD 12 chữ số hoặc hộ chiếu 8–9 ký tự.';
       else if (!input.required && !/^[A-Z0-9]{0,30}$/i.test(value)) message = 'Giấy tờ chỉ được chứa chữ cái và chữ số.';
-    } else if(input.classList.contains('pax-companion') && input.required) {
-      const adult=cards[Number(value)];
-      const birth=adult?.querySelector('.pax-birth').value;
-      if(value==='' || adult===passengerCard(input) || !validBirth(birth) || ageAtDeparture(birth,form.dataset.departure)<18)
-        message='Chọn hành khách từ đủ 18 tuổi đi kèm.';
+    } else if (input.classList.contains('pax-companion') && input.required) {
+      if (!selectedCompanion(passengerCard(input))) message = 'Chọn người đi kèm từ đủ 18 tuổi trong cùng đơn.';
     } else if (input.required && !value) {
       message = input.tagName === 'SELECT' ? 'Vui lòng chọn một mục.' : 'Vui lòng nhập thông tin này.';
     }
@@ -220,17 +278,86 @@
     card.querySelector('[data-doc-label]').textContent = required ? 'Số CCCD / Hộ chiếu' : 'Mã định danh / Giấy khai sinh';
     card.querySelector('[data-doc-star]').hidden = !required;
     paper.placeholder = required ? 'CCCD 12 số hoặc hộ chiếu' : 'Mã định danh / Giấy khai sinh (không bắt buộc)';
-    return paper;
   }
 
   function selectedByOther(input, number) {
     return cards.find(card => card !== passengerCard(input)
-      && card.querySelector('.pax-seat[data-leg="' + input.dataset.leg + '"]').value === number);
+      && seatInput(card, input.dataset.leg).value === number);
+  }
+
+  function selectedSeat(input) {
+    const seat = seatsOf(input).find(seat => seat.available && seat.number === input.value);
+    return seat && !selectedByOther(input, seat.number) ? seat : null;
+  }
+
+  function nextTo(first, second) {
+    return Boolean(first?.section && first.section === second?.section && first.number !== second.number
+      && Math.abs(first.index - second.index) <= 1);
+  }
+
+  function companionGroups() {
+    const groups = new Map();
+    for (const child of cards.filter(card => needsCompanion(card) && !sharing(card))) {
+      const adult = selectedCompanion(child);
+      if (!adult) continue;
+      if (!groups.has(adult)) groups.set(adult, []);
+      groups.get(adult).push(child);
+    }
+    return groups;
+  }
+
+  function updateSeatWarnings() {
+    const list = seatWarnings.querySelector('ul');
+    const previous = new Map([...list.children].map(row => [row.dataset.warningKey, row]));
+    const warnings = [];
+    const groups = companionGroups();
+    for (const {dataset: {leg}} of summaryLegs) {
+      for (const [adult, children] of groups) {
+        const adultSeat = selectedSeat(seatInput(adult, leg));
+        if (!adultSeat) continue;
+        for (const child of children) {
+          const childSeat = selectedSeat(seatInput(child, leg));
+          if (!childSeat || nextTo(childSeat, adultSeat)) continue;
+          const pair = `${summaryName(child)} (${childSeat.number}) và ${summaryName(adult)} (${adultSeat.number})`;
+          const message = childSeat.section && adultSeat.section ? `${pair} có chỗ không liền nhau.`
+            : `Chưa xác định được chỗ liền nhau của ${pair} theo sơ đồ.`;
+          const direction = leg === '0' ? 'Chiều đi' : 'Chiều về';
+          const key = `${leg}:${child.dataset.passenger}`;
+          let row = previous.get(key);
+          if (!row) {
+            row = make('li', 'seat-warning-row');
+            row.dataset.warningKey = key;
+            const button = make('button', 'seat-warning-action', 'Đổi ghế');
+            button.type = 'button';
+            button.dataset.changeWarningSeat = '';
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.addEventListener('click', () => {
+              warningOpener = button;
+              openPassengerSeat(seatInput(cards[Number(row.dataset.warningPassenger)], leg), true);
+            });
+            const copy = make('span', '');
+            copy.dataset.warningMessage = '';
+            row.append(copy, button);
+          }
+          row.dataset.warningPassenger = child.dataset.passenger;
+          const text = `${direction} · ${message}`;
+          if (row.firstElementChild.textContent !== text) row.firstElementChild.textContent = text;
+          row.lastElementChild.setAttribute('aria-label', `Đổi ghế ${direction.toLowerCase()} cho ${summaryName(child)}`);
+          warnings.push(row);
+          previous.delete(key);
+        }
+      }
+    }
+    for (const row of previous.values()) row.remove();
+    for (const [index, row] of warnings.entries()) {
+      if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+    }
+    seatWarnings.hidden = warnings.length === 0;
   }
 
   function seatLabel(number) {
     if (number === 'SHARED') return 'Đi chung chỗ';
-    if (number === 'AUTO') return 'Phân chỗ khi check-in';
+    if (number === 'AUTO') return 'Phân ghế ngẫu nhiên';
     return number || 'Chưa chọn vị trí';
   }
 
@@ -240,257 +367,463 @@
     button.querySelector('[data-seat-caption]').textContent =
       fee > 0 ? caption + ' · +' + money(fee) : caption;
     const action = button.querySelector('[data-seat-action]');
-    action.hidden = input.value === 'SHARED';
+    action.hidden = button.disabled;
     action.textContent = input.value ? 'Đổi ghế' : 'Chọn ghế';
   }
 
-  function updateSummary() {
-    const sum = { base: 0n, service: 0n, seat: 0n, baggage: 0n };
-    const summarySeats = new Map([...form.querySelectorAll('[data-fare]')].map(leg => {
-      const list = leg.querySelector('[data-summary-seats]');
-      list.replaceChildren();
-      return [leg.dataset.leg, list];
-    }));
-    let complete = true;
-    for (const card of cards) {
-      const chosenType = card.querySelector('.pax-type').value;
-      const type = !isAir && chosenType==='INFANT' && !sharing(card) ? 'CHILD' : chosenType;
-      const baggage = card.querySelector('.pax-baggage')?.value || '0';
-      for (const input of card.querySelectorAll('.pax-seat')) {
-        const physical = seatsOf(input).find(seat => seat.available && seat.number === input.value);
-        const automatic = allowsAuto(input) && input.value === 'AUTO';
-        const validSeat = physical && !selectedByOther(input, physical.number);
-        const base = baseQuotes[fares.get(input.dataset.leg)]?.[type];
-        let quote = validSeat ? seatQuotes[physical.id]?.[type] : base;
-        if (isAir && sharing(card)) {
-          const companion = cards.find(candidate => candidate.dataset.passenger === card.querySelector('.pax-companion').value);
-          const companionInput = companion?.querySelector(`.pax-seat[data-leg="${input.dataset.leg}"]`);
-          const companionSeat = seatsOf(input).find(seat => seat.available && seat.number === companionInput?.value);
-          if (companionSeat) quote = seatQuotes[companionSeat.id]?.[type];
-        }
-        pickCaption(input, validSeat ? cents(quote?.seat) : 0n);
-        const prefix = cards.length > 1 ? 'HK' + (Number(card.dataset.passenger) + 1) + ' · ' : '';
-        summarySeats.get(input.dataset.leg).append(make('li', '', prefix + seatLabel(input.value)));
-        complete &&= Boolean((sharing(card) || automatic || validSeat) && quote);
-        if (quote) {
-          sum.base += cents(quote.base);
-          sum.service += cents(quote.service);
-          sum.seat += sharing(card)?0n:cents(quote.seat);
-        }
-        sum.baggage += cents(baggageQuotes[baggage]);
-      }
+  function passengerPrice(card, leg, fare) {
+    const input = seatInput(card, leg);
+    const shared = sharing(card);
+    const chosenType = card.querySelector('.pax-type').value;
+    const type = !isAir && chosenType === 'INFANT' && !shared ? 'CHILD' : chosenType;
+    const baggage = shared ? '0' : card.querySelector('.pax-baggage')?.value || '0';
+    const physical = selectedSeat(input);
+    const automatic = isAutomaticLeg(leg) && input.value === 'AUTO';
+    const companion = selectedCompanion(card);
+    const companionSeat = shared && companion ? selectedSeat(seatInput(companion, leg)) : null;
+    let quote = physical ? seatQuotes[physical.id]?.[type] : baseQuotes[fare]?.[type];
+    if (isAir && shared) {
+      quote = companionSeat ? seatQuotes[companionSeat.id]?.[type] : null;
     }
-    for (const [key, amount] of Object.entries(sum)) {
-      const line = form.querySelector('[data-price="' + key + '"]');
-      if (line) line.textContent = money(amount);
-    }
-    const total = Object.values(sum).reduce((sum, amount) => sum + amount, 0n);
-    const requiredSeats=cards.filter(card=>!sharing(card)).length;
-    let enoughSeats=requiredSeats>0;
-    for(const seats of inventories.values()) enoughSeats &&= seats.filter(seat=>seat.available).length>=requiredSeats;
-    complete &&= enoughSeats;
-    form.querySelector('[data-total-note]').textContent=enoughSeats?'Chọn đủ vị trí ghế để xác định tổng tiền.':'Chuyến không còn đủ chỗ riêng cho các hành khách đã khai. Vui lòng chọn chuyến khác.';
-    quotedTotal.value = complete ? (total / 100n) + '.' + String(total % 100n).padStart(2, '0') : '';
-    form.querySelector('#dynamicTotalAmount').textContent =
-      complete ? money(total) : '—';
-    form.querySelector('[data-total-note]').hidden = complete;
+    const priced = Boolean(quote && (shared || automatic || physical));
+    const ready = priced && (!needsCompanion(card) || companion !== null);
+    const prices = {
+      base: quote ? cents(quote.base) : null,
+      service: quote ? cents(quote.service) : null,
+      seat: priced ? (shared ? 0n : cents(quote.seat)) : null,
+      baggage: cents(baggageQuotes[baggage])
+    };
+    pickCaption(input, physical ? prices.seat ?? 0n : 0n);
+    const seat = companionSeat ? `Ngồi chung chỗ ${companionSeat.number}` : seatLabel(input.value);
+    return {prices, baggage, ready, companion, seat};
   }
 
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
+  function summaryName(card) {
+    const name = card.querySelector('.pax-name').value.trim();
+    return name || `Hành khách ${Number(card.dataset.passenger) + 1}`;
+  }
+
+  function refreshSummaryName(card) {
+    for (const row of form.querySelectorAll(`[data-summary-traveler="${card.dataset.passenger}"]`)) {
+      row.querySelector('[data-summary-name]').textContent = summaryName(card);
+    }
+    const index = card.dataset.passenger;
+    for (const option of form.querySelectorAll(`.pax-companion option[value="${index}"]`)) {
+      option.textContent = companionLabel(card);
+    }
+    for (const line of form.querySelectorAll(`[data-summary-companion="${index}"]`)) {
+      line.textContent = `Đi cùng ${summaryName(card)}`;
+    }
+    updateSeatWarnings();
+  }
+
+  function summaryPriceRow(card, line, total) {
+    const row = travelerPriceTemplate.cloneNode(true);
+    row.dataset.summaryTraveler = card.dataset.passenger;
+    row.querySelector('[data-summary-name]').textContent = summaryName(card);
+    row.querySelector('[data-summary-seat]').textContent = line.seat;
+    if (line.companion) {
+      const companion = row.querySelector('[data-summary-companion]');
+      companion.dataset.summaryCompanion = line.companion.dataset.passenger;
+      companion.textContent = `Đi cùng ${summaryName(line.companion)}`;
+      companion.hidden = false;
+    }
+    const amount = row.querySelector('[data-summary-passenger-total]');
+    amount.textContent = line.ready ? money(total) : '—';
+    amount.setAttribute('aria-label', line.ready ? `Thành tiền ${amount.textContent}` : 'Chưa xác định thành tiền');
+    for (const [key, value] of Object.entries(line.prices)) {
+      const field = row.querySelector(`[data-summary-price="${key}"]`);
+      if (field) field.textContent = value === null ? '—' : money(value);
+    }
+    if (line.baggage !== '0') {
+      row.querySelector('[data-summary-baggage-label]').textContent = `Hành lý mua thêm (${line.baggage} kg)`;
+    }
+    return row;
+  }
+
+  function updateSummary() {
+    const group = {base: 0n, service: 0n, seat: 0n, baggage: 0n};
+    const requiredSeats = cards.filter(card => !sharing(card)).length;
+    let enoughSeats = true;
+    let complete = true;
+    let groupTotal = 0n;
+    for (const section of summaryLegs) {
+      const {leg, fare} = section.dataset;
+      const hasSeats = requiredSeats > 0 && inventories.get(leg).filter(seat => seat.available).length >= requiredSeats;
+      let legReady = hasSeats;
+      let legTotal = 0n;
+      const rows = cards.map(card => {
+        const line = passengerPrice(card, leg, fare);
+        let total = 0n;
+        for (const [key, value] of Object.entries(line.prices)) {
+          group[key] += value ?? 0n;
+          total += value ?? 0n;
+        }
+        legReady &&= line.ready;
+        legTotal += total;
+        return summaryPriceRow(card, line, total);
+      });
+      section.querySelector('[data-summary-travelers]').replaceChildren(...rows);
+      const subtotal = form.querySelector(`[data-summary-leg-total="${leg}"]`);
+      if (subtotal) subtotal.textContent = legReady ? money(legTotal) : '—';
+      groupTotal += legTotal;
+      complete &&= legReady;
+      enoughSeats &&= hasSeats;
+    }
+    for (const [key, value] of Object.entries(group)) {
+      const field = form.querySelector(`[data-price="${key}"]`);
+      if (field) field.textContent = complete ? money(value) : '—';
+    }
+    const note = form.querySelector('[data-total-note]');
+    note.textContent = enoughSeats
+      ? (cards.some(needsCompanion) ? 'Hoàn tất chọn chỗ và người đi kèm để xác định tổng tiền.' : 'Chọn đủ vị trí ghế để xác định tổng tiền.')
+      : 'Chuyến không còn đủ chỗ riêng cho các hành khách đã khai. Vui lòng chọn chuyến khác.';
+    quotedTotal.value = complete ? (groupTotal / 100n) + '.' + String(groupTotal % 100n).padStart(2, '0') : '';
+    form.querySelector('#dynamicTotalAmount').textContent = complete ? money(groupTotal) : '—';
+    form.querySelector('[data-group-total-label]').textContent = cards.length > 1 ? 'Tổng thanh toán cả nhóm' : 'Tổng thanh toán';
+    note.hidden = complete;
+    form.querySelector('[data-party-price-label]').textContent = `Giá vé cơ bản (×${cards.length} khách)`;
+    updateSeatWarnings();
+    updatePartySeats();
+  }
+
+  function updatePartySeats() {
+    const shared = cards.filter(sharing).length;
+    for (const button of partyButtons) {
+      const leg = button.dataset.partyLeg;
+      const numbers = cards.filter(card => !sharing(card)).map(card => seatInput(card, leg).value);
+      const automatic = isAutomaticLeg(leg);
+      const selected = numbers.filter(Boolean).map(seatLabel);
+      button.querySelector('[data-party-seat-caption]').textContent = selected.join(', ') || 'Chưa chọn ghế';
+      button.querySelector('[data-party-seat-action]').textContent = automatic
+        ? (leg === '0' ? 'Đặt cho nhóm' : 'Tự phân ghế') : (cards.length === 1 ? 'Chọn ghế' : 'Chọn nhiều ghế');
+      button.disabled = unavailable || (leg === '0' ? partySeatLimit(leg) < partySeatMinimum(leg)
+        : automatic || numbers.length === 0);
+    }
+    if (isAir) {
+      form.querySelector('#party-seat-help').textContent = cards.length === 1 && automaticLegs.size
+        ? 'Một khách Phổ thông được phân ghế ngẫu nhiên. Đặt cho nhóm để chọn ghế.'
+        : 'Mọi hành khách đi cùng hạng vé đã chọn trên từng chặng.';
+    }
+    partySeats.querySelector('[data-party-count]').textContent =
+      `${cards.length} hành khách · ${cards.length - shared} chỗ riêng${shared ? ` · ${shared} trẻ ngồi chung` : ''}`;
+    addShared.disabled = unavailable || cards.length >= maxPassengers || shared === cards.length;
   }
 
   function previewSeat(number) {
+    pairPreview = null;
     draftSeat = number;
     const seat = seatsOf(activeField).find(item => item.number === number);
-    const canConfirm = (allowsAuto(activeField) && number === 'AUTO')
-      || (seat?.available && !selectedByOther(activeField, number));
+    const canConfirm = seat?.available && !selectedByOther(activeField, number);
     draftSummary.textContent = canConfirm ? seatLabel(number) + ' · ' + money(seat?.fee ?? 0n) : 'Chưa chọn ghế';
     confirmSeat.disabled = !canConfirm;
-    autoSeat.setAttribute('aria-pressed', String(number === 'AUTO'));
-    for (const button of map.querySelectorAll('[data-seat]')) {
-      button.setAttribute('aria-pressed', String(!button.disabled && button.dataset.seat === number));
+    confirmSeat.textContent = 'Xác nhận';
+    pairList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    markSelected(map, new Set([number]));
+  }
+
+  function previewPair() {
+    const {childSeat, adultSeat, adultInput} = pairPreview;
+    draftSummary.textContent = `${summaryName(passengerCard(activeField))} · ${childSeat.number} / ${summaryName(passengerCard(adultInput))} · ${adultSeat.number}`;
+    confirmSeat.textContent = 'Xác nhận đổi cả hai';
+    confirmSeat.disabled = false;
+    markSelected(map, new Set([childSeat.number, adultSeat.number]));
+  }
+
+  function renderPairChoices(card, inventory) {
+    pairOptions.hidden = true;
+    pairList.replaceChildren();
+    if (!card || nearby.size || !needsCompanion(card) || !selectedSeat(activeField)) return;
+    const adult = selectedCompanion(card);
+    if (!adult) return;
+    const adultInput = seatInput(adult, activeLeg);
+    if (!selectedSeat(adultInput)) return;
+    const taken = new Set(cards.map(person => seatInput(person, activeLeg).value));
+    const open = inventory.filter(seat => seat.available && !taken.has(seat.number));
+    const pairs = [];
+    for (const [index, childSeat] of open.entries()) {
+      for (const adultSeat of open.slice(index + 1)) {
+        if (nextTo(childSeat, adultSeat)) pairs.push({childSeat, adultSeat, adultInput});
+      }
+    }
+    const cost = ({childSeat, adultSeat}) => childSeat.basePrice + childSeat.fee + adultSeat.basePrice + adultSeat.fee;
+    pairs.sort((a, b) => cost(a) === cost(b) ? 0 : cost(a) < cost(b) ? -1 : 1);
+    for (const pair of pairs.slice(0, 5)) {
+      const button = make('button', 'seat-pair-option');
+      button.type = 'button';
+      button.dataset.seatPair = '';
+      button.setAttribute('aria-pressed', 'false');
+      button.append(make('strong', '', `${summaryName(card)} · ${pair.childSeat.number}`),
+        make('span', '', `${summaryName(adult)} · ${pair.adultSeat.number}`));
+      button.addEventListener('click', () => {
+        pairList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-pressed', 'true');
+        pairPreview = pair;
+        seatPlan.showCoachWith(pair.childSeat.number);
+        previewPair();
+      });
+      pairList.append(button);
+    }
+    pairOptions.querySelector('[data-checkout-no-pair]').hidden = pairs.length > 0;
+    findTrip.hidden = pairs.length > 0;
+    pairOptions.hidden = false;
+  }
+
+  function partySeatLimit(leg = activeLeg) {
+    const shared = cards.filter(sharing).length;
+    if (leg === '1') return cards.length - shared;
+    const outboundSeats = inventories.get('0').filter(seat => seat.available).length;
+    const returnSeats = inventories.get('1')?.filter(seat => seat.available).length ?? maxPassengers;
+    return Math.min(maxPassengers - shared, outboundSeats, returnSeats);
+  }
+
+  function partySeatMinimum(leg) {
+    return leg === '0' && isAutomaticLeg(leg) ? 2 : 1;
+  }
+
+  function previewPartySeats() {
+    const count = partyDraft.size;
+    const limit = partySeatLimit();
+    const minimum = partySeatMinimum(activeLeg);
+    const returning = activeLeg === '1';
+    partyHelp.textContent = returning
+      ? `Chọn đúng ${limit} ghế chiều về cho các hành khách có chỗ riêng.`
+      : `Chọn ${minimum === limit ? limit : `từ ${minimum} đến ${limit}`} ghế. ${minimum === 2
+        ? 'Mỗi ghế tạo một mục hành khách.'
+        : 'Nếu giảm số ghế, thông tin của khách bị bỏ ghế sẽ được xóa khỏi đơn.'}`;
+    const switchesToAuto = !returning && count === 1 && minimum === 1 && automaticLegs.has(activeLeg) && !cards.some(sharing);
+    draftSummary.textContent = count ? `${count}/${limit} ghế · ${[...partyDraft].join(', ')}` : 'Chưa chọn ghế';
+    if (switchesToAuto) draftSummary.textContent = '1 khách · Phân ghế ngẫu nhiên';
+    confirmSeat.disabled = count < minimum || count > limit || (returning && count !== limit);
+    markSelected(map, partyDraft);
+  }
+
+  function togglePartySeat(number) {
+    if (partyDraft.has(number)) partyDraft.delete(number);
+    else if (partyDraft.size < partySeatLimit()) partyDraft.add(number);
+    else return;
+    suggestedAssignment = null;
+    suggestion.hidden = true;
+    previewPartySeats();
+  }
+
+  function partyAssignment(numbers) {
+    const remaining = new Set(numbers);
+    const assigned = new Map();
+    const seated = cards.filter(card => !sharing(card));
+    for (const card of seated) {
+      const number = seatInput(card, activeLeg).value;
+      if (remaining.delete(number)) assigned.set(card, number);
+    }
+    const newNumbers = [...remaining];
+    for (const card of seated) {
+      if (!assigned.has(card) && newNumbers.length) assigned.set(card, newNumbers.shift());
+    }
+    return assigned;
+  }
+
+  function applyPartySeats() {
+    const assigned = suggestedAssignment ?? partyAssignment(partyDraft);
+    const assignedNumbers = new Set(assigned.values());
+    const additions = [...partyDraft].filter(number => !assignedNumbers.has(number)).map(number => {
+      const card = newPassenger('ADULT');
+      assigned.set(card, number);
+      return card;
+    });
+    for (const [card, number] of assigned) {
+      const input = seatInput(card, activeLeg);
+      input.value = number;
+      setError(seatControl(input), '', '[data-seat-error]');
+    }
+    if (activeLeg === '0') {
+      replacePassengers([...cards.filter(card => sharing(card) || assigned.has(card)), ...additions]);
     }
   }
 
+  suggestSeats.addEventListener('click', () => {
+    const seated = cards.filter(card => !sharing(card));
+    const available = inventories.get(activeLeg).filter(seat => seat.available).sort((a, b) => {
+      const difference = a.basePrice + a.fee - b.basePrice - b.fee;
+      return difference === 0n ? seatOrder.compare(a.number, b.number) : difference < 0n ? -1 : 1;
+    });
+    if (available.length < seated.length) return;
+    const assigned = new Map();
+    const reserved = new Set();
+    const preferred = partyAssignment(partyDraft);
+    const assign = (card, seat) => {
+      assigned.set(card, seat.number);
+      reserved.add(seat.number);
+    };
+    const groups = [...companionGroups()].sort((a, b) => b[1].length - a[1].length);
+    for (const [adult, children] of groups) {
+      const open = available.filter(seat => !reserved.has(seat.number));
+      const options = open.map(seat => {
+        const neighbors = open.filter(other => nextTo(seat, other));
+        return {seat, neighbors, paired: Math.min(children.length, neighbors.length)};
+      });
+      options.sort((a, b) => b.paired - a.paired
+        || Number(b.seat.number === preferred.get(adult)) - Number(a.seat.number === preferred.get(adult)));
+      const best = options[0];
+      if (!best?.paired) continue;
+      assign(adult, best.seat);
+      for (const child of children) {
+        const free = best.neighbors.filter(seat => !reserved.has(seat.number));
+        const seat = free.find(seat => seat.number === preferred.get(child)) ?? free[0];
+        if (seat) assign(child, seat);
+      }
+    }
+    suggestion.hidden = false;
+    if (!assigned.size) {
+      suggestion.textContent = 'Không tìm được cặp chỗ liền nhau còn trống trên sơ đồ chiều này.';
+      return;
+    }
+    for (const card of seated) {
+      if (assigned.has(card)) continue;
+      const free = available.filter(seat => !reserved.has(seat.number));
+      assign(card, free.find(seat => seat.number === preferred.get(card)) ?? free[0]);
+    }
+    suggestedAssignment = assigned;
+    partyDraft = new Set(assigned.values());
+    suggestion.textContent = seated.map(card => `${summaryName(card)} · ${assigned.get(card)}`).join(' / ');
+    if (isAir) previewPartySeats();
+    else seatPlan.showCoachWith([...partyDraft][0]);
+  });
+
   confirmSeat.addEventListener('click', () => {
     if (confirmSeat.disabled) return;
-    activeField.value = draftSeat;
-    setError(seatControl(activeField), '', '[data-seat-error]');
+    if (partyDraft) applyPartySeats();
+    else if (pairPreview) {
+      const {childSeat, adultSeat, adultInput} = pairPreview;
+      activeField.value = childSeat.number;
+      adultInput.value = adultSeat.number;
+      setError(seatControl(activeField), '', '[data-seat-error]');
+      setError(seatControl(adultInput), '', '[data-seat-error]');
+    }
+    else {
+      activeField.value = draftSeat;
+      setError(seatControl(activeField), '', '[data-seat-error]');
+    }
     updateSummary();
     dialog.close();
   });
 
-  function drawSeat(seat, label = seat.number) {
-    const button = make('button', 'seat-option', label);
-    button.type = 'button';
-    const other = selectedByOther(activeField, seat.number);
-    const passenger = other ? Number(other.dataset.passenger) + 1 : null;
-    button.disabled = !seat.available || Boolean(other);
-    button.dataset.seat = seat.number;
-    button.dataset.available = String(!button.disabled);
-    if (passenger) button.classList.add('seat-option-party');
-    if (!seat.inFare) button.classList.add('seat-option-other-fare');
-    const detail = passenger ? 'HK' + passenger : button.disabled ? '—' : seat.fee > 0 ? '+' + money(seat.fee) : '0 đ';
-    button.append(make('small', '', detail));
-    let description = money(seat.fee);
-    if (passenger) description = 'Hành khách ' + passenger + ' đã chọn';
-    else if (!seat.inFare) description = 'khác hạng hoặc giá vé đã chọn';
-    else if (button.disabled) description = 'không khả dụng';
-    button.setAttribute('aria-label', seat.number + ', ' + description);
-    button.addEventListener('click', () => previewSeat(seat.number));
-    return button;
+  function drawSeat(seat, label = seat.number, showBasePrice = false) {
+    return seatButton(seat, label, showBasePrice, {
+      money,
+      other: partyDraft ? null : selectedByOther(activeField, seat.number),
+      nearby: nearby.has(seat.number),
+      choose: partyDraft ? togglePartySeat : previewSeat
+    });
   }
 
-  function drawCabin(seats) {
-    const rows = new Map();
-    const other = [];
-    for (const seat of [...seats].sort((a, b) => seatOrder.compare(a.number, b.number))) {
-      const match = /^(\d+)([A-F])$/i.exec(seat.number.trim());
-      if (!match) { other.push(seat); continue; }
-      if (!rows.has(Number(match[1]))) rows.set(Number(match[1]), new Map());
-      rows.get(Number(match[1])).set(match[2].toUpperCase(), seat);
-    }
-    if (rows.size) {
-      const columns = ['A', 'B', 'C', '', 'D', 'E', 'F'];
-      const cabin = make('section', 'seat-cabin');
-      const header = make('div', 'seat-cabin-heading');
-      header.append(make('strong', '', 'Đầu máy bay'));
-      header.append(make('span', '', rows.size + ' hàng · ' + (seats.length - other.length) + ' ghế'));
-      cabin.append(header);
-      const guide = make('div', 'seat-plan-row seat-plan-guide');
-      columns.forEach(letter => guide.append(make('span', 'seat-plan-label', letter || 'Lối đi')));
-      cabin.append(guide);
-      for (const row of [...rows.keys()].sort((a, b) => a - b)) {
-        const rowElement = make('div', 'seat-plan-row');
-        for (const letter of columns) {
-          const seat = rows.get(row).get(letter);
-          rowElement.append(seat ? drawSeat(seat) : make('span', 'seat-plan-label', letter ? '' : String(row)));
-        }
-        cabin.append(rowElement);
-      }
-      map.append(cabin);
-    }
-    if (other.length) drawGroup(rows.size ? 'Vị trí khác' : 'Ghế máy bay', other);
-  }
-
-  function drawGroup(label, seats) {
-    const section = make('section', '');
-    section.append(make('h3', 'seat-group-title', label));
-    const grid = make('div', 'seat-group');
-    for (const seat of seats) grid.append(drawSeat(seat, seat.number.replace(/^Toa\s+[^-–—]+[-–—]\s*/i, '')));
-    section.append(grid);
-    map.append(section);
-  }
-
-  function groupCarriages(seats) {
-    const carriages = new Map();
-    for (const seat of seats) {
-      const match = /^toa\s+(.+?)\s*[-–—]\s*(.+)$/i.exec(seat.number.trim());
-      const carriage = match ? 'Toa ' + match[1].trim().toUpperCase() : 'Vị trí trên chuyến tàu';
-      if (!carriages.has(carriage)) carriages.set(carriage, []);
-      carriages.get(carriage).push({ ...seat, label: match ? match[2].trim() : seat.number });
-    }
-    return [...carriages].sort(([a], [b]) => seatOrder.compare(a, b)).map(([label, positions]) => ({
-      label, positions: positions.sort((a, b) => seatOrder.compare(a.label, b.label))
-    }));
-  }
-
-  function drawTrain(index) {
-    activeCarriage = index;
-    map.replaceChildren();
-    const carriage = trainCarriages[index];
-    if (!carriage) return;
-    if (tabs.hidden) {
-      map.append(make('h3', 'seat-group-title', carriage.label));
-    } else {
-      map.setAttribute('aria-labelledby', 'seat-carriage-' + index);
-      for (const [i, tab] of [...tabs.children].entries()) {
-        tab.setAttribute('aria-selected', String(i === index));
-        tab.tabIndex = i === index ? 0 : -1;
-      }
-    }
-    const guide = make('div', 'seat-train-row seat-train-guide');
-    for (const label of ['Cửa sổ', '', 'Lối đi', '', 'Cửa sổ']) {
-      guide.append(make('span', 'seat-plan-label', label));
-    }
-    map.append(guide);
-    for (let start = 0; start < carriage.positions.length; start += 4) {
-      const row = make('div', 'seat-train-row');
-      for (const offset of [0, 1, null, 2, 3]) {
-        const seat = offset === null ? null : carriage.positions[start + offset];
-        row.append(seat ? drawSeat(seat, seat.label) : make('span', 'seat-plan-label'));
-      }
-      map.append(row);
-    }
-    previewSeat(draftSeat);
-  }
-
-  function openSeatMap(card, input) {
-    activeField = input;
-    draftSeat = input.value;
-    dialog.querySelector('[data-seat-context]').textContent =
-      'Hành khách ' + (Number(card.dataset.passenger) + 1) + (input.dataset.leg === '0' ? ' · Chiều đi' : ' · Chiều về');
-    autoSeat.hidden = !allowsAuto(input);
-    otherFareLegend.hidden = !seatsOf(input).some(seat => !seat.inFare);
-    tabs.replaceChildren();
-    map.replaceChildren();
-    map.removeAttribute('aria-labelledby');
-    map.removeAttribute('role');
-    if (isAir) {
-      tabs.hidden = true;
-      drawCabin(seatsOf(input));
-      previewSeat(draftSeat);
-    } else {
-      trainCarriages = groupCarriages(seatsOf(input));
-      tabs.hidden = trainCarriages.length < 2;
-      if (!tabs.hidden) {
-        map.setAttribute('role', 'tabpanel');
-        for (const [index, carriage] of trainCarriages.entries()) {
-          const tab = make('button', '', carriage.label);
-          tab.type = 'button';
-          tab.id = 'seat-carriage-' + index;
-          tab.setAttribute('role', 'tab');
-          tab.setAttribute('aria-controls', map.id);
-          tab.addEventListener('click', () => drawTrain(index));
-          tabs.append(tab);
-        }
-      }
-      const selected = trainCarriages.findIndex(carriage => carriage.positions.some(seat => seat.number === input.value));
-      drawTrain(Math.max(0, selected));
-    }
+  function showSeatMap(context, initialSeat, preferNearby = false) {
+    pairPreview = null;
+    const inventory = inventories.get(activeLeg);
+    const groups = companionGroups();
+    const card = partyDraft ? null : passengerCard(activeField);
+    const relatives = card ? (groups.get(card) ?? [...groups].filter(([, children]) => children.includes(card)).map(([adult]) => adult)) : [];
+    const anchors = relatives.map(person => selectedSeat(seatInput(person, activeLeg))).filter(Boolean);
+    nearby = new Set(inventory.filter(seat => seat.available && anchors.some(anchor => nextTo(seat, anchor))
+      && !selectedByOther(activeField, seat.number)).map(seat => seat.number));
+    nearbyLegend.hidden = nearby.size === 0;
+    renderPairChoices(card, inventory);
+    suggestSeats.hidden = !partyDraft || groups.size === 0 || inventory.filter(seat => seat.available).length < cards.filter(person => !sharing(person)).length;
+    suggestion.hidden = true;
+    dialog.querySelector('[data-seat-context]').textContent = context;
+    partyHelp.hidden = !partyDraft;
+    confirmSeat.textContent = partyDraft ? 'Xác nhận ghế' : 'Xác nhận';
+    otherFareLegend.hidden = !inventory.some(seat => !seat.inFare);
+    windowLegend.hidden = !inventory.some(seat => seat.window && seat.inFare);
+    const nearbySeat = [...nearby][0];
+    const preferredSeat = preferNearby ? nearbySeat || initialSeat : initialSeat || nearbySeat;
+    seatPlan.render(isAir, inventory, preferredSeat);
     dialog.showModal();
     dialog.querySelector('.seat-dialog-body').scrollTop = 0;
   }
 
-  tabs.addEventListener('keydown', event => {
-    const last = trainCarriages.length - 1;
-    let index = activeCarriage;
-    if (event.key === 'ArrowRight') index = index === last ? 0 : index + 1;
-    else if (event.key === 'ArrowLeft') index = index === 0 ? last : index - 1;
-    else if (event.key === 'Home') index = 0;
-    else if (event.key === 'End') index = last;
-    else return;
-    event.preventDefault();
-    drawTrain(index);
-    tabs.children[index].focus();
-  });
+  function openPassengerSeat(input, preferNearby = false) {
+    partyDraft = null;
+    activeField = input;
+    activeLeg = input.dataset.leg;
+    draftSeat = input.value;
+    const direction = activeLeg === '0' ? 'Chiều đi' : 'Chiều về';
+    showSeatMap(`${summaryName(passengerCard(input))} · ${direction}`, draftSeat, preferNearby);
+  }
 
   function updatePassenger(card) {
-    syncPassengerType(card);
-    const paper = updateDocument(card);
-    if (paper.value || paper.getAttribute('aria-invalid') === 'true') validate(paper);
     updateParty();
+    const paper = card.querySelector('.pax-paper');
+    if (paper.value || paper.getAttribute('aria-invalid') === 'true') validate(paper);
     updateSummary();
   }
 
-  for (const card of cards) {
+  function newPassenger(type) {
+    const card = passengerPrototype.cloneNode(true);
+    for (const input of card.querySelectorAll('input')) {
+      if (input.name.startsWith('_')) continue;
+      if (input.type === 'checkbox') input.checked = false;
+      else input.value = '';
+    }
+    for (const select of card.querySelectorAll('select')) select.selectedIndex = 0;
+    for (const error of card.querySelectorAll('[data-field-error], [data-seat-error]')) error.textContent = '';
+    for (const field of card.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+    card.querySelector('.pax-type').value = type;
+    return card;
+  }
+
+  function reindexPassenger(card, index) {
+    card.dataset.passenger = String(index);
+    card.querySelector('h3').textContent = `Hành khách ${index + 1}`;
+    const attributes = ['id', 'for', 'name', 'aria-describedby', 'aria-label'];
+    for (const element of card.querySelectorAll(attributes.map(name => `[${name}]`).join(','))) {
+      for (const attribute of attributes) {
+        const value = element.getAttribute(attribute);
+        if (!value) continue;
+        element.setAttribute(attribute, value
+          .replace(/passengers\[\d+\]/g, `passengers[${index}]`)
+          .replace(/passengers\d+\b/g, `passengers${index}`)
+          .replace(/choose-seat-\d+-/g, `choose-seat-${index}-`)
+          .replace(/hành khách \d+/gi, label => label.replace(/\d+$/, String(index + 1))));
+      }
+    }
+  }
+
+  function replacePassengers(next) {
+    const previous = [...cards];
+    const companions = next.map(companionChoice);
+    for (const card of previous) if (!next.includes(card)) card.remove();
+    cards.splice(0, cards.length, ...next);
+    for (const [index, card] of cards.entries()) {
+      reindexPassenger(card, index);
+      if (!previous.includes(card)) {
+        addShared.before(card);
+        initializePassenger(card);
+      }
+    }
+    syncBooker();
+    updateParty(companions);
+    for (const card of cards) {
+      const birth = card.querySelector('.pax-birth-text');
+      if (birth.value) validate(birth);
+    }
+  }
+
+  function initializeFields(root) {
+    for (const field of formFields(root)) {
+      connectError(field);
+      field.addEventListener('blur', () => {
+        if (field.classList.contains('pax-name')) {
+          field.value = normalizeName(field.value);
+          refreshSummaryName(passengerCard(field));
+        }
+        validate(field);
+      });
+    }
+  }
+
+  function initializePassenger(card) {
+    card.querySelector('.pax-name').addEventListener('input', () => refreshSummaryName(card));
     const birth = card.querySelector('.pax-birth');
-    syncPassengerType(card);
-    updateDocument(card);
     enhanceBirthDate(birth, input => {
       updatePassenger(card);
       // Avoid showing an error while the user is still typing an incomplete date.
@@ -501,51 +834,88 @@
       if (birth.value) validate(card.querySelector('.pax-birth-text'));
     });
     card.querySelector('.pax-baggage')?.addEventListener('change', updateSummary);
-    card.querySelector('.pax-companion')?.addEventListener('change', updateSummary);
+    const companion = card.querySelector('.pax-companion');
+    companion.addEventListener('change', () => {
+      validate(companion);
+      updateSummary();
+    });
     card.querySelector('.pax-separate')?.addEventListener('change',()=>{updateParty();updateSummary();});
     for (const input of card.querySelectorAll('.pax-seat')) {
-      seatControl(input).addEventListener('click', () => openSeatMap(card, input));
+      const button = seatControl(input);
+      connectError(button, '[data-seat-error]');
+      button.addEventListener('click', () => openPassengerSeat(input));
     }
+    card.querySelector('[data-remove-shared]').addEventListener('click', () => {
+      replacePassengers(cards.filter(other => other !== card));
+      updateSummary();
+      addShared.focus();
+    });
+    initializeFields(card);
   }
 
   dialog.querySelector('.seat-dialog-close').addEventListener('click', () => dialog.close());
-  autoSeat.addEventListener('click', () => previewSeat('AUTO'));
-  if (firstName) {
-    function syncName() {
-      firstName.readOnly = copyBooker.checked;
-      if (copyBooker.checked) {
-        firstName.value = normalizeName(bookerName.value);
-        if (firstName.getAttribute('aria-invalid') === 'true') validate(firstName);
+  findTrip.addEventListener('click', () => {
+    form.elements.tripLeg.value = activeLeg;
+    form.elements.tripPassenger.value = passengerCard(activeField).dataset.passenger;
+  });
+  dialog.addEventListener('close', () => {
+    if (!warningOpener) return;
+    (warningOpener.isConnected ? warningOpener : submit).focus();
+    warningOpener = null;
+  });
+  function syncBooker() {
+    const firstName = copyBooker.checked ? cards[0].querySelector('.pax-name') : null;
+    if (copiedName !== firstName) {
+      if (copiedName) {
+        copiedName.readOnly = false;
+        copiedName.value = manualName;
+        setError(copiedName, '');
+      }
+      copiedName = firstName;
+      if (copiedName) {
+        manualName = copiedName.value;
+        copiedName.readOnly = true;
       }
     }
-    copyBooker.addEventListener('change', () => {
-      if (copyBooker.checked) manualName = firstName.value;
-      else firstName.value = manualName;
-      syncName();
-      setError(firstName, '');
-    });
-    bookerName.addEventListener('input', syncName);
-    syncName();
+    if (copiedName) {
+      copiedName.value = normalizeName(bookerName.value);
+      if (copiedName.getAttribute('aria-invalid') === 'true') validate(copiedName);
+    }
+    cards.forEach(refreshSummaryName);
   }
 
-  const fields = [...form.querySelectorAll('.checkout-field input:not([type="hidden"], .pax-birth), .checkout-field select')];
-  for (const field of fields) {
-    connectError(field);
-    field.addEventListener('blur', () => {
-      if (field.classList.contains('pax-name')) field.value = normalizeName(field.value);
-      validate(field);
+  for (const button of partyButtons) {
+    button.addEventListener('click', () => {
+      activeLeg = button.dataset.partyLeg;
+      const available = new Set(inventories.get(activeLeg).filter(seat => seat.available).map(seat => seat.number));
+      partyDraft = new Set(cards.map(card => seatInput(card, activeLeg).value).filter(number => available.has(number)));
+      suggestedAssignment = null;
+      const leg = activeLeg === '0' ? 'Chiều đi' : 'Chiều về';
+      showSeatMap(`Ghế cho nhóm đi cùng · ${leg}`, [...partyDraft][0]);
     });
   }
-  for (const seat of form.querySelectorAll('.checkout-seat-button')) connectError(seat, '[data-seat-error]');
+  addShared.addEventListener('click', () => {
+    const card = newPassenger('INFANT');
+    replacePassengers([...cards, card]);
+    updateSummary();
+    card.querySelector('.pax-name').focus();
+  });
+  for (const card of cards) initializePassenger(card);
+  initializeFields(form.querySelector('[aria-labelledby="contact-heading"]'));
+  copyBooker.addEventListener('change', syncBooker);
+  bookerName.addEventListener('input', syncBooker);
+  syncBooker();
+  partySeats.hidden = addShared.hidden = false;
   const firstInvalid = () => form.querySelector('.checkout-field [aria-invalid="true"]');
   form.addEventListener('submit', event => {
-    for (const field of fields) {
+    if (event.submitter?.hasAttribute('data-draft-trip-action')) return;
+    for (const field of formFields(form)) {
       if (field.classList.contains('pax-name')) field.value = normalizeName(field.value);
       validate(field);
     }
     for (const input of form.querySelectorAll('.pax-seat')) {
-      const seat = seatsOf(input).find(seat => seat.available && seat.number === input.value);
-      const valid = sharing(passengerCard(input)) || (allowsAuto(input) && input.value === 'AUTO') || (seat && !selectedByOther(input, seat.number));
+      const valid = sharing(passengerCard(input)) || (isAutomaticLeg(input.dataset.leg) && input.value === 'AUTO')
+        || selectedSeat(input);
       const button = seatControl(input);
       setError(button, valid ? '' : 'Vui lòng chọn vị trí còn trống.', '[data-seat-error]');
     }
