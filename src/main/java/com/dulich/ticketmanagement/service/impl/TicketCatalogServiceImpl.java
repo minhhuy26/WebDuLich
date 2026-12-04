@@ -5,6 +5,7 @@ import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.TripSeatRepository;
+import com.dulich.ticketmanagement.service.TravelDates;
 import com.dulich.ticketmanagement.service.TicketCatalogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -25,23 +26,28 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
     private static final Pattern AIRPORT_CODE_PATTERN = Pattern.compile("\\(([A-Z]{3})\\)");
 
     private final TripSeatRepository ticketRepository;
+    private final TravelDates travelDates;
 
     @Autowired
-    public TicketCatalogServiceImpl(TripSeatRepository ticketRepository) {
+    public TicketCatalogServiceImpl(TripSeatRepository ticketRepository, TravelDates travelDates) {
         this.ticketRepository = ticketRepository;
+        this.travelDates = travelDates;
     }
 
     @Override
     public List<TripSeat> searchTickets(TicketSearchDto searchDto) {
-        LocalDateTime start = LocalDateTime.now();
-        LocalDateTime end = LocalDateTime.now().plusMonths(6);
+        travelDates.checkDate(searchDto.getDepartureDate());
+        if (searchDto.isRoundTrip()) travelDates.checkDate(searchDto.getReturnDate());
+        LocalDateTime earliest = travelDates.earliestDeparture();
+        LocalDateTime start = earliest;
+        LocalDateTime end = earliest.plusMonths(6);
 
         if (searchDto.getDepartureDate() != null) {
             LocalDate d = searchDto.getDepartureDate();
             start = d.atStartOfDay();
             end = d.atTime(23, 59, 59);
-            if (start.isBefore(LocalDateTime.now())) {
-                start = LocalDateTime.now();
+            if (start.isBefore(earliest)) {
+                start = earliest;
             }
         }
 
@@ -69,13 +75,13 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
         if (results.isEmpty() && (depTerms[0] != null || arrTerms[0] != null)) {
             results = ticketRepository.searchAvailableTickets(
                     type, depTerms[0], depTerms[1], arrTerms[0], arrTerms[1],
-                    LocalDateTime.now(), LocalDateTime.now().plusMonths(3));
+                    earliest, earliest.plusMonths(3));
             results = matchingClass(results, seatClass);
         }
 
         // 3. Nếu vẫn không thấy, trả về toàn bộ vé khả dụng phù hợp loại phương tiện để người dùng có lựa chọn
         if (results.isEmpty()) {
-            results = matchingClass(ticketRepository.findAvailableSeats(type), seatClass);
+            results = matchingClass(ticketRepository.findAvailableSeats(type, earliest), seatClass);
         }
 
         return results;
@@ -146,8 +152,8 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
     @Override
     public List<String> getAvailablePlaces(TransportType transportType, boolean isDeparture) {
         List<Object[]> rows = isDeparture
-                ? ticketRepository.findDistinctAvailableDeparturesWithType()
-                : ticketRepository.findDistinctAvailableArrivalsWithType();
+                ? ticketRepository.findDistinctAvailableDeparturesWithType(travelDates.earliestDeparture())
+                : ticketRepository.findDistinctAvailableArrivalsWithType(travelDates.earliestDeparture());
         List<String> result = new ArrayList<>();
         for (Object[] row : rows) {
             if (row == null || row.length < 2 || row[1] == null) continue;
@@ -197,8 +203,10 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
 
     @Override
     public TripSeat getTicketById(Long id) {
-        return ticketRepository.findById(id)
+        TripSeat ticket = ticketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin vé với ID: " + id));
+        travelDates.checkDate(ticket.getEffectiveDepartureTime().toLocalDate());
+        return ticket;
     }
 
     @Override
@@ -213,7 +221,7 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
 
     @Override
     public List<TripSeat> getAvailableTicketsByType(TransportType transportType) {
-        return ticketRepository.findAvailableSeats(transportType);
+        return ticketRepository.findAvailableSeats(transportType, travelDates.earliestDeparture());
     }
 
     @Override

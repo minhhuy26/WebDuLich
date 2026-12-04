@@ -26,6 +26,9 @@ class TicketCatalogServiceTest {
     @Mock
     private TripSeatRepository ticketRepository;
 
+    @org.mockito.Spy
+    private TravelDates travelDates = new TravelDates("2000-01-01");
+
     @InjectMocks
     private TicketCatalogServiceImpl ticketCatalogService;
 
@@ -50,6 +53,28 @@ class TicketCatalogServiceTest {
 
         assertEquals(1, results.size());
         assertTrue(ticketCatalogService.isExactMatchResult(dto, results));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(TransportType.class)
+    void enforcesFirstDepartureForSearchAndFallback(TransportType type) {
+        var firstDay = java.time.LocalDate.now().plusDays(14);
+        var catalog = new TicketCatalogServiceImpl(ticketRepository, new TravelDates(firstDay.toString()));
+        var dto = new TicketSearchDto();
+        dto.setTransportType(type);
+        dto.setDepartureDate(firstDay.minusDays(1));
+        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class, () -> catalog.searchTickets(dto));
+        dto.setDepartureDate(null);
+        dto.setRoundTrip(true);
+        dto.setReturnDate(firstDay.minusDays(1));
+        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class, () -> catalog.searchTickets(dto));
+        verifyNoInteractions(ticketRepository);
+        dto.setRoundTrip(false);
+        dto.setDepartureDate(firstDay);
+        catalog.searchTickets(dto);
+        verify(ticketRepository).searchAvailableTickets(eq(type), isNull(), isNull(), isNull(), isNull(),
+                eq(firstDay.atStartOfDay()), any());
+        verify(ticketRepository).findAvailableSeats(type, firstDay.atStartOfDay());
     }
 
     @Test
@@ -91,7 +116,7 @@ class TicketCatalogServiceTest {
 
         when(ticketRepository.searchAvailableTickets(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(List.of());
-        when(ticketRepository.findAvailableSeats(TransportType.TRAIN))
+        when(ticketRepository.findAvailableSeats(eq(TransportType.TRAIN), any()))
                 .thenReturn(List.of(fallback));
 
         List<TripSeat> results = ticketCatalogService.searchTickets(dto);
@@ -103,7 +128,7 @@ class TicketCatalogServiceTest {
     @Test
     @DisplayName("Lấy danh sách điểm khởi hành/đến khả dụng phân loại theo phương tiện")
     void testGetAvailablePlacesByType() {
-        when(ticketRepository.findDistinctAvailableDeparturesWithType())
+        when(ticketRepository.findDistinctAvailableDeparturesWithType(any()))
                 .thenReturn(List.of(
                         new Object[]{TransportType.AIR, "Hà Nội (HAN)"},
                         new Object[]{TransportType.TRAIN, "Ga Hà Nội"}

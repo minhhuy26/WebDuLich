@@ -83,7 +83,9 @@ Ví dụ `https://tickets.example.com/tobigo`. Máy cục bộ mặc định dù
 
 Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ thêm chuyến/chỗ mẫu còn thiếu, có thể chạy lại trong cùng ngày. Mỗi chiều máy bay có 72 ghế Phổ thông và 8 ghế Thương gia. Mỗi chiều tàu có 2 toa ghế mềm, 20 ghế mỗi toa, và 16 giường khoang 4. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn ghế cụ thể để chốt giá.
 
-| Phương tiện | Chiều đi, sau ngày chạy 2 ngày | Chiều về, sau ngày chạy 5 ngày |
+Ngày khởi hành sớm nhất là **14/12/2026** cho cả hai phương tiện và mọi hạng vé. Sau ngày báo cáo, lịch tìm vé bắt đầu từ ngày hiện tại ở Việt Nam. Script tạo các chuyến dưới đây hằng ngày trong 7 ngày kể từ mốc đó hoặc ngày chạy nếu muộn hơn. Ví dụ cho buổi báo cáo, chọn chiều đi 14/12 và chiều về 17/12.
+
+| Phương tiện | Chiều đi | Chiều về |
 | --- | --- | --- |
 | Máy bay | VN320 Hà Nội → TP. Hồ Chí Minh, 09:00 | VN321 TP. Hồ Chí Minh → Hà Nội, 16:00 |
 | Tàu hỏa | SE7 Hà Nội → Đà Nẵng, 08:00 | SE8 Đà Nẵng → Hà Nội, 14:00 |

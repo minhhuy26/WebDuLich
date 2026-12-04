@@ -19,6 +19,7 @@ import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.ReservationRepository;
 import com.dulich.ticketmanagement.repository.TripSeatRepository;
+import com.dulich.ticketmanagement.service.TravelDates;
 import com.dulich.ticketmanagement.repository.TransDetailRepository;
 import com.dulich.ticketmanagement.service.BookingActions;
 import com.dulich.ticketmanagement.service.CancellationQuote;
@@ -66,6 +67,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     private final ReservationRepository reservationRepository;
     private final TripSeatRepository ticketRepository;
+    private final TravelDates travelDates;
     private final TransDetailRepository transDetailRepository;
     private final TicketStrategyFactory strategyFactory;
     private final QrCodeService qrCodeService;
@@ -81,11 +83,12 @@ public class ReservationServiceImpl implements ReservationService {
                                   QrCodeService qrCodeService,
                                   EmailService emailService,
                                   EntityManager entityManager, FareAvailability fareAvailability,
-                                  com.dulich.ticketmanagement.service.SqlTransactionLocks transactionLocks) {
+                                  com.dulich.ticketmanagement.service.SqlTransactionLocks transactionLocks, TravelDates travelDates) {
         this.transactionLocks=transactionLocks;
         this.entityManager = entityManager;
         this.reservationRepository = reservationRepository;
         this.ticketRepository = ticketRepository;
+        this.travelDates = travelDates;
         this.transDetailRepository = transDetailRepository;
         this.strategyFactory = strategyFactory;
         this.qrCodeService = qrCodeService;
@@ -202,6 +205,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (ticket.getEffectiveDepartureTime() == null || !ticket.getEffectiveDepartureTime().isAfter(LocalDateTime.now())) {
             throw new BusinessException("Chuyến đã khởi hành. Vui lòng chọn chuyến khác.");
         }
+        travelDates.checkDate(ticket.getEffectiveDepartureTime().toLocalDate());
         return ticket;
     }
 
@@ -211,6 +215,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (!fare.getEffectiveDepartureTime().isAfter(LocalDateTime.now()) || trip.isEmpty()) {
             throw new BusinessException("Chuyến đã khởi hành hoặc không còn trong kho.");
         }
+        travelDates.checkDate(fare.getEffectiveDepartureTime().toLocalDate());
         return TripInventory.canonicalSeats(trip);
     }
 
@@ -473,7 +478,7 @@ public class ReservationServiceImpl implements ReservationService {
         Reservation reservation = getByBookingCode(bookingCode);
         List<Ticket> oldSeats = exchangeLeg(reservation, returning);
         Ticket original = oldSeats.get(0);
-        List<TripSeat> inventory = ticketRepository.findAvailableSeats(reservation.getTransportType()).stream()
+        List<TripSeat> inventory = ticketRepository.findAvailableSeats(reservation.getTransportType(), travelDates.earliestDeparture()).stream()
                 .filter(fare -> isReplacement(reservation, returning, original, fare) && agesMatch(oldSeats, fare)).toList();
         List<ExchangeOption> choices = fareAvailability.availableFares(inventory, seatsNeeded(oldSeats)).stream()
                 .map(ExchangeOption::new).toList();

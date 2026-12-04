@@ -54,6 +54,9 @@ public class BookingPageService {
     public ReturnChoices returnChoices(Long ticketId, LocalDate returnDate, int passengers) {
         TripInventory.checkPartySize(passengers);
         TripSeat outbound = catalog.getTicketById(ticketId);
+        if (returnDate != null && returnDate.isBefore(outbound.getEffectiveDepartureTime().toLocalDate())) {
+            throw new BusinessException("Vui lòng chọn ngày về từ ngày đi trở đi.");
+        }
         List<TripSeat> choices = catalog.getAvailableTicketsByType(outbound.getTransportType()).stream()
                 .filter(ticket -> TripInventory.isReturn(outbound, ticket, returnDate))
                 .sorted(Comparator.comparing(TripSeat::getEffectiveDepartureTime)).toList();

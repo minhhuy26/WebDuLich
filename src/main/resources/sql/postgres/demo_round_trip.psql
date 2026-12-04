@@ -1,0 +1,71 @@
+\set ON_ERROR_STOP on
+\encoding UTF8
+BEGIN;
+SET LOCAL lock_timeout TO '5s';
+SET LOCAL statement_timeout TO '30s';
+SELECT pg_advisory_xact_lock(hashtext('tobigo:catalog-sample-inventory'));
+
+DO $$
+BEGIN
+    IF obj_description(to_regnamespace('tobigo'), 'pg_namespace') IS DISTINCT FROM 'TobiGo schema 10.2' THEN
+        RAISE EXCEPTION 'Expected TobiGo PostgreSQL schema 10.2';
+    END IF;
+END $$;
+
+CREATE TEMP TABLE demo_schedule ON COMMIT DROP AS
+WITH routes(kind, code, vehicle, origin, destination, hour_local, duration, base_fare) AS (
+    VALUES
+        ('AIR',   'VN320', 'Vietnam Airlines', 'Hà Nội (HAN)', 'TP. Hồ Chí Minh (SGN)',
+         time '08:35', interval '2 hours 10 minutes', 1290000),
+        ('AIR',   'VN321', 'Vietnam Airlines', 'TP. Hồ Chí Minh (SGN)', 'Hà Nội (HAN)',
+         time '16:10', interval '2 hours 10 minutes', 1350000),
+        ('TRAIN', 'SE7', 'Tàu Thống Nhất SE7', 'Ga Hà Nội', 'Ga Đà Nẵng',
+         time '08:40', interval '16 hours', 540000),
+        ('TRAIN', 'SE8', 'Tàu Thống Nhất SE8', 'Ga Đà Nẵng', 'Ga Hà Nội',
+         time '15:10', interval '16 hours', 560000)
+)
+SELECT kind, code, vehicle, origin, destination, base_fare, departure, departure + duration AS arrival
+FROM routes
+CROSS JOIN generate_series(0, 6) AS days(offset_days)
+CROSS JOIN LATERAL (
+    SELECT GREATEST(DATE '2026-12-14', (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) + offset_days + hour_local AS departure
+) times;
+
+CREATE TEMP TABLE demo_new_trips ON COMMIT DROP AS
+WITH inserted AS (
+    INSERT INTO tobigo.chuyendi (loai_phuong_tien, so_hieu_chuyen, ten_phuong_tien, diem_di, diem_den, gio_di, gio_den)
+    SELECT kind, code, vehicle, origin, destination, departure, arrival FROM demo_schedule
+    ON CONFLICT (loai_phuong_tien, so_hieu_chuyen, gio_di, diem_di, diem_den) DO NOTHING
+    RETURNING id, loai_phuong_tien, so_hieu_chuyen, diem_di, diem_den, gio_di
+)
+SELECT i.id, i.loai_phuong_tien AS kind, d.base_fare
+FROM inserted i
+JOIN demo_schedule d ON (i.loai_phuong_tien, i.so_hieu_chuyen, i.diem_di, i.diem_den, i.gio_di)
+    = (d.kind, d.code, d.origin, d.destination, d.departure);
+
+WITH positions(kind, seat, fare_class, premium, seat_fee) AS (
+    SELECT 'AIR', row_no || letter, 'ECONOMY', 0,
+           CASE WHEN letter IN ('A','F') THEN 45000 ELSE 0 END
+    FROM generate_series(12,15) AS rows(row_no)
+    CROSS JOIN (VALUES ('A'),('B'),('C'),('D'),('E'),('F')) AS letters(letter)
+    UNION ALL
+    SELECT 'AIR', '1' || letter, 'BUSINESS', 850000, 0
+    FROM (VALUES ('A'),('B'),('C'),('D'),('E'),('F')) AS letters(letter)
+    UNION ALL
+    SELECT 'TRAIN', 'Toa ' || carriage || ' - Ghế ' || seat_no, 'SOFT_SEAT', 0, 0
+    FROM generate_series(1,2) AS carriages(carriage)
+    CROSS JOIN generate_series(1,20) AS seats(seat_no)
+    UNION ALL
+    SELECT 'TRAIN', 'Toa 3 - Giường ' || berth_number, 'SLEEPER_4', 290000, 0
+    FROM generate_series(1,16) AS berths(berth_number)
+), new_seats AS (
+    INSERT INTO tobigo.chochuyen (chuyen_di_id, so_ghe, hang_ve, gia_goc, phu_phi)
+    SELECT t.id, p.seat, p.fare_class, t.base_fare + p.premium, p.seat_fee
+    FROM demo_new_trips t JOIN positions p ON t.kind=p.kind
+    RETURNING chuyen_di_id
+)
+SELECT t.kind, count(DISTINCT t.id) AS added_trips, count(s.chuyen_di_id) AS added_seats
+FROM demo_new_trips t JOIN new_seats s ON s.chuyen_di_id=t.id
+GROUP BY t.kind ORDER BY t.kind;
+
+COMMIT;

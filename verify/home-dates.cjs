@@ -17,6 +17,15 @@ async function check(page, kind, capture) {
   assert(await returnCalendar.isDisabled());
   await form.getByLabel('Khứ hồi').check();
   assert.equal(await inbound.getAttribute('placeholder'), 'dd/mm/yyyy');
+  const minimum = await calendar.getAttribute('min');
+  assert(minimum >= '2026-12-14');
+  assert.equal(await returnCalendar.getAttribute('min'), minimum);
+  const previous = new Date(minimum + 'T00:00:00Z');
+  previous.setUTCDate(previous.getUTCDate() - 1);
+  await departure.fill(previous.toISOString().slice(0, 10).split('-').reverse().join('/'));
+  assert.equal(await departure.evaluate(el => el.validity.valid), false);
+  await departure.fill(minimum.split('-').reverse().join('/'));
+  assert.equal(await departure.evaluate(el => el.validity.valid), true);
   for (const bad of ['31/04/2028', '29/02/2027', '2/3/2028']) {
     await departure.fill(bad);
     assert.equal(await calendar.inputValue(), '');

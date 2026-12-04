@@ -57,7 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"app.demo-data.enabled=false", "spring.jpa.hibernate.ddl-auto=none"})
+@SpringBootTest(properties = {"app.tickets.first-departure=2000-01-01", "app.demo-data.enabled=false", "spring.jpa.hibernate.ddl-auto=none"})
 @AutoConfigureMockMvc
 @Transactional
 @EnabledIfSystemProperty(named = "booking.sql.tests", matches = "true")

@@ -26,9 +26,11 @@ public class TicketOperationsService {
     private final TicketStrategyFactory strategies;
     private final EntityManager entityManager;
     private final SqlTransactionLocks locks;
+    private final TravelDates travelDates;
 
     public TicketOperationsService(TripSeatRepository tickets, FarePolicyRepository policies,
-                                   TicketStrategyFactory strategies, EntityManager entityManager, SqlTransactionLocks locks) {
+                                   TicketStrategyFactory strategies, EntityManager entityManager, SqlTransactionLocks locks, TravelDates travelDates) {
+        this.travelDates = travelDates;
         this.tickets = tickets;
         this.policies = policies;
         this.strategies = strategies;
@@ -90,6 +92,7 @@ public class TicketOperationsService {
             ticket.setArrivalTime(trip.getArrivalTime());
             ticket.setScheduleChange(trip.getRevisedDepartureTime(), trip.getScheduleNotice());
         }
+        travelDates.checkDate(ticket.getEffectiveDepartureTime().toLocalDate());
         if (!ticket.getEffectiveDepartureTime().isAfter(LocalDateTime.now())) {
             throw new BusinessException("Chỉ có thể thêm ghế cho chuyến chưa khởi hành.");
         }

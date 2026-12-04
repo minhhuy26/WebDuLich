@@ -8,8 +8,9 @@ import java.time.*;
 import java.util.*;
 public interface TripSeatRepository extends JpaRepository<TripSeat,Long>{
  String FREE="NOT EXISTS (SELECT v.id FROM Ticket v WHERE v.seat=t AND v.accompanyingTicket IS NULL AND v.status IN ('HELD','ISSUED'))";
- @Query("SELECT t FROM TripSeat t WHERE (:type IS NULL OR t.trip.transportType=:type) AND "+FREE+" ORDER BY COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)")
- List<TripSeat> findAvailableSeats(@Param("type") TransportType type);
+ String DEPARTS_FROM="COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)>=:since";
+ @Query("SELECT t FROM TripSeat t WHERE (:type IS NULL OR t.trip.transportType=:type) AND "+DEPARTS_FROM+" AND "+FREE+" ORDER BY COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)")
+ List<TripSeat> findAvailableSeats(@Param("type") TransportType type, @Param("since") LocalDateTime since);
  @Query("SELECT t FROM TripSeat t JOIN FETCH t.trip WHERE (:type IS NULL OR t.trip.transportType=:type) ORDER BY t.id")
  List<TripSeat> findInventoryByType(@Param("type") TransportType type);
  @Query("SELECT t FROM TripSeat t WHERE t.trip.vehicleCode=:code AND t.trip.departureTime=:time ORDER BY t.id")
@@ -24,10 +25,10 @@ public interface TripSeatRepository extends JpaRepository<TripSeat,Long>{
  private static String pattern(String term){return term==null?"%":"%"+term+"%";}
  @Query("SELECT t FROM TripSeat t WHERE (:type IS NULL OR t.trip.transportType=:type) AND (LOWER(t.trip.departurePlace) LIKE LOWER(:departure) OR LOWER(t.trip.departurePlace) LIKE LOWER(:departureAlt)) AND (LOWER(t.trip.arrivalPlace) LIKE LOWER(:arrival) OR LOWER(t.trip.arrivalPlace) LIKE LOWER(:arrivalAlt)) AND COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)>=:startTime AND COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)<=:endTime AND "+FREE+" ORDER BY COALESCE(t.trip.revisedDepartureTime,t.trip.departureTime)")
  List<TripSeat> searchAvailableByPatterns(@Param("type") TransportType type,@Param("departure") String departure,@Param("departureAlt") String departureAlt,@Param("arrival") String arrival,@Param("arrivalAlt") String arrivalAlt,@Param("startTime") LocalDateTime start,@Param("endTime") LocalDateTime end);
- @Query("SELECT DISTINCT t.trip.transportType,t.trip.departurePlace FROM TripSeat t WHERE "+FREE+" ORDER BY t.trip.departurePlace")
- List<Object[]> findDistinctAvailableDeparturesWithType();
- @Query("SELECT DISTINCT t.trip.transportType,t.trip.arrivalPlace FROM TripSeat t WHERE "+FREE+" ORDER BY t.trip.arrivalPlace")
- List<Object[]> findDistinctAvailableArrivalsWithType();
+ @Query("SELECT DISTINCT t.trip.transportType,t.trip.departurePlace FROM TripSeat t WHERE "+DEPARTS_FROM+" AND "+FREE+" ORDER BY t.trip.departurePlace")
+ List<Object[]> findDistinctAvailableDeparturesWithType(@Param("since") LocalDateTime since);
+ @Query("SELECT DISTINCT t.trip.transportType,t.trip.arrivalPlace FROM TripSeat t WHERE "+DEPARTS_FROM+" AND "+FREE+" ORDER BY t.trip.arrivalPlace")
+ List<Object[]> findDistinctAvailableArrivalsWithType(@Param("since") LocalDateTime since);
  @Query("SELECT DISTINCT t.trip.vehicleCode FROM TripSeat t WHERE t.trip.transportType=:type")
  List<String> findDistinctVehiclesByType(@Param("type") TransportType type);
  @Query("SELECT v.seat.trip.vehicleCode AS vehicleCode,v.seat.trip.departureTime AS departureTime,v.seat.trip.departurePlace AS departurePlace,v.seat.trip.arrivalPlace AS arrivalPlace,COUNT(v.id) AS occupied FROM Ticket v WHERE v.seat.trip.transportType=:type AND v.accompanyingTicket IS NULL AND v.status IN ('HELD','ISSUED') AND COALESCE(v.seat.trip.revisedDepartureTime,v.seat.trip.departureTime)>=:since GROUP BY v.seat.trip.vehicleCode,v.seat.trip.departureTime,v.seat.trip.departurePlace,v.seat.trip.arrivalPlace")

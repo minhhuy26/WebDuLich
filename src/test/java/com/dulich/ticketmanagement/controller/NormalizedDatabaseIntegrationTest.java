@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doThrow;
 
-@SpringBootTest(properties={"app.demo-data.enabled=false","spring.jpa.hibernate.ddl-auto=none"})
+@SpringBootTest(properties={"app.tickets.first-departure=2000-01-01", "app.demo-data.enabled=false","spring.jpa.hibernate.ddl-auto=none"})
 @EnabledIfSystemProperty(named="booking.sql.tests",matches="true")
 class NormalizedDatabaseIntegrationTest {
     @Autowired EntityManager em;

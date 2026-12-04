@@ -9,11 +9,13 @@ for (const form of document.querySelectorAll('form[data-travel-dates]')) {
     if (outbound) {
       const returnGroup = inbound.closest('fieldset');
       returnGroup.hidden = returnGroup.disabled = form.elements.roundTrip.value !== 'true';
-      inbound.min = outbound.value;
+      inbound.min = outbound.value > outbound.min ? outbound.value : outbound.min;
     }
-    if (inbound.value) {
-      returnText.setCustomValidity(inbound.validity.rangeUnderflow
-        ? 'Ngày về sớm nhất là ' + inbound.min.split('-').reverse().join('/') + '.'
+    for (const date of [outbound, inbound]) {
+      if (!date || !date.value) continue;
+      const text = date.closest('.home-date').querySelector('.date-text');
+      text.setCustomValidity(date.validity.rangeUnderflow
+        ? 'Vui lòng chọn ngày từ ' + date.min.split('-').reverse().join('/') + '.'
         : '');
     }
   }

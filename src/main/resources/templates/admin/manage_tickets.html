@@ -83,7 +83,7 @@
                 </div>
                 <div>
                     <label class="form-label">Ngày khởi hành</label>
-                    <input type="date" name="depDate" class="form-control" required />
+                    <input type="date" name="depDate" th:min="${@travelDates.minimumDate()}" class="form-control" required />
                 </div>
                 <div>
                     <label class="form-label">Giờ chạy (Giờ : Phút)</label>

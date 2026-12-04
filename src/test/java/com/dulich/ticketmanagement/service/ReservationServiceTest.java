@@ -62,6 +62,9 @@ class ReservationServiceTest {
     @Mock
     private jakarta.persistence.EntityManager entityManager;
 
+    @org.mockito.Spy
+    private TravelDates travelDates = new TravelDates("2000-01-01");
+
     @InjectMocks
     private ReservationServiceImpl reservationService;
 
