@@ -2,7 +2,6 @@ package com.dulich.ticketmanagement.service;
 
 import com.dulich.ticketmanagement.entity.FarePolicy;
 import com.dulich.ticketmanagement.entity.TripSeat;
-import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.repository.FarePolicyRepository;

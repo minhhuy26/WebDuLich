@@ -1,7 +1,6 @@
 package com.dulich.ticketmanagement.repository;
 
 import com.dulich.ticketmanagement.entity.Reservation;
-import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import org.springframework.data.jpa.repository.JpaRepository;

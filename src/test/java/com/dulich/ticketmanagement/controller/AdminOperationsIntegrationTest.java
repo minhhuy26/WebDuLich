@@ -218,6 +218,7 @@ class AdminOperationsIntegrationTest {
 
         ReservationApproval approval = em.find(Reservation.class, order.getId()).getApproval();
         Reservation saved = em.find(Reservation.class, order.getId());
+        assertEquals(order.getId(), approval.getReservationId());
         assertEquals(first.getId(), approval.getApprovedBy().getId());
         assertNotNull(approval.getApprovedAt());
         assertEquals(ReservationStatus.CREATED, saved.getStatus());

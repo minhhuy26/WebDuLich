@@ -2,7 +2,6 @@ package com.dulich.ticketmanagement.entity;
 import jakarta.persistence.*;
 import java.time.*;
 import java.math.BigDecimal;
-import java.util.*;
 import com.dulich.ticketmanagement.entity.enums.*;
 
 @Entity

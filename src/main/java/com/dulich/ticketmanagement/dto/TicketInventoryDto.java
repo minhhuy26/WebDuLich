@@ -1,10 +1,8 @@
 package com.dulich.ticketmanagement.dto;
-import java.time.*;
 import java.math.BigDecimal;
 import jakarta.validation.constraints.*;
 import com.dulich.ticketmanagement.entity.*;
 import com.dulich.ticketmanagement.entity.enums.*;
-import org.springframework.format.annotation.DateTimeFormat;
 public class TicketInventoryDto {
     @NotNull
     private TransportType transportType;

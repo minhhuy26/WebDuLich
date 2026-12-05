@@ -15,7 +15,6 @@ import com.dulich.ticketmanagement.repository.ConsultantWorkingDayRepository;
 import com.dulich.ticketmanagement.repository.ReservationRepository;
 import com.dulich.ticketmanagement.repository.UserRepository;
 import com.dulich.ticketmanagement.service.impl.AppointmentServiceImpl;
-import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
