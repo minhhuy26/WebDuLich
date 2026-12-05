@@ -1,6 +1,8 @@
 <header xmlns:th="http://www.thymeleaf.org" th:fragment="checkout-header(current)" class="checkout-header no-print">
     <div class="checkout-header-inner">
-        <a class="checkout-brand" th:href="@{/}" aria-label="TobiGo, trang chủ"><span>T</span> TobiGo</a>
+        <a class="checkout-brand" th:href="@{/}" aria-label="TobiGo, trang chủ">
+            <span th:replace="~{fragments/brand :: wordmark}"></span>
+        </a>
         <nav aria-label="Tiến trình đặt vé">
             <ol class="checkout-steps">
                 <li class="step-done"><span class="step-number" aria-hidden="true">✓</span><span>Chọn chuyến</span></li>

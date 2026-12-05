@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 public class TicketCatalogServiceImpl implements TicketCatalogService {
 
     private static final Pattern AIRPORT_CODE_PATTERN = Pattern.compile("\\(([A-Z]{3})\\)");
+    private static final int BROWSE_DAYS = 2;
 
     private final TripSeatRepository ticketRepository;
     private final TravelDates travelDates;
@@ -39,8 +40,13 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
         travelDates.checkDate(searchDto.getDepartureDate());
         if (searchDto.isRoundTrip()) travelDates.checkDate(searchDto.getReturnDate());
         LocalDateTime earliest = travelDates.earliestDeparture();
+        LocalDateTime browseEnd = earliest.toLocalDate().plusDays(BROWSE_DAYS).atStartOfDay().minusSeconds(1);
+        TransportType type = searchDto.getTransportType();
+        String[] depTerms = resolveSearchTerms(searchDto.getDeparturePlace(), type);
+        String[] arrTerms = resolveSearchTerms(searchDto.getArrivalPlace(), type);
         LocalDateTime start = earliest;
-        LocalDateTime end = earliest.plusMonths(6);
+        LocalDateTime end = searchDto.isRoundTrip() || (depTerms[0] != null && arrTerms[0] != null)
+                ? earliest.plusMonths(6) : browseEnd;
 
         if (searchDto.getDepartureDate() != null) {
             LocalDate d = searchDto.getDepartureDate();
@@ -50,10 +56,6 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
                 start = earliest;
             }
         }
-
-        TransportType type = searchDto.getTransportType();
-        String[] depTerms = resolveSearchTerms(searchDto.getDeparturePlace(), type);
-        String[] arrTerms = resolveSearchTerms(searchDto.getArrivalPlace(), type);
 
         // 1. Thử tìm kiếm theo đúng tiêu chí ngày
         List<TripSeat> results = ticketRepository.searchAvailableTickets(
@@ -79,7 +81,11 @@ public class TicketCatalogServiceImpl implements TicketCatalogService {
             results = matchingClass(results, seatClass);
         }
 
-        // 3. Nếu vẫn không thấy, trả về toàn bộ vé khả dụng phù hợp loại phương tiện để người dùng có lựa chọn
+        // 3. Gợi ý các chuyến sắp tới cùng loại phương tiện trước khi mở rộng danh sách.
+        if (results.isEmpty() && (searchDto.getDepartureDate() != null || depTerms[0] != null || arrTerms[0] != null)) {
+            results = matchingClass(ticketRepository.searchAvailableTickets(
+                    type, null, null, null, null, earliest, browseEnd), seatClass);
+        }
         if (results.isEmpty()) {
             results = matchingClass(ticketRepository.findAvailableSeats(type, earliest), seatClass);
         }

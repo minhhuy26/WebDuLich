@@ -12,20 +12,39 @@ BEGIN
     END IF;
 END $$;
 
--- The versioned demo codes give the new layout its own inventory and preserve existing trips.
-WITH routes(kind, code, vehicle, origin, destination, hour_local, duration, base_fare) AS (
+-- Only newly inserted demo departures receive seats.
+WITH airports(code, place) AS (
+    VALUES ('HAN','Hà Nội (HAN)'),('SGN','TP. Hồ Chí Minh (SGN)'),('DAD','Đà Nẵng (DAD)'),
+           ('PQC','Phú Quốc (PQC)'),('CXR','Nha Trang (CXR)'),('HUI','Huế (HUI)'),('HPH','Hải Phòng (HPH)')
+), stations(code, place, hour_from_hanoi) AS (
+    VALUES ('HNO','Ga Hà Nội',0),('VIN','Ga Vinh',6),('HUE','Ga Huế',13),
+           ('DNA','Ga Đà Nẵng',16),('NTR','Ga Nha Trang',25),('SGO','Ga Sài Gòn',33)
+), routes(kind, code, vehicle, origin, destination, hour_local, duration, base_fare, compact) AS (
     VALUES
         ('AIR', 'DEMO-VN320-40', 'Vietnam Airlines · 40 ghế', 'Hà Nội (HAN)', 'TP. Hồ Chí Minh (SGN)',
-         time '09:00', interval '2 hours', 1500000),
+         time '09:00', interval '2 hours', 1500000, false),
         ('AIR', 'DEMO-VN321-40', 'Vietnam Airlines · 40 ghế', 'TP. Hồ Chí Minh (SGN)', 'Hà Nội (HAN)',
-         time '16:00', interval '2 hours', 1450000),
+         time '16:00', interval '2 hours', 1450000, false),
         ('TRAIN', 'DEMO-SE7-60', 'Tàu Thống Nhất SE7 · 4 toa', 'Ga Hà Nội', 'Ga Đà Nẵng',
-         time '08:00', interval '16 hours', 0),
+         time '08:00', interval '16 hours', 0, false),
         ('TRAIN', 'DEMO-SE8-60', 'Tàu Thống Nhất SE8 · 4 toa', 'Ga Đà Nẵng', 'Ga Hà Nội',
-         time '14:00', interval '16 hours', 0)
+         time '14:00', interval '16 hours', 0, false)
+    UNION ALL
+    SELECT 'AIR','DEMO-AIR-' || o.code || '-' || d.code || '-' || h.suffix,'Máy bay mô phỏng',
+           o.place,d.place,h.departure_hour,interval '2 hours',1200000,true
+    FROM airports o CROSS JOIN airports d
+    CROSS JOIN (VALUES (time '09:00','AM'),(time '17:00','PM')) h(departure_hour,suffix)
+    WHERE o.code<>d.code
+      AND NOT (o.code='HAN' AND d.code='SGN' AND h.suffix='AM')
+      AND NOT (o.code='SGN' AND d.code='HAN' AND h.suffix='PM')
+    UNION ALL
+    SELECT 'TRAIN','DEMO-TRAIN-' || o.code || '-' || d.code,'Tàu hỏa mô phỏng',
+           o.place,d.place,time '08:00',make_interval(hours=>ABS(o.hour_from_hanoi-d.hour_from_hanoi)),0,true
+    FROM stations o CROSS JOIN stations d
+    WHERE o.code<>d.code AND NOT (o.code IN ('HNO','DNA') AND d.code IN ('HNO','DNA'))
 ), schedule AS (
     SELECT kind, code, vehicle, origin, destination, departure, departure + duration AS arrival
-    FROM routes CROSS JOIN generate_series(0, 6) AS days(offset_days)
+    FROM routes CROSS JOIN generate_series(0, 29) AS days(offset_days)
     CROSS JOIN LATERAL (
         SELECT GREATEST(DATE '2026-12-14', (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
             + offset_days + hour_local AS departure
@@ -35,22 +54,24 @@ WITH routes(kind, code, vehicle, origin, destination, hour_local, duration, base
     SELECT kind, code, vehicle, origin, destination, departure, arrival FROM schedule
     ON CONFLICT (loai_phuong_tien, so_hieu_chuyen, gio_di, diem_di, diem_den) DO NOTHING
     RETURNING id, so_hieu_chuyen
-), positions(kind, seat, fare_class, fare_amount, seat_fee) AS (
+), positions(kind, seat, fare_class, fare_amount, seat_fee, in_compact_layout) AS (
     SELECT 'AIR', n || letter,
         CASE WHEN n=1 THEN 'FIRST' WHEN n<=3 THEN 'BUSINESS' ELSE 'ECONOMY' END,
         CASE WHEN n=1 THEN 1800000 WHEN n<=3 THEN 900000 ELSE 0 END,
-        CASE WHEN n=4 THEN 90000 WHEN n>=5 THEN 40000 ELSE 0 END
+        CASE WHEN n=4 THEN 90000 WHEN n>=5 THEN 40000 ELSE 0 END,
+        n IN (1,2,4)
     FROM generate_series(1,8) AS rows(n)
     CROSS JOIN (VALUES('A'),('B'),('C'),('D'),('E'),('F')) letters(letter)
     WHERE (n=1 AND letter IN ('A','F'))
         OR (n BETWEEN 2 AND 3 AND letter IN ('A','C','D','F')) OR n>=4
     UNION ALL
-    SELECT 'TRAIN', 'Toa ' || carriage || ' - Ghế ' || n, fare_class, price, 0
+    SELECT 'TRAIN', 'Toa ' || carriage || ' - Ghế ' || n, fare_class, price, 0, n<=6
     FROM (VALUES(1,'HARD_SEAT',24,450000),(2,'SOFT_SEAT',16,650000)) coaches(carriage,fare_class,capacity,price)
     CROSS JOIN LATERAL generate_series(1,capacity) seats(n)
     UNION ALL
     SELECT 'TRAIN', 'Toa ' || carriage || ' - Giường ' || n, fare_class,
-        CASE ((n-1)/2)%tiers WHEN 0 THEN lower_price WHEN 1 THEN middle_price ELSE upper_price END, 0
+        CASE ((n-1)/2)%tiers WHEN 0 THEN lower_price WHEN 1 THEN middle_price ELSE upper_price END, 0,
+        n<=tiers*2
     FROM (VALUES(3,'SLEEPER_6',3,950000,880000,800000),
                 (4,'SLEEPER_4',2,1250000,1150000,1150000)) coaches(carriage,fare_class,tiers,lower_price,middle_price,upper_price)
     CROSS JOIN LATERAL generate_series(1,tiers*4) berths(n)
@@ -58,6 +79,7 @@ WITH routes(kind, code, vehicle, origin, destination, hour_local, duration, base
     INSERT INTO tobigo.chochuyen (chuyen_di_id, so_ghe, hang_ve, gia_goc, phu_phi)
     SELECT t.id, p.seat, p.fare_class, r.base_fare+p.fare_amount, p.seat_fee
     FROM new_trips t JOIN routes r ON t.so_hieu_chuyen=r.code JOIN positions p ON p.kind=r.kind
+    WHERE NOT r.compact OR p.in_compact_layout
     RETURNING chuyen_di_id
 )
 SELECT r.kind, count(DISTINCT t.id) AS added_trips, count(s.chuyen_di_id) AS added_seats

@@ -219,29 +219,36 @@ main.main-content {
   gap: 20px;
 }
 
-/* Brand Logo (Golobe Style) */
+/* Show the wordmark inside the original reference's white margins. */
+.brand-wordmark {
+  display: block;
+  position: relative;
+  flex: none;
+  width: 132px;
+  aspect-ratio: 1036 / 258;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+}
+.brand-wordmark img {
+  position: absolute;
+  top: -98.84%;
+  left: -16.41%;
+  width: 132.82%;
+  max-width: none;
+  height: auto;
+}
 .nav-brand {
   justify-self: start;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 800;
   color: var(--dark-charcoal);
   letter-spacing: -0.02em;
   text-decoration: none;
-}
-.nav-brand .brand-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--primary-mint);
-  color: var(--dark-charcoal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(141, 211, 187, 0.4);
 }
 .nav-brand:hover {
   color: var(--dark-charcoal);
@@ -306,10 +313,6 @@ main.main-content {
 .admin-navbar .nav-brand {
   max-width: 100%;
   line-height: 1.25;
-}
-
-.admin-navbar .brand-icon {
-  flex: none;
 }
 
 .admin-navbar .nav-actions {
@@ -608,9 +611,14 @@ main.main-content {
 /* Golobe Outlined Form Layout inside Search */
 .golobe-search-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 150px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: flex-end;
+}
+.golobe-search-grid > * { min-width: 0; }
+.home-search-submit { min-height: 44px; font-weight: 700; }
+.golobe-search-grid:has(.return-date-field:not([hidden])) .home-search-submit {
+  grid-column: 1 / -1;
 }
 
 /* Slim Assurance Ribbon below Search */
@@ -1281,23 +1289,7 @@ main.main-content {
 .footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--dark-charcoal);
-  font-size: 20px;
-  font-weight: 800;
-  font-family: var(--font-heading);
   margin-bottom: 12px;
-}
-.footer-brand .brand-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--primary-mint);
-  color: var(--dark-charcoal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .footer-desc {
   font-size: 13px;
@@ -1483,16 +1475,12 @@ main.main-content {
 }
 .auth-visual-brand {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 800;
-}
-.auth-visual-brand .brand-icon {
-  background-color: var(--primary-mint);
-  color: var(--dark-charcoal);
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  background: #fff;
 }
 
 .auth-badge-tag {
@@ -1571,22 +1559,19 @@ main.main-content {
 }
 .catalog-filter-form {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-areas: "journey route route route fare" "departure departure passengers passengers submit";
+  grid-template-columns: minmax(8rem, .8fr) minmax(0, 2.6fr) minmax(10rem, 1fr) max-content;
+  grid-template-areas: "journey route departure submit";
   gap: 14px;
   align-items: flex-end;
 }
 .catalog-journey { grid-area: journey; }
 .catalog-route-pair { grid-area: route; }
 .catalog-departure-date { grid-area: departure; }
-#catalogReturn { grid-area: arrival; }
-.catalog-passengers { grid-area: passengers; }
+#catalogReturn { grid-area: inbound; }
 .catalog-submit { grid-area: submit; }
-.catalog-seat-class { grid-area: fare; }
-.golobe-search-grid > .catalog-seat-class { grid-area: auto; }
 .catalog-filter-form:has(#catalogReturn:not([hidden])) {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-areas: "journey route route route fare" "departure departure arrival passengers submit";
+  grid-template-columns: minmax(8rem, .8fr) minmax(0, 2.6fr) repeat(2, minmax(10rem, 1fr)) max-content;
+  grid-template-areas: "journey route departure inbound submit";
 }
 .catalog-route-pair {
   display: grid;
@@ -1893,9 +1878,15 @@ main.main-content {
    RESPONSIVE ADAPTATIONS
    ========================================================================== */
 @media (max-width: 1080px) {
+  .catalog-filter-form,
+  .catalog-filter-form:has(#catalogReturn:not([hidden])) {
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, 1fr) max-content;
+  }
   .catalog-filter-form {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-areas: "journey route route route fare" "departure departure passengers passengers submit";
+    grid-template-areas: "journey route route" "departure departure submit";
+  }
+  .catalog-filter-form:has(#catalogReturn:not([hidden])) {
+    grid-template-areas: "journey route route" "departure inbound submit";
   }
 
   .golobe-duo-grid {
@@ -1923,10 +1914,12 @@ main.main-content {
   .catalog-filter-form,
   .catalog-filter-form:has(#catalogReturn:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "journey" "route" "departure" "arrival" "passengers" "fare" "submit";
   }
-  .catalog-filter-form:has(#catalogReturn[hidden]) {
-    grid-template-areas: "journey" "route" "departure" "passengers" "fare" "submit";
+  .catalog-filter-form {
+    grid-template-areas: "journey" "route" "departure" "submit";
+  }
+  .catalog-filter-form:has(#catalogReturn:not([hidden])) {
+    grid-template-areas: "journey" "route" "departure" "inbound" "submit";
   }
   .catalog-route-pair { grid-template-columns: 1fr; gap: 10px; }
   .catalog-swap-wrap { height: auto; justify-content: flex-end; margin: -4px 0; }
@@ -2007,8 +2000,6 @@ main.main-content {
 }
 .hero-title { text-wrap: balance; }
 .hero-subtitle { max-width: 54ch; text-wrap: pretty; }
-.golobe-search-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); }
-.golobe-search-grid > * { min-width: 0; }
 .golobe-newsletter-input { min-width: 0; }
 
 @media (max-width: 1100px) {
@@ -2026,13 +2017,12 @@ main.main-content {
 @media (max-width: 900px) {
   .ticket-row { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
   .ticket-carrier { grid-column: 1 / -1; }
-  .golobe-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .app-container, .app-container-lg { padding-inline: 16px; }
   .navbar-wrapper { position: relative; }
   .nav-brand { font-size: 19px; gap: 5px; }
-  .nav-brand .brand-icon { width: 30px; height: 30px; }
+  .brand-wordmark { width: 108px; }
   .nav-actions .btn { padding: 8px 7px; font-size: 12px; }
   .nav-menu { justify-content: space-between; gap: 0; }
   .nav-link { font-size: 13px; padding: 10px 4px; gap: 4px; }
@@ -2104,13 +2094,22 @@ main.main-content {
 
 @media (min-width: 901px) {
   .home-page .hero-banner { background-position: center, center 16%; }
-  .home-page .golobe-search-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .home-page .golobe-search-grid > * { grid-column: span 2; }
-  .home-page form:has([value="true"]:checked) .golobe-search-grid > :has(input[type="date"]) { grid-column: span 1; }
+  .golobe-search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1.2fr)) minmax(10rem, 1fr) max-content;
+  }
 }
 @media (min-width: 901px) and (max-width: 1199px) {
-  .home-page form:has([value="true"]:checked) .golobe-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-page form:has([value="true"]:checked) .golobe-search-grid > * { grid-column: span 1; }
+  .golobe-search-grid:has(.return-date-field:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .golobe-search-grid:has(.return-date-field:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1.2fr)) repeat(2, minmax(10rem, 1fr)) max-content;
+  }
+  .golobe-search-grid:has(.return-date-field:not([hidden])) .home-search-submit {
+    grid-column: auto;
+  }
 }
 @media (max-width: 600px) {
   .home-page .guest-actions > a:not(:first-child) { display: none; }
@@ -2119,10 +2118,6 @@ main.main-content {
   .home-page .navbar { padding-block: 4px; row-gap: 2px; }
   .home-page .hero-banner { padding: 22px 0 50px; }
   .home-page .search-tabs, .home-page .trip-type { margin-bottom: 4px; }
-  .home-page .golobe-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-  .home-page .golobe-search-grid > * { grid-column: 1 / -1; }
-  .home-page .golobe-search-grid > :is(.passenger-field, .catalog-seat-class),
-  .home-page form:has([value="true"]:checked) .golobe-search-grid > :has(input[type="date"]) { grid-column: span 1; }
   .home-page .golobe-search-grid :is(input, select) { min-height: 44px; min-width: 0; }
   .home-page .footer-hotline-card small { font-size: 12px; }
 }

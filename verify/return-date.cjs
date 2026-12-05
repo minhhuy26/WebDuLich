@@ -139,7 +139,10 @@ async function checkCheckoutBackLink(page, kind, outboundCode, roundTrip) {
   }
   await checkout.click();
   await page.waitForURL(url => url.pathname === '/catalog');
-  assert.equal(await page.locator('form#catalogSearchForm [name="passengers"]').inputValue(), '2');
+  assert.equal(await page.locator('form#catalogSearchForm').locator('[name="passengers"], [name="seatClass"]').count(), 0);
+  const fareLink = trip.locator(`[data-fare-class="${fareClass}"] a`);
+  const nextBooking = new URL(await fareLink.getAttribute('href'), base);
+  assert.equal(nextBooking.searchParams.get('passengers'), '2');
 }
 
 (async () => {

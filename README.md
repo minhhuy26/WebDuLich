@@ -81,9 +81,9 @@ Ví dụ `https://tickets.example.com/tobigo`. Máy cục bộ mặc định dù
 
 ### Lịch mẫu để báo cáo khứ hồi
 
-Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ tạo chuyến và chỗ cho các mã demo dưới đây khi còn thiếu. Mỗi máy bay có 2 ghế Hạng nhất, 8 ghế Thương gia và 30 ghế Phổ thông. Mỗi đoàn tàu có 24 ghế cứng, 16 ghế mềm, 12 giường khoang 6 và 8 giường khoang 4. Hai toa giường gồm hai khoang mỗi toa, giá cơ bản thay đổi theo tầng. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn vị trí cụ thể để chốt giá.
+Trên cơ sở dữ liệu mẫu đã có bảng, chạy `src/main/resources/sql/demo_round_trip.sql` để bổ sung lịch tương lai. Script chỉ thêm chuyến mô phỏng và kho chỗ cho các chuyến mới. Mỗi máy bay mẫu trong bảng có 2 ghế Hạng nhất, 8 ghế Thương gia và 30 ghế Phổ thông. Mỗi tàu mẫu trong bảng có 24 ghế cứng, 16 ghế mềm, 12 giường khoang 6 và 8 giường khoang 4. Hai toa giường gồm hai khoang mỗi toa, giá cơ bản thay đổi theo tầng. Các chuyến bổ sung có 12 ghế máy bay hoặc 22 chỗ tàu hỏa và vẫn có các hạng vé tương ứng. Mở **Chọn hạng vé** để xem giá và số chỗ theo hạng. Vé Thương gia mẫu gồm 20 kg ký gửi mỗi khách có chỗ riêng. Hạng có nhiều mức giá cơ bản hiển thị giá thấp nhất và yêu cầu chọn vị trí cụ thể để chốt giá.
 
-Ngày khởi hành sớm nhất là **14/12/2026** cho cả hai phương tiện và mọi hạng vé. Sau ngày báo cáo, lịch tìm vé bắt đầu từ ngày hiện tại ở Việt Nam. Script tạo các chuyến dưới đây hằng ngày trong 7 ngày kể từ mốc đó hoặc ngày chạy nếu muộn hơn. Ví dụ cho buổi báo cáo, chọn chiều đi 14/12 và chiều về 17/12.
+Ngày khởi hành sớm nhất là **14/12/2026** cho cả hai phương tiện và mọi hạng vé. Script bổ sung lịch mẫu trong 30 ngày từ mốc đó hoặc ngày chạy ở Việt Nam nếu muộn hơn. Có 42 chiều tuyến giữa 7 sân bay và 30 chiều tuyến giữa 6 ga. Mỗi chiều có hai chuyến bay hoặc một chuyến tàu mỗi ngày. Chọn ngày khởi hành trong khoảng này để tìm chuyến chính xác. Khi tìm khứ hồi, chọn ngày về sau khi chuyến đi đến nơi. Ví dụ cho buổi báo cáo, chọn chiều đi 14/12 và chiều về 17/12.
 
 | Phương tiện | Chiều đi | Chiều về |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Sau nhánh thất bại, mở lại đúng chuyến và chọn lại ghế vừa
 
 ### Đổi vé, thay đổi lịch và quy tắc giá
 
-- Để trình bày đổi vé, nhân viên thêm một chuyến tương lai khác cùng phương tiện/tuyến ở **Quản trị → Kho vé**; đặt và thanh toán chuyến ban đầu rồi chọn chuyến mới trong màn hình đổi vé. Script khứ hồi chỉ thêm VN320/VN321/SE7/SE8, không tự tạo chuyến đổi cùng tuyến.
+- Để trình bày đổi vé, đặt và thanh toán chuyến ban đầu rồi chọn chuyến mẫu khác còn chỗ trên cùng tuyến trong khoảng ngày cho phép đổi.
 - Trong chi tiết đơn đã xuất vé, lưu mã vé hoặc xem QR trước, chọn **Đổi vé**, chọn chuyến thay thế trong danh sách cùng tuyến rồi xem phí và chênh lệch trước khi xác nhận. Kiểm tra mã vé và QR mới trên cùng mã đặt chỗ. Với đơn khứ hồi, có thể đổi từng chiều. Hệ thống xếp ghế mới, trả ghế cũ và ghi thu hoặc hoàn chênh lệch mô phỏng.
 - Trong **Quản trị → Kho vé**, nhân viên điều hành và quản trị viên có thể ghi giờ mới và lý do trễ chuyến bay hoặc hoãn tàu. Giờ dự kiến xuất hiện trong danh mục và trên vé. Việc cập nhật giờ không gia hạn thời gian giữ chỗ đã thông báo.
 - Trong **Kho vé → Chỉnh quy tắc giá và phí**, có thể đặt phí dịch vụ, tỷ lệ hủy, phí đổi và hạn mức mở bán sớm cho máy bay. Đề không quy định các con số, nên bản demo đặt mặc định phí đổi máy bay 10%, tàu hỏa 5%, tối đa 30 ghế mỗi chuyến trong đợt sớm khi còn ít nhất 48 giờ.

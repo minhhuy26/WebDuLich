@@ -26,6 +26,6 @@ psql --dbname $trialDb --file src/main/resources/sql/postgres/migrate.psql
 
 Các biến TOBIGO_JDBC_URL, TOBIGO_DB_USER và TOBIGO_DB_PASSWORD tiếp tục dùng được khi không đặt biến SPRING tương ứng. Giữ các thông tin xác thực trong Render Environment. Dùng kết nối có xác thực TLS khi đi qua mạng công khai.
 
-Để bổ sung lịch demo cho tuần báo cáo, chạy `psql --dbname $trialDb --file src/main/resources/sql/postgres/demo_round_trip.psql` trên bản phục hồi trước. Script tạo các chuyến mẫu VN320-40 và VN321-40 với 40 ghế, SE7-60 và SE8-60 với 60 chỗ. Lịch kéo dài 7 ngày từ 14/12/2026 hoặc ngày hiện tại ở Việt Nam nếu muộn hơn. Mỗi chuyến chỉ được tạo một lần.
+Để bổ sung lịch demo, chạy `psql --dbname $trialDb --file src/main/resources/sql/postgres/demo_round_trip.psql` trên bản phục hồi trước. Lịch kéo dài 30 ngày từ 14/12/2026 hoặc ngày chạy ở Việt Nam nếu muộn hơn. Script tạo 42 chiều tuyến giữa 7 sân bay và 30 chiều tuyến giữa 6 ga. Mỗi chiều có hai chuyến bay hoặc một chuyến tàu mỗi ngày. VN320-40, VN321-40, SE7-60 và SE8-60 giữ lịch và sơ đồ chỗ mẫu. Kho chỗ chỉ được thêm cho những chuyến mới tạo. Chạy lại để bổ sung ngày mới khi cần.
 
 Sau deploy, mở trang chủ, tìm chuyến Air và Train và kiểm tra một đơn cũ. Thử đặt vé, thanh toán mô phỏng và đặt lịch bằng dữ liệu thử. Danh mục giữ lịch chạy cũ đã có trong PostgreSQL. Chuyến đã khởi hành vẫn xuất hiện trong lịch sử theo trạng thái cũ.

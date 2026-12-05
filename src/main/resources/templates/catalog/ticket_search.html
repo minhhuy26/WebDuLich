@@ -31,8 +31,8 @@
                 <h1 style="font-size: 28px; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">
                     Danh Mục Vé &amp; Lịch Trình Khả Dụng
                 </h1>
-                <p style="color: var(--text-muted); margin: 0; font-size: 14px;">
-                    Số khách gồm cả trẻ đi chung chỗ. Hệ thống kiểm tra đủ chỗ theo thông tin hành khách trước khi giữ chỗ.
+                <p th:if="${searchDto.departureDate == null}" class="text-muted" style="margin: 0;">
+                    Chọn ngày khởi hành để xem lịch của ngày đó.
                 </p>
             </div>
             
@@ -153,17 +153,6 @@
                 <fieldset id="catalogReturn" class="return-date-field" th:hidden="${!searchDto.roundTrip}" th:disabled="${!searchDto.roundTrip}">
                     <div th:replace="~{fragments/home_date :: field('catalogReturnDate', 'returnDate', 'Ngày về', ${searchDto.returnDate})}"></div>
                 </fieldset>
-                <div class="catalog-passengers">
-                    <label class="form-label" for="passengersSelect">Số hành khách</label>
-                    <select id="passengersSelect" name="passengers" class="form-select catalog-control">
-                        <option value="1" th:selected="*{passengers == 1}">1 khách</option>
-                        <option value="2" th:selected="*{passengers == 2}">2 khách</option>
-                        <option value="3" th:selected="*{passengers == 3}">3 khách</option>
-                        <option value="4" th:selected="*{passengers == 4}">4 khách</option>
-                        <option value="5" th:selected="*{passengers == 5}">5 khách</option>
-                    </select>
-                </div>
-                <div th:replace="~{fragments/seat_class :: picker('catalogSeatClass', ${currentType?.name()}, ${searchDto.seatClass})}"></div>
                 <div class="catalog-submit">
                     <button type="submit" class="btn btn-primary catalog-submit-btn">
                         Lọc Chuyến
@@ -291,6 +280,7 @@
 
                         <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 10px; display: flex; gap: 14px; flex-wrap: wrap;">
                             <strong class="ticket-seats-left" th:text="|Còn ${card.free} chỗ|"></strong>
+                            <span th:if="${#strings.startsWith(t.vehicleCode, 'DEMO-')}" class="text-muted">Chuyến mô phỏng</span>
                         </div>
                     </div>
 

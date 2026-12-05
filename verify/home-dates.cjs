@@ -8,6 +8,7 @@ const { chromium } = require(require.resolve('playwright', {
 async function check(page, kind, capture) {
   await page.locator('[data-tab="' + kind + '"]').click();
   const form = page.locator('#' + kind + 'SearchPanel form');
+  assert.equal(await form.locator('[name="passengers"], [name="seatClass"]').count(), 0);
   const departure = form.getByLabel('Ngày khởi hành', {exact: true});
   const inbound = form.getByLabel('Ngày về', {exact: true});
   const calendar = form.locator('[name="departureDate"]');
@@ -52,11 +53,13 @@ async function check(page, kind, capture) {
   assert.equal(query.get('departureDate'), '2028-04-03');
   assert.equal(query.get('returnDate'), '2028-04-14');
   assert.equal(query.get('type'), kind === 'flight' ? 'AIR' : 'TRAIN');
+  assert.equal(query.has('passengers') || query.has('seatClass'), false);
   await checkResults(page, kind, capture);
 }
 
 async function checkResults(page, kind, capture) {
   const form = page.locator('#catalogSearchForm');
+  assert.equal(await form.locator('[name="passengers"], [name="seatClass"]').count(), 0);
   const departure = form.getByLabel('Ngày khởi hành', {exact: true});
   const inbound = form.getByLabel('Ngày về', {exact: true});
   assert(await form.isVisible(), 'Expected the results form after submitting the homepage');

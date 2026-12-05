@@ -19,19 +19,8 @@
 .checkout-brand {
   display: inline-flex;
   align-items: center;
-  gap: .55rem;
-  color: #163829;
-  font-size: 1.35rem;
-  font-weight: 850;
   width: max-content;
   min-height: 44px;
-}
-.checkout-brand > span {
-  border-radius: .55rem;
-  padding: .14rem .55rem .2rem;
-  background: #ccebd9;
-  color: #146743;
-  font-weight: 900;
 }
 .checkout-steps {
   display: flex;

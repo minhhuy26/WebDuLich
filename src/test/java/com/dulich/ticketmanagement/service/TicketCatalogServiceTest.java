@@ -73,8 +73,20 @@ class TicketCatalogServiceTest {
         dto.setDepartureDate(firstDay);
         catalog.searchTickets(dto);
         verify(ticketRepository).searchAvailableTickets(eq(type), isNull(), isNull(), isNull(), isNull(),
-                eq(firstDay.atStartOfDay()), any());
+                eq(firstDay.atStartOfDay()), eq(firstDay.atTime(23, 59, 59)));
         verify(ticketRepository).findAvailableSeats(type, firstDay.atStartOfDay());
+    }
+
+    @Test
+    void undatedCatalogStartsWithTheFirstTwoDays() {
+        var firstDay = java.time.LocalDate.now().plusDays(14);
+        var catalog = new TicketCatalogServiceImpl(ticketRepository, new TravelDates(firstDay.toString()));
+        var ticket = new TripSeat();
+        when(ticketRepository.searchAvailableTickets(null, null, null, null, null,
+                firstDay.atStartOfDay(), firstDay.plusDays(1).atTime(23, 59, 59)))
+                .thenReturn(List.of(ticket));
+
+        assertEquals(List.of(ticket), catalog.searchTickets(new TicketSearchDto()));
     }
 
     @Test

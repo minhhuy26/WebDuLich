@@ -4,6 +4,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   const form = document.querySelector('#checkoutForm');
   if (!form) return;
 
+  const backToCatalog = document.querySelector('.checkout-back');
   const readQuotes = id => JSON.parse(document.getElementById(id).textContent);
   const seatQuotes = readQuotes('bookingSeatQuotes');
   const baseQuotes = readQuotes('bookingBaseQuotes');
@@ -793,6 +794,9 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     const companions = next.map(companionChoice);
     for (const card of previous) if (!next.includes(card)) card.remove();
     cards.splice(0, cards.length, ...next);
+    const catalogUrl = new URL(backToCatalog.href);
+    catalogUrl.searchParams.set('passengers', cards.length);
+    backToCatalog.href = catalogUrl.href;
     for (const [index, card] of cards.entries()) {
       reindexPassenger(card, index);
       if (!previous.includes(card)) {

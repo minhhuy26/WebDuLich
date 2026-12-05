@@ -96,9 +96,11 @@
                                 <optgroup label="Miền Trung">
                                     <option value="DAD">Đà Nẵng (DAD)</option>
                                     <option value="CXR">Nha Trang (CXR)</option>
+                                    <option value="HUI">Huế (HUI) - Phú Bài</option>
                                 </optgroup>
                                 <optgroup label="Miền Bắc">
                                     <option value="HAN">Hà Nội (HAN) - Nội Bài</option>
+                                    <option value="HPH">Hải Phòng (HPH) - Cát Bi</option>
                                 </optgroup>
                             </select>
                         </div>
@@ -109,24 +111,10 @@
                             <div th:replace="~{fragments/home_date :: field('flightReturn', 'returnDate', 'Ngày về', null)}"></div>
                         </fieldset>
 
-                        <div class="passenger-field">
-                            <label class="form-label">Số hành khách</label>
-                            <select name="passengers" class="form-select">
-                                <option value="1">1 khách</option>
-                                <option value="2">2 khách</option>
-                                <option value="3">3 khách</option>
-                                <option value="4">4 khách</option>
-                                <option value="5">5 khách</option>
-                            </select>
-                        </div>
-
-                        <div th:replace="~{fragments/seat_class :: picker('airSeatClass', 'AIR', null)}"></div>
-                        <div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 44px; font-weight: 700;">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                                Tìm Chuyến
-                            </button>
-                        </div>
+                        <button type="submit" class="btn btn-primary home-search-submit">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            Tìm Chuyến
+                        </button>
                     </div>
                 </form>
             </div>
@@ -177,6 +165,7 @@
                                 <option value="Ga Hà Nội">Ga Hà Nội</option>
                                 <option value="Ga Huế">Ga Huế</option>
                                 <option value="Ga Nha Trang">Ga Nha Trang</option>
+                                <option value="Ga Vinh">Ga Vinh</option>
                             </select>
                         </div>
 
@@ -186,24 +175,10 @@
                             <div th:replace="~{fragments/home_date :: field('trainReturn', 'returnDate', 'Ngày về', null)}"></div>
                         </fieldset>
 
-                        <div class="passenger-field">
-                            <label class="form-label">Số hành khách</label>
-                            <select name="passengers" class="form-select">
-                                <option value="1">1 khách</option>
-                                <option value="2">2 khách</option>
-                                <option value="3">3 khách</option>
-                                <option value="4">4 khách</option>
-                                <option value="5">5 khách</option>
-                            </select>
-                        </div>
-
-                        <div th:replace="~{fragments/seat_class :: picker('trainSeatClass', 'TRAIN', null)}"></div>
-                        <div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 44px; font-weight: 700;">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                                Tìm Vé Tàu
-                            </button>
-                        </div>
+                        <button type="submit" class="btn btn-primary home-search-submit">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            Tìm Vé Tàu
+                        </button>
                     </div>
                 </form>
             </div>
@@ -216,7 +191,7 @@
                 </div>
                 <div class="assurance-item">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>Vé chính hãng Hàng không &amp; Đường sắt VN</span>
+                    <span>Tra cứu chỗ trống theo từng hạng vé</span>
                 </div>
                 <div class="assurance-item">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -239,7 +214,7 @@
             <div style="background: var(--surface); border-radius: var(--radius-lg); padding: 18px 28px; border: 1px solid var(--border-subtle); margin-bottom: 48px; box-shadow: var(--shadow-xs);">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
                     <div style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
-                        Đối tác vận tải chính thức:
+                        Hãng vận tải tham khảo
                     </div>
                     <div style="display: flex; align-items: center; gap: 32px; flex-wrap: wrap;">
                         <img th:src="@{/images/airlines/vietnam-airlines.svg}" alt="Vietnam Airlines" style="height: 28px; opacity: 0.9;" />
