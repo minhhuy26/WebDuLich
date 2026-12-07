@@ -113,11 +113,12 @@ public class ReservationServiceImpl implements ReservationService {
         if (phone == null || !phone.matches(ReservationRequestDto.PHONE_FORMAT)) {
             throw new BusinessException(ReservationRequestDto.PHONE_FORMAT_ERROR);
         }
-        TripInventory.checkPartySize(dto.getPassengers().size());
         TripSeat outbound = loadFare(dto.getTicketId());
         LocalDate departureDay = outbound.getEffectiveDepartureTime().toLocalDate();
         LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
-        if (dto.isBookerIsPassenger()) dto.getPassengers().get(0).setFullName(dto.getCustomerName());
+        if (dto.isBookerIsPassenger() && !dto.getPassengers().isEmpty()) {
+            dto.getPassengers().get(0).setFullName(dto.getCustomerName());
+        }
         dto.getPassengers().forEach(passenger -> PassengerDetails.validate(passenger, departureDay, today, outbound.getTransportType()));
         PassengerParty.validate(dto.getPassengers(),outbound.getTransportType(),departureDay);
         TripSeat inbound = dto.getReturnTicketId() == null ? null : loadFare(dto.getReturnTicketId());

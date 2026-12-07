@@ -108,8 +108,7 @@ public class BookingPageService {
         List<Boolean> automaticForSingle = new ArrayList<>();
         Map<Long, Map<PassengerType, BookingFare>> prices = new LinkedHashMap<>();
         Map<Long, Map<PassengerType, BookingFare>> automaticPrices = new LinkedHashMap<>();
-        boolean enoughSeats = !request.getPassengers().isEmpty()
-                && request.getPassengers().size() <= TripInventory.MAX_PASSENGERS;
+        boolean enoughSeats = !request.getPassengers().isEmpty();
         for (TripSeat fare : fares) {
             List<TripSeat> tripSeats = tripSeats(fare);
             boolean returning = !legs.isEmpty();
@@ -133,16 +132,14 @@ public class BookingPageService {
                 else passenger.setSeatNumber(BookingFare.AUTO_SEAT);
             }
         }
-        List<PassengerType> passengerTypes = outbound.getTransportType() == TransportType.AIR
-                ? List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT)
-                : List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT, PassengerType.STUDENT, PassengerType.SENIOR);
-        return new BookingForm(outbound, fares, legs, automaticForSingle, prices, automaticPrices, enoughSeats, passengerTypes);
+        return new BookingForm(outbound, fares, legs, automaticForSingle, prices, automaticPrices, enoughSeats,
+                PassengerDetails.BOOKABLE_TYPES);
     }
 
     private Map<PassengerType, BookingFare> quotes(TripSeat ticket, boolean automatic,
                                                   com.dulich.ticketmanagement.service.strategy.TicketStrategy strategy) {
         Map<PassengerType, BookingFare> amounts = new EnumMap<>(PassengerType.class);
-        for (PassengerType passenger : PassengerType.values()) {
+        for (PassengerType passenger : PassengerDetails.BOOKABLE_TYPES) {
             amounts.put(passenger, BookingFare.quote(ticket, passenger, automatic, 0, strategy));
         }
         return amounts;

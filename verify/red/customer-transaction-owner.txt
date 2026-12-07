@@ -1,0 +1,1 @@
+FAIL Removing the account ID comparison from the payment history query exposed the booking code to another traveler. RoundTripBookingTest.customerHistoryIncludesNoCostExchangeAndOnlyOwnedData failed the ownership assertion.

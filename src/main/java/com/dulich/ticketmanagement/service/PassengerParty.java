@@ -8,7 +8,19 @@ import java.time.Period;
 import java.util.*;
 
 public final class PassengerParty {
+    public static final int MAX_PASSENGERS = 9;
+    public static final int MAX_INFANTS = 9;
+
     private PassengerParty() {}
+
+    public static void validateSize(List<PassengerDto> people) {
+        long infants = people.stream().filter(person -> person.getPassengerType() == PassengerType.INFANT).count();
+        long otherPassengers = people.size() - infants;
+        if (otherPassengers < 1 || otherPassengers > MAX_PASSENGERS || infants > MAX_INFANTS) {
+            throw new BusinessException("Mỗi đơn cần từ 1 đến 9 người lớn hoặc trẻ em và tối đa 9 em bé.");
+        }
+    }
+
     public static boolean sharesSeat(PassengerDto passenger,TransportType type) {
         return passenger.getPassengerType()==PassengerType.INFANT && !(type==TransportType.TRAIN && passenger.isSeparateSeat());
     }
@@ -28,6 +40,7 @@ public final class PassengerParty {
         if (people.size() == 1 && requiresCompanion(people.get(0), type, departure)) {
             throw new BusinessException(soloAgeMessage(type));
         }
+        validateSize(people);
         Map<Integer, Integer> sharedByCompanion = new HashMap<>();
         for (PassengerDto passenger : people) {
             if (requiresCompanion(passenger, type, departure)) {

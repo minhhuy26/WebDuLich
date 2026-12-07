@@ -18,7 +18,6 @@ import com.dulich.ticketmanagement.service.HeldSeatChangeService;
 import com.dulich.ticketmanagement.service.DraftTripChangeService;
 import com.dulich.ticketmanagement.service.PassengerParty;
 import com.dulich.ticketmanagement.service.ReservationService;
-import com.dulich.ticketmanagement.service.TripInventory;
 import java.time.LocalDate;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -112,7 +111,8 @@ public class ReservationController {
         model.addAttribute("baggagePrices", java.util.Map.of(0, com.dulich.ticketmanagement.service.BookingFare.baggageFee(0),
                 20, com.dulich.ticketmanagement.service.BookingFare.baggageFee(20), 30, com.dulich.ticketmanagement.service.BookingFare.baggageFee(30)));
         model.addAttribute("enoughSeats", form.enoughSeats());
-        model.addAttribute("maxPassengers", TripInventory.MAX_PASSENGERS);
+        model.addAttribute("maxPassengers", PassengerParty.MAX_PASSENGERS);
+        model.addAttribute("maxInfants", PassengerParty.MAX_INFANTS);
         model.addAttribute("bookingRequest", request);
         model.addAttribute("passengerTypes", form.passengerTypes());
         model.addAttribute("minimumSoloAge", PassengerParty.minimumSoloAge(form.outbound().getTransportType()));

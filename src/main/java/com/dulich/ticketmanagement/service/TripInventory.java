@@ -14,8 +14,6 @@ import com.dulich.ticketmanagement.entity.enums.TransportType;
 import java.util.List;
 
 public final class TripInventory {
-    public static final int MAX_PASSENGERS = 5;
-
     private TripInventory() {
     }
 
@@ -89,7 +87,9 @@ public final class TripInventory {
     }
 
     public static <T extends TravelItem> List<T> availableFares(List<T> inventory, int passengers) {
-        checkPartySize(passengers);
+        if (passengers < 1) {
+            throw new BusinessException("Cần ít nhất một chỗ riêng.");
+        }
         var groups = inventory.stream().filter(t -> t.getStatus() == TicketStatus.AVAILABLE)
                 .collect(Collectors.groupingBy(Fare::of, LinkedHashMap::new, Collectors.toList()));
         return groups.values().stream()
@@ -103,8 +103,8 @@ public final class TripInventory {
     }
 
     public static void checkPartySize(int passengers) {
-        if (passengers < 1 || passengers > MAX_PASSENGERS) {
-            throw new BusinessException("Mỗi đơn cần từ 1 đến 5 hành khách.");
+        if (passengers < 1 || passengers > PassengerParty.MAX_PASSENGERS) {
+            throw new BusinessException("Chọn từ 1 đến 9 hành khách. Bạn có thể thêm em bé ở bước nhập thông tin.");
         }
     }
 }

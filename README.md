@@ -12,6 +12,8 @@ Thiết kế đã được chủ dự án chấp thuận, theo PDF Đề 5 và `
 
 Kho chỗ tách khỏi lịch sử vé; hành khách dùng chung cho hai chiều; lịch hẹn độc lập và gắn đơn dùng chung bảng; phê duyệt nằm trong đơn. Không có chức năng đăng ký bản tin. Xem [giải thích bảng, quan hệ, bản chụp lịch sử và quy trình migration](docs/DB10.md).
 
+Mỗi đơn Air/Train nhận tối đa 9 người lớn hoặc trẻ em và 9 em bé, theo độ tuổi của từng phương tiện. Từ **Đơn vé của tôi → Lịch sử giao dịch**, khách có thể xem thanh toán, hoàn tiền và mã vé trước/sau khi đổi.
+
 Báo cáo hiện hành có [bản HTML/PDF và hướng dẫn tạo lại](docs/REPORTS.md), gồm ERD và đủ mười bảng. Các báo cáo Word bốn bảng được giữ nguyên trong kho lịch sử; các entry point sinh báo cáo cũ đã chuyển sang trình sinh DB10.
 
 ---
@@ -27,7 +29,7 @@ Báo cáo hiện hành có [bản HTML/PDF và hướng dẫn tạo lại](docs/
 2. **Strategy Pattern (Vé Máy Bay & Tàu Hỏa) - Tuân thủ nguyên lý Open/Closed (OCP):**
    - Interface: `TicketStrategy` + `TicketStrategyFactory`
    - Implementation 1: `AirTicketStrategy` (Máy bay: Thuế phí sân bay 120k, tỉ lệ trẻ em/người lớn, thẩm định CCCD/hộ chiếu, hủy vé theo mốc 24h).
-   - Implementation 2: `TrainTicketStrategy` (Tàu hỏa: Bảo hiểm đường sắt 10k, ưu đãi sinh viên -10%, người cao tuổi -15%, trẻ em -25%, chọn ghế toa).
+   - Implementation 2: `TrainTicketStrategy` (Tàu hỏa: Bảo hiểm đường sắt 10k, trẻ em -25%, chọn ghế toa). Đơn mới dùng ba đối tượng người lớn, trẻ em và em bé. Vé cũ giữ đối tượng và chính sách giá đã mua.
 
 3. **Mô hình POST / Redirect / GET (PRG Pattern):**
    - Sau khi giữ chỗ, HTTP 303 đưa trình duyệt sang màn hình thanh toán. Tải lại màn hình này không gửi lại form giữ chỗ.

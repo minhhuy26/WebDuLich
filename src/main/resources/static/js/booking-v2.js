@@ -13,6 +13,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   if (!cards.length) return;
   const passengerPrototype = cards[0].cloneNode(true);
   const maxPassengers = Number(form.dataset.maxPassengers);
+  const maxInfants = Number(form.dataset.maxInfants);
   const minimumSoloAge = Number(form.dataset.minimumSoloAge);
   const partySeats = form.querySelector('[data-party-seats]');
   const partyButtons = [...partySeats.querySelectorAll('[data-party-leg]')];
@@ -108,8 +109,6 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   }
 
   function matchesAge(type, age) {
-    if (type === 'SENIOR') return !isAir && age >= 60;
-    if (type === 'STUDENT') return !isAir && age >= 10;
     return age >= 0 && type === ageCategory(age);
   }
 
@@ -166,7 +165,9 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     }
   }
 
-  const sharing = card => card.querySelector('.pax-type').value === 'INFANT' &&
+  const isInfant = card => card.querySelector('.pax-type').value === 'INFANT';
+  const infantCount = () => cards.filter(isInfant).length;
+  const sharing = card => isInfant(card) &&
     (isAir || !card.querySelector('.pax-separate')?.checked);
 
   function needsCompanion(card) {
@@ -212,7 +213,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     for (const card of cards) {
       syncPassengerType(card);
       updateDocument(card);
-      const infant=card.querySelector('.pax-type').value==='INFANT';
+      const infant = isInfant(card);
       const separate=card.querySelector('.pax-separate');
       if(separate) {
         separate.closest('.checkout-field').hidden=!infant;
@@ -221,7 +222,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       const baggage=card.querySelector('.pax-baggage');
       if(baggage) { baggage.disabled=sharing(card); if(baggage.disabled) baggage.value='0'; }
       const shared = sharing(card);
-      card.querySelector('[data-remove-shared]').hidden = !shared || cards.length === 1;
+      card.querySelector('[data-remove-shared]').hidden = !infant || cards.length === 1;
       for (const seat of card.querySelectorAll('.pax-seat')) {
         const button = seatControl(seat);
         const automatic = isAutomaticLeg(seat.dataset.leg);
@@ -252,7 +253,6 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       else if (cards.length === 1 && age < minimumSoloAge) message = form.dataset.soloAgeMessage;
       else if (isAir && age < 2 && Date.parse(form.dataset.departure) - Date.parse(birth) < 7 * 86400000)
         message = 'Em bé cần đủ 7 ngày tuổi vào ngày bay.';
-      else if (type === 'SENIOR' && age < 60) message = 'Vé người cao tuổi áp dụng từ đủ 60 tuổi.';
       else if (!matchesAge(type, age)) {
         message = 'Tuổi vào ngày khởi hành không khớp đối tượng đã chọn.';
       } else if (form.dataset.return && !matchesAge(type, ageAtDeparture(birth, form.dataset.return))) {
@@ -445,8 +445,11 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   function updateSummary() {
     const group = {base: 0n, service: 0n, seat: 0n, baggage: 0n};
     const requiredSeats = cards.filter(card => !sharing(card)).length;
+    const infants = infantCount();
+    const otherPassengers = cards.length - infants;
+    const validPartySize = otherPassengers >= 1 && otherPassengers <= maxPassengers && infants <= maxInfants;
     let enoughSeats = true;
-    let complete = true;
+    let complete = validPartySize;
     let groupTotal = 0n;
     for (const section of summaryLegs) {
       const {leg, fare} = section.dataset;
@@ -476,9 +479,14 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       if (field) field.textContent = complete ? money(value) : '—';
     }
     const note = form.querySelector('[data-total-note]');
-    note.textContent = enoughSeats
-      ? (cards.some(needsCompanion) ? 'Hoàn tất chọn chỗ và người đi kèm để xác định tổng tiền.' : 'Chọn đủ vị trí ghế để xác định tổng tiền.')
-      : 'Chuyến không còn đủ chỗ riêng cho các hành khách đã khai. Vui lòng chọn chuyến khác.';
+    if (!validPartySize) {
+      note.textContent = `Mỗi đơn cần từ 1 đến ${maxPassengers} người lớn hoặc trẻ em và tối đa ${maxInfants} em bé.`;
+    } else if (!enoughSeats) {
+      note.textContent = 'Chuyến không còn đủ chỗ riêng cho các hành khách đã khai. Vui lòng chọn chuyến khác.';
+    } else {
+      note.textContent = cards.some(needsCompanion)
+        ? 'Hoàn tất chọn chỗ và người đi kèm để xác định tổng tiền.' : 'Chọn đủ vị trí ghế để xác định tổng tiền.';
+    }
     quotedTotal.value = complete ? (groupTotal / 100n) + '.' + String(groupTotal % 100n).padStart(2, '0') : '';
     form.querySelector('#dynamicTotalAmount').textContent = complete ? money(groupTotal) : '—';
     form.querySelector('[data-group-total-label]').textContent = cards.length > 1 ? 'Tổng thanh toán cả nhóm' : 'Tổng thanh toán';
@@ -490,6 +498,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
 
   function updatePartySeats() {
     const shared = cards.filter(sharing).length;
+    const infants = infantCount();
     for (const button of partyButtons) {
       const leg = button.dataset.partyLeg;
       const numbers = cards.filter(card => !sharing(card)).map(card => seatInput(card, leg).value);
@@ -507,8 +516,11 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
         : 'Mọi hành khách đi cùng hạng vé đã chọn trên từng chặng.';
     }
     partySeats.querySelector('[data-party-count]').textContent =
-      `${cards.length} hành khách · ${cards.length - shared} chỗ riêng${shared ? ` · ${shared} trẻ ngồi chung` : ''}`;
-    addShared.disabled = unavailable || cards.length >= maxPassengers || shared === cards.length;
+      `${cards.length - infants}/${maxPassengers} hành khách · ${infants}/${maxInfants} em bé · ${cards.length - shared} chỗ riêng`;
+    addShared.disabled = unavailable || infants >= maxInfants || infants === cards.length;
+    const catalogUrl = new URL(backToCatalog.href);
+    catalogUrl.searchParams.set('passengers', Math.min(maxPassengers, Math.max(1, cards.length - infants)));
+    backToCatalog.href = catalogUrl.href;
   }
 
   function previewSeat(number) {
@@ -573,9 +585,10 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   function partySeatLimit(leg = activeLeg) {
     const shared = cards.filter(sharing).length;
     if (leg === '1') return cards.length - shared;
+    const seatedInfants = infantCount() - shared;
     const outboundSeats = inventories.get('0').filter(seat => seat.available).length;
-    const returnSeats = inventories.get('1')?.filter(seat => seat.available).length ?? maxPassengers;
-    return Math.min(maxPassengers - shared, outboundSeats, returnSeats);
+    const returnSeats = inventories.get('1')?.filter(seat => seat.available).length ?? outboundSeats;
+    return Math.min(maxPassengers + seatedInfants, outboundSeats, returnSeats);
   }
 
   function partySeatMinimum(leg) {
@@ -794,9 +807,6 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     const companions = next.map(companionChoice);
     for (const card of previous) if (!next.includes(card)) card.remove();
     cards.splice(0, cards.length, ...next);
-    const catalogUrl = new URL(backToCatalog.href);
-    catalogUrl.searchParams.set('passengers', cards.length);
-    backToCatalog.href = catalogUrl.href;
     for (const [index, card] of cards.entries()) {
       reindexPassenger(card, index);
       if (!previous.includes(card)) {
@@ -820,7 +830,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
           field.value = normalizeName(field.value);
           refreshSummaryName(passengerCard(field));
         }
-        validate(field);
+        if (field.value.trim() || field.getAttribute('aria-invalid') === 'true') validate(field);
       });
     }
   }

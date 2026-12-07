@@ -1,0 +1,1 @@
+FAIL Seeded MAX_INFANTS = 10 allowed 8 travelers + 10 infants. PassengerTransportRulesTest.appliesSeparateLimitsToPassengersAndInfants expected BusinessException.

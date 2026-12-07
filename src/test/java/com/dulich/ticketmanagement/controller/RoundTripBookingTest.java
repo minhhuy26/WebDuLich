@@ -915,6 +915,11 @@ class RoundTripBookingTest {
                 .findFirst().orElseThrow();
         assertEquals(PaymentMethod.BANK_TRANSFER, refund.getPaymentMethod());
         assertTrue(refund.getPaymentCode().startsWith("DEMO-REFUND-"));
+        mvc.perform(get("/my-bookings/transactions").with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hoàn tiền vé")))
+                .andExpect(content().string(containsString(refund.getPaymentCode())))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Chuyển khoản ngân hàng"))));
     }
 
     @ParameterizedTest
@@ -1036,6 +1041,101 @@ class RoundTripBookingTest {
         var refund = payments.findByReservationIdOrderByTransactionTimeDesc(exchangedOrderId).stream()
                 .filter(transaction -> transaction.getPaymentStatus() == PaymentStatus.REFUNDED).findFirst().orElseThrow();
         assertEquals(0, refundQuote.adjustment().abs().compareTo(refund.getAmount()));
+        mvc.perform(get("/my-bookings/transactions").with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thanh toán vé")))
+                .andExpect(content().string(containsString("Thu chênh lệch đổi vé")))
+                .andExpect(content().string(containsString("Hoàn chênh lệch đổi vé")))
+                .andExpect(content().string(containsString(refund.getPaymentCode())));
+    }
+
+    @org.junit.jupiter.api.Test
+    void customerHistoryIncludesNoCostExchangeAndOnlyOwnedData() throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(9).atTime(9, 0);
+        TripSeat original = seat(TransportType.AIR, "HISTORY-A", departure, "History A", "History B", "01");
+        TripSeat replacement = seat(TransportType.AIR, "HISTORY-B", departure.plusDays(1), "History A", "History B", "01");
+        original.setSeatClass("BUSINESS");
+        replacement.setSeatClass("BUSINESS");
+        replacement.setBasePrice(new BigDecimal("438000"));
+        em.flush();
+        String booking = holdSingleSeat(original, new MockHttpSession());
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf())
+                        .param("bookingCode", booking).param("paymentMethod", "CASH"))
+                .andExpect(flash().attributeExists("successMessage"));
+        var quote = reservationService.quoteExchange(booking, false, replacement.getId());
+        assertEquals(0, quote.adjustment().signum());
+        mvc.perform(post("/reservations/" + booking + "/exchange").with(traveler()).with(csrf())
+                        .param("returning", "false").param("replacementId", replacement.getId().toString())
+                        .param("previousSeatId", original.getId().toString()).param("quotedAdjustment", "0")
+                        .param("quoteVersion", quote.reviewVersion()))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+        Reservation order = reservations.findByBookingCodeWithTickets(booking).orElseThrow();
+        var active = order.getTickets().get(0);
+        assertEquals(1, payments.findByReservationIdOrderByTransactionTimeDesc(order.getId()).size());
+        mvc.perform(get("/my-bookings/transactions").with(traveler()).param("exchanges", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(active.getPreviousTicket().getTicketCode())))
+                .andExpect(content().string(containsString(active.getTicketCode())));
+        users.save(new User("history-other", "test-only", "Other Customer", "history-other@example.invalid",
+                "0900000001", UserRole.ROLE_TRAVELER));
+        for (String exchanges : java.util.List.of("false", "true")) {
+            mvc.perform(get("/my-bookings/transactions").with(user("history-other").roles("TRAVELER"))
+                            .param("exchanges", exchanges))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString(booking))));
+        }
+        mvc.perform(get("/my-bookings/transactions").with(anonymous())).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/my-bookings/transactions").with(user("operator").roles("OPERATOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void holdsNinePassengersAndNineInfantsWithCorrectSeatDemand(TransportType type) throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(9).atTime(9, 0);
+        boolean separate = type == TransportType.TRAIN;
+        int requiredSeats = separate ? 18 : 9;
+        var cabin = new java.util.ArrayList<TripSeat>();
+        for (int i = 1; i <= requiredSeats; i++) {
+            cabin.add(seat(type, "PARTY-9", departure, "Party A", "Party B", "%02d".formatted(i)));
+        }
+        var form = postSingleSeat(cabin.get(0), new MockHttpSession());
+        var strategy = strategies.getStrategy(type);
+        BigDecimal total = BigDecimal.ZERO;
+        for (int i = 0; i < 9; i++) {
+            TripSeat adultSeat = cabin.get(i);
+            String adult = "passengers[" + i + "].";
+            if (i > 0) {
+                form.param(adult + "fullName", "HANH KHACH").param(adult + "idCard", "01234567890" + i)
+                        .param(adult + "title", "MALE").param(adult + "passengerType", "ADULT")
+                        .param(adult + "birthDate", departure.toLocalDate().minusYears(25).toString())
+                        .param(adult + "seatNumber", adultSeat.getSeatNumber());
+            }
+            total = total.add(BookingFare.quote(adultSeat, PassengerType.ADULT, false, 0, strategy).total());
+            String infant = "passengers[" + (i + 9) + "].";
+            form.param(infant + "fullName", "EM BE").param(infant + "title", "FEMALE").param(infant + "passengerType", "INFANT")
+                    .param(infant + "birthDate", departure.toLocalDate().minusYears(1).toString())
+                    .param(infant + "accompanyingPassengerIndex", Integer.toString(i))
+                    .param(infant + "separateSeat", Boolean.toString(separate))
+                    .param(infant + "seatNumber", separate ? cabin.get(i + 9).getSeatNumber() : "SHARED");
+            total = total.add(separate ? BookingFare.quote(cabin.get(i + 9), PassengerType.CHILD, false, 0, strategy).total()
+                    : BookingFare.sharedSeat(adultSeat, strategy).total());
+        }
+        String quote = total.toPlainString();
+        String location = mvc.perform(form.with(request -> {
+                    request.setParameter("quotedTotal", quote);
+                    request.setParameter("passengers[0].seatNumber", cabin.get(0).getSeatNumber());
+                    return request;
+                })).andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(location);
+        assertTrue(location.endsWith("/payment-step"), location);
+        em.flush();
+        em.clear();
+        var order = reservations.findByBookingCodeWithTickets(location.split("/")[2]).orElseThrow();
+        assertEquals(18, order.getPassengerCount());
+        assertEquals(requiredSeats, order.getTickets().stream().filter(Ticket::occupiesSeat).count());
     }
 
     @org.junit.jupiter.api.Test
@@ -1216,6 +1316,11 @@ class RoundTripBookingTest {
         assertEquals(0, amount.compareTo(failure.getAmount()));
         assertEquals(PaymentMethod.BANK_TRANSFER, failure.getPaymentMethod());
         assertEquals(PaymentStatus.FAILED, failure.getPaymentStatus());
+        mvc.perform(get("/my-bookings/transactions").with(traveler()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(failure.getPaymentCode())))
+                .andExpect(content().string(containsString("Đã thu 0 đ")))
+                .andExpect(content().string(containsString("Số tiền yêu cầu")));
 
         mvc.perform(post("/payments/process").with(traveler()).with(csrf())
                         .param("bookingCode", code).param("paymentMethod", "CASH").param("simulateFailure", "true"))

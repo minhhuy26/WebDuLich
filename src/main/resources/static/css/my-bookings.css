@@ -47,6 +47,21 @@
 .my-booking-appointments h2 { font-size: 1.2rem; margin-bottom: .75rem; }
 .my-booking-appointment { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .85rem 1rem; margin-bottom: .65rem; }
 .my-booking-appointment p { margin: 0; overflow-wrap: anywhere; max-width: 100%; color: #53685c; font-size: .85rem; }
+.transaction-tabs { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 0 0 1rem; border-bottom: 1px solid #cbdcd2; }
+.transaction-tabs a { display: flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: #405e50; font-weight: 650; }
+.transaction-tabs a[aria-current="page"] { border-color: #166544; color: #174c36; }
+.transaction-list { list-style: none; max-width: 56rem; margin: 0; padding: 0; }
+.transaction-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: flex-start; gap: .35rem 1.25rem; }
+.transaction-heading h2 { margin: 0 0 .2rem; color: #193b2d; font-size: 1.05rem; overflow-wrap: anywhere; }
+.transaction-heading p, .transaction-heading time { margin: 0; color: #53685c; font-size: .85rem; }
+.transaction-amount { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; color: #193b2d; }
+.transaction-amount strong { font-variant-numeric: tabular-nums; }
+.transaction-facts { display: flex; flex-wrap: wrap; gap: .55rem 1.4rem; margin: .85rem 0 .25rem; padding-top: .7rem; border-top: 1px solid #e0ebe4; }
+.transaction-facts > div { min-width: 0; }
+.transaction-facts dt { color: #53685c; font-size: .8rem; }
+.transaction-facts dd { margin: .15rem 0 0; color: #193b2d; font-size: .875rem; overflow-wrap: anywhere; }
+.transaction-order { display: inline-flex; align-items: center; min-height: 44px; color: #174c36; text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.transaction-pages { padding-top: .4rem; }
 @media (max-width: 640px) {
     .my-booking-round-trip { grid-template-columns: minmax(0, 1fr); }
     .my-booking-bottom { align-items: flex-start; flex-direction: column; }

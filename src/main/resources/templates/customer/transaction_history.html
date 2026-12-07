@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lịch sử giao dịch - TobiGo</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/my-bookings.css}">
+</head>
+<body class="my-bookings-page">
+<header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
+
+<main class="app-container my-bookings transaction-history">
+    <div class="my-bookings-intro">
+        <h1>Lịch sử giao dịch</h1>
+        <div class="my-bookings-actions">
+            <a th:href="@{/my-bookings}" class="btn btn-outline btn-sm">Về đơn vé của tôi</a>
+        </div>
+    </div>
+    <nav class="transaction-tabs" aria-label="Loại lịch sử">
+        <a th:href="@{/my-bookings/transactions}" th:attr="aria-current=${exchanges ? null : 'page'}">Thanh toán và hoàn tiền</a>
+        <a th:href="@{/my-bookings/transactions(exchanges=true)}" th:attr="aria-current=${exchanges ? 'page' : null}">Vé đã đổi</a>
+    </nav>
+
+    <p th:if="${history.empty}" class="card my-booking-empty"
+       th:text="${history.number > 0 ? 'Trang này không có kết quả.' : (exchanges ? 'Bạn chưa đổi vé nào.' : 'Bạn chưa có giao dịch thanh toán hoặc hoàn tiền.')}"></p>
+
+    <ol th:unless="${history.empty}" class="transaction-list">
+        <li th:each="entry : ${history.content}" class="card my-booking-card transaction-entry">
+            <th:block th:if="${exchanges}">
+                <div class="transaction-heading">
+                    <div>
+                        <h2 th:text="${entry.passenger}"></h2>
+                        <p th:text="${entry.returning ? 'Chiều về' : 'Chiều đi'}"></p>
+                    </div>
+                    <time th:datetime="${entry.time}" th:text="${#temporals.format(entry.time, 'HH:mm · dd/MM/yyyy')}"></time>
+                </div>
+                <dl class="transaction-facts">
+                    <div><dt>Mã vé cũ</dt><dd th:text="${entry.previousCode}"></dd></div>
+                    <div><dt>Mã vé mới</dt><dd th:text="${entry.ticketCode}"></dd></div>
+                </dl>
+            </th:block>
+            <th:block th:unless="${exchanges}">
+                <div class="transaction-heading">
+                    <div>
+                        <h2 th:text="${entry.operation}"></h2>
+                        <time th:datetime="${entry.time}" th:text="${#temporals.format(entry.time, 'HH:mm · dd/MM/yyyy')}"></time>
+                    </div>
+                    <div class="transaction-amount">
+                        <small th:if="${entry.status.name() == 'PENDING'}">Số tiền yêu cầu</small>
+                        <strong th:text="${entry.status.name() == 'FAILED' ? 'Đã thu ' + @moneyFormatter.vnd(0) : @moneyFormatter.vnd(entry.amount)}"></strong>
+                        <span class="badge" th:classappend="${entry.status.name() == 'FAILED' ? 'badge-danger' : (entry.status.name() == 'PENDING' ? 'badge-warning' : 'badge-success')}"
+                              th:text="${entry.statusLabel}"></span>
+                    </div>
+                </div>
+                <dl class="transaction-facts">
+                    <div><dt>Mã giao dịch</dt><dd th:text="${entry.code}"></dd></div>
+                    <div><dt>Hình thức</dt><dd th:text="${entry.method}"></dd></div>
+                    <div th:if="${entry.status.name() == 'FAILED'}"><dt>Số tiền yêu cầu</dt><dd th:text="${@moneyFormatter.vnd(entry.amount)}"></dd></div>
+                </dl>
+            </th:block>
+            <a class="transaction-order" th:href="@{/reservations/{code}(code=${entry.bookingCode})}"
+               th:text="|Xem đơn ${entry.bookingCode}|"></a>
+        </li>
+    </ol>
+
+    <nav th:if="${history.totalPages > 1 or history.number > 0}" class="my-bookings-actions transaction-pages" aria-label="Trang lịch sử">
+        <a th:if="${history.number > 0}" th:href="@{/my-bookings/transactions(exchanges=${exchanges})}" class="btn btn-outline btn-sm">Trang đầu</a>
+        <a th:if="${history.hasPrevious()}" th:href="@{/my-bookings/transactions(exchanges=${exchanges},page=${history.number - 1})}"
+           class="btn btn-outline btn-sm">Trang trước</a>
+        <span th:unless="${history.empty}" th:text="|Trang ${history.number + 1} / ${history.totalPages}|"></span>
+        <a th:if="${history.hasNext()}" th:href="@{/my-bookings/transactions(exchanges=${exchanges},page=${history.number + 1})}"
+           class="btn btn-outline btn-sm">Trang sau</a>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments/footer :: app-footer}"></footer>
+</body>
+</html>

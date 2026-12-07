@@ -1,0 +1,1 @@
+FAIL Replacing the bookable type check with a null check accepted both discontinued categories. PassengerTransportRulesTest.rejectsDiscontinuedTrainFaresForNewPassengersAndRecognizesLegacyAge expected BusinessException in both cases.

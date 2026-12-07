@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.entity.enums.*;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -72,5 +73,41 @@ class PassengerTransportRulesTest {
     @Test void trainBaggagePackagesAreRejectedOnServer() {
         var seat=new com.dulich.ticketmanagement.entity.TripSeat();seat.setTransportType(TransportType.TRAIN);
         assertThrows(BusinessException.class,()->BookingFare.quote(seat,PassengerType.ADULT,false,20,new com.dulich.ticketmanagement.service.strategy.TrainTicketStrategy()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,0,true", "9,9,true", "10,0,false", "10,8,false", "8,10,false", "0,9,false", "0,0,false"})
+    void appliesSeparateLimitsToPassengersAndInfants(int passengers, int infants, boolean accepted) {
+        var people = new ArrayList<PassengerDto>();
+        for (int index = 0; index < passengers; index++) {
+            var adult = new PassengerDto();
+            adult.setPassengerType(PassengerType.ADULT);
+            people.add(adult);
+        }
+        for (int index = 0; index < infants; index++) {
+            var infant = new PassengerDto();
+            infant.setPassengerType(PassengerType.INFANT);
+            infant.setSeparateSeat(true);
+            people.add(infant);
+        }
+        if (accepted) {
+            assertDoesNotThrow(() -> PassengerParty.validateSize(people));
+        } else {
+            assertThrows(BusinessException.class, () -> PassengerParty.validateSize(people));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"STUDENT,20", "SENIOR,65"})
+    void rejectsDiscontinuedTrainFaresForNewPassengersAndRecognizesLegacyAge(PassengerType type, int age) {
+        LocalDate departure = LocalDate.of(2027, 3, 15);
+        var passenger = new PassengerDto("TRAVELLER TEST", "012345678901", type, "01");
+        passenger.setTitle(PassengerTitle.MALE);
+        passenger.setBirthDate(departure.minusYears(age));
+        assertTrue(PassengerDetails.matchesAge(type, passenger.getBirthDate(), departure, TransportType.TRAIN));
+        assertThrows(BusinessException.class,
+                () -> PassengerDetails.validate(passenger, departure, departure.minusDays(1), TransportType.TRAIN));
+        passenger.setPassengerType(PassengerType.ADULT);
+        assertDoesNotThrow(() -> PassengerDetails.validate(passenger, departure, departure.minusDays(1), TransportType.TRAIN));
     }
 }

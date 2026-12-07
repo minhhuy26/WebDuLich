@@ -6,6 +6,7 @@ import com.dulich.ticketmanagement.entity.User;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.service.BookingPageService;
 import com.dulich.ticketmanagement.service.CustomerBookingService;
+import com.dulich.ticketmanagement.service.CustomerTransactionService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,11 +25,14 @@ public class CustomerController {
     private final CustomerBookingService bookings;
     private final BookingAccess bookingAccess;
     private final BookingPageService bookingPages;
+    private final CustomerTransactionService transactions;
 
-    public CustomerController(CustomerBookingService bookings, BookingAccess bookingAccess, BookingPageService bookingPages) {
+    public CustomerController(CustomerBookingService bookings, BookingAccess bookingAccess, BookingPageService bookingPages,
+                              CustomerTransactionService transactions) {
         this.bookings = bookings;
         this.bookingAccess = bookingAccess;
         this.bookingPages = bookingPages;
+        this.transactions = transactions;
     }
 
     @GetMapping
@@ -43,6 +47,16 @@ public class CustomerController {
         model.addAttribute("holdingCount", summary.holdingCount());
 
         return "customer/my_bookings";
+    }
+
+    @GetMapping("/transactions")
+    public String showTransactions(@RequestParam(defaultValue = "false") boolean exchanges,
+                                   @RequestParam(defaultValue = "0") int page, Model model) {
+        User currentUser = bookingAccess.currentUser();
+        model.addAttribute("exchanges", exchanges);
+        model.addAttribute("history", exchanges ? transactions.exchanges(currentUser, page)
+                : transactions.payments(currentUser, page));
+        return "customer/transaction_history";
     }
 
     @GetMapping("/lookup")

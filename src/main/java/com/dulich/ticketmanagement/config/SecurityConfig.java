@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/appointments", "/consultations").hasAnyAuthority("ROLE_OPERATOR", "ROLE_AGENT", "ROLE_ADMIN")
 
                 // 7. Khu vực tra cứu đơn cá nhân
+                .requestMatchers("/my-bookings/transactions").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT")
                 .requestMatchers("/my-bookings/**").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT", "ROLE_OPERATOR", "ROLE_ADMIN")
 
                 // 8. Quản trị hệ thống (Chỉ ROLE_ADMIN)

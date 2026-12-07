@@ -8,10 +8,18 @@ import com.dulich.ticketmanagement.exception.BusinessException;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.List;
 import java.util.Locale;
 
 public final class PassengerDetails {
+    public static final List<PassengerType> BOOKABLE_TYPES =
+            List.of(PassengerType.ADULT, PassengerType.CHILD, PassengerType.INFANT);
+
     private PassengerDetails() {}
+
+    public static boolean isBookableType(PassengerType type) {
+        return type != null && BOOKABLE_TYPES.contains(type);
+    }
 
     public static void validate(PassengerDto passenger, LocalDate departure, LocalDate today) {
         validate(passenger, departure, today, TransportType.AIR);
@@ -27,8 +35,8 @@ public final class PassengerDetails {
         if (passenger.getTitle() == null || passenger.getBirthDate() == null || passenger.getBirthDate().isAfter(today)) {
             throw new BusinessException("Vui lòng chọn giới tính và nhập ngày sinh không sau hôm nay.");
         }
-        if (passenger.getPassengerType() == null) {
-            throw new BusinessException("Vui lòng chọn đối tượng hành khách.");
+        if (!isBookableType(passenger.getPassengerType())) {
+            throw new BusinessException("Vui lòng chọn người lớn, trẻ em hoặc em bé cho đơn vé mới.");
         }
         if (!matchesAge(passenger.getPassengerType(), passenger.getBirthDate(), departure, transport)) {
             throw new BusinessException("Đối tượng của " + name + " không khớp với tuổi vào ngày khởi hành.");

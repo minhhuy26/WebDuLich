@@ -91,3 +91,9 @@ ts	id	event	commit	hash	note	result
 2026-12-02T09:01:15Z	controller-service-layer	sync	03940a3	aa594363088bd3f0	Checked all controller source files against direct persistence dependencies, including the Spring JdbcTemplate previously used by newsletter.	holds
 2026-12-02T09:02:18Z	booking-contact-phone	run	03940a3	a8084cc2c0bcfa91	exit 0, 33.6 s	holds
 2026-12-02T09:02:52Z	booking-contact-phone	sync	03940a3	a8084cc2c0bcfa91	Tested the final phone format on SQL Server, including international, dotted, parenthesized, and malformed inputs without inventory side effects.	holds
+2026-12-07T07:24:40Z	booking-party-nine-plus-nine	add	ea09032	57d0a4ec9b5c5221	An Air or Train booking has up to nine non-infants and up to nine infants, including Train infants with their own seat.	unchecked
+2026-12-07T07:24:40Z	new-train-fare-types	add	ea09032	1a4b534fde0eb86e	New train bookings reject STUDENT and SENIOR; legacy age checks and fare calculation preserve issued tickets.	unchecked
+2026-12-07T07:24:41Z	customer-transaction-owner	add	ea09032	1e3ca598c1645c5a	The signed-in customer reads only payments and issued ticket replacements on their own bookings, including exchanges with no price difference.	unchecked
+2026-12-07T07:24:41Z	booking-party-nine-plus-nine	run	ea09032	57d0a4ec9b5c5221	exit 0, 17.2 s	holds
+2026-12-07T07:24:59Z	new-train-fare-types	run	ea09032	1a4b534fde0eb86e	exit 0, 4.2 s	holds
+2026-12-07T07:25:03Z	customer-transaction-owner	run	ea09032	1e3ca598c1645c5a	exit 0, 17.4 s	holds

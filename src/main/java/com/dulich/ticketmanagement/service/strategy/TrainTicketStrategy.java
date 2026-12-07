@@ -20,8 +20,7 @@ import java.util.List;
  * - Phí bảo hiểm hành khách đường sắt: 10.000đ/vé.
  * - Chính sách ưu tiên đối tượng:
  *   + Trẻ em: giảm 25% giá vé.
- *   + Học sinh / Sinh viên: giảm 10% giá vé.
- *   + Người cao tuổi (>= 60 tuổi): giảm 15% giá vé.
+ *   + Giữ cách tính giá sinh viên và người cao tuổi khi đổi vé đã bán theo chính sách cũ.
  * - Validation: Điểm ga đi và ga đến không được trùng nhau; phải đặt trước tối thiểu 30 phút.
  * - Hủy vé: trước >= 24h phí 10%, từ 4h - 24h phí 20%, < 4h phí 30%, sau giờ chạy không hoàn trả.
  */
@@ -117,6 +116,6 @@ public class TrainTicketStrategy implements TicketStrategy {
 
     @Override
     public String getPolicyDescription() {
-        return "Quy định Đường sắt: Bảo hiểm 10k/vé. Sinh viên -10%, Người cao tuổi -15%, Trẻ em -25%. Hủy >=24h phí 10%, 4-24h phí 20%.";
+        return "Quy định Đường sắt: Bảo hiểm 10k/vé. Trẻ em giảm 25%. Hủy >=24h phí 10%, 4-24h phí 20%.";
     }
 }

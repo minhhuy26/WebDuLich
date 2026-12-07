@@ -35,7 +35,6 @@ public class DraftTripChangeService {
 
     public Choices alternatives(ReservationRequestDto booking, DraftTripChoiceRequest choice) {
         var people = booking.getPassengers();
-        TripInventory.checkPartySize(people.size());
         if (choice.tripLeg() < 0 || choice.tripLeg() > 1 || choice.tripPassenger() < 0 || choice.tripPassenger() >= people.size()
                 || booking.getTicketId() == null || (choice.tripLeg() == 1 && booking.getReturnTicketId() == null)) {
             throw new BusinessException("Vui lòng chọn đúng hành khách và chiều cần đổi.");
@@ -45,7 +44,8 @@ public class DraftTripChangeService {
         var type = outbound.getTransportType();
         var departure = outbound.getEffectiveDepartureTime().toLocalDate();
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        if (people.stream().anyMatch(person -> !PassengerDetails.matchesAge(person.getPassengerType(), person.getBirthDate(), departure, type)
+        if (people.stream().anyMatch(person -> !PassengerDetails.isBookableType(person.getPassengerType())
+                || !PassengerDetails.matchesAge(person.getPassengerType(), person.getBirthDate(), departure, type)
                 || person.getBirthDate().isAfter(today))) {
             throw new BusinessException("Nhập đúng ngày sinh và đối tượng của từng hành khách để tìm chuyến thay thế.");
         }

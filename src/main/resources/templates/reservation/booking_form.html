@@ -23,7 +23,7 @@
         <p id="checkout-trip-alternatives" th:if="${tripChanged}" class="alert alert-success" role="status"
            th:text="${fareAlternativeApplied ? 'Đã đổi hạng vé cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.' : 'Đã chọn chuyến thay thế cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.'}"></p>
         <form id="checkoutForm" class="checkout-grid" method="post" th:action="@{/reservations/book}" th:object="${bookingRequest}"
-              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType},data-max-passengers=${maxPassengers},data-minimum-solo-age=${minimumSoloAge},data-solo-age-message=${soloAgeMessage}">
+              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType},data-max-passengers=${maxPassengers},data-max-infants=${maxInfants},data-minimum-solo-age=${minimumSoloAge},data-solo-age-message=${soloAgeMessage}">
             <input type="hidden" th:field="*{ticketId}">
             <input type="hidden" th:field="*{requestKey}">
             <input type="hidden" th:field="*{returnTicketId}">
@@ -98,7 +98,7 @@
                     <div class="checkout-passenger" th:each="p, i : *{passengers}" th:data-passenger="${i.index}" th:with="path=|passengers[${i.index}]|">
                         <div class="checkout-passenger-heading">
                             <h3 th:text="|Hành khách ${i.count}|">Hành khách 1</h3>
-                            <button type="button" class="checkout-party-link" data-remove-shared hidden>Bỏ trẻ đi chung chỗ</button>
+                            <button type="button" class="checkout-party-link" data-remove-shared hidden>Bỏ em bé</button>
                         </div>
                         <div class="checkout-input-grid">
                             <div class="checkout-field checkout-full">
@@ -177,7 +177,7 @@
                             </div>
                         </div>
                     </div>
-                    <button type="button" class="checkout-party-link checkout-add-shared" data-add-shared hidden>+ Thêm trẻ đi chung chỗ</button>
+                    <button type="button" class="checkout-party-link checkout-add-shared" data-add-shared hidden>+ Thêm em bé</button>
                 </section>
             </div>
             <aside class="checkout-panel checkout-summary" aria-labelledby="trip-heading">
