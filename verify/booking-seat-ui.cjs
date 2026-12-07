@@ -61,7 +61,9 @@ async function main() {
     assert.equal(await birth(1).getAttribute('aria-invalid'), 'true');
     assert.equal(await passenger(1).locator('.pax-birth').inputValue(), '');
     await birth(0).fill(yearsBefore(69));
-    await type(0).selectOption('SENIOR');
+    assert.equal(await type(0).inputValue(), 'ADULT');
+    assert.deepEqual(await type(0).locator('option').evaluateAll(options =>
+      options.map(option => option.value).filter(Boolean)), ['ADULT', 'CHILD', 'INFANT']);
     await birth(1).fill(yearsBefore(4));
     assert.equal(await type(1).inputValue(), 'INFANT');
     assert.equal(await passenger(1).locator('.pax-paper').getAttribute('required'), null);
@@ -71,7 +73,7 @@ async function main() {
     assert.equal(await type(1).inputValue(), 'CHILD');
     assert.equal(await passenger(1).locator('.pax-birth').inputValue(), iso(new Date(day.getFullYear() - 6, day.getMonth(), day.getDate(), 12)));
     assert.equal(await seat(1).isEnabled(), true);
-    assert.match(await page.locator('[data-price="base"]').innerText(), /928\.000/);
+    assert.match(await page.locator('[data-price="base"]').innerText(), /1\.015\.000/);
     assert.equal(await page.locator('[data-price="baggage"]').count(), 0);
     assert.equal(await page.locator('.checkout-transport').innerText(), 'Tàu hỏa');
     assert.equal(await page.locator('.checkout-trip-times time').count(), 2);
@@ -103,7 +105,7 @@ async function main() {
     assert.equal(await taken.locator('small').innerText(), 'HK1');
     await dialog.locator('[data-seat="Toa 2 - Ghế 3"]').click();
     await confirm.click();
-    assert.match(await page.locator('#dynamicTotalAmount').innerText(), /948\.000/);
+    assert.match(await page.locator('#dynamicTotalAmount').innerText(), /1\.035\.000/);
 
     await checkout(page, 'AIR', 2);
     await seat(0).click();

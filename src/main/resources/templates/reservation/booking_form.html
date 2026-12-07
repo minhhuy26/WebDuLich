@@ -98,7 +98,8 @@
                     <div class="checkout-passenger" th:each="p, i : *{passengers}" th:data-passenger="${i.index}" th:with="path=|passengers[${i.index}]|">
                         <div class="checkout-passenger-heading">
                             <h3 th:text="|Hành khách ${i.count}|">Hành khách 1</h3>
-                            <button type="button" class="checkout-party-link" data-remove-shared hidden>Bỏ em bé</button>
+                            <button type="button" class="checkout-party-link" data-remove-shared hidden
+                                    th:text="${ticket.transportType.name() == 'TRAIN' ? 'Bỏ trẻ nhỏ' : 'Bỏ em bé'}"></button>
                         </div>
                         <div class="checkout-input-grid">
                             <div class="checkout-field checkout-full">
@@ -177,7 +178,8 @@
                             </div>
                         </div>
                     </div>
-                    <button type="button" class="checkout-party-link checkout-add-shared" data-add-shared hidden>+ Thêm em bé</button>
+                    <button type="button" class="checkout-party-link checkout-add-shared" data-add-shared hidden
+                            th:text="${ticket.transportType.name() == 'TRAIN' ? '+ Thêm trẻ nhỏ' : '+ Thêm em bé'}"></button>
                 </section>
             </div>
             <aside class="checkout-panel checkout-summary" aria-labelledby="trip-heading">

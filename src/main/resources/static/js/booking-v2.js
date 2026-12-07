@@ -27,6 +27,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     template.dataset.seatInventory, readSeatInventory(template)
   ]));
   const isAir = form.dataset.transport === 'AIR';
+  const infantLabel = isAir ? 'em bé' : 'trẻ nhỏ';
   const dialog = document.querySelector('#seatDialog');
   const map = dialog.querySelector('[data-seat-map]');
   const confirmSeat = dialog.querySelector('[data-seat-confirm]');
@@ -480,7 +481,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     }
     const note = form.querySelector('[data-total-note]');
     if (!validPartySize) {
-      note.textContent = `Mỗi đơn cần từ 1 đến ${maxPassengers} người lớn hoặc trẻ em và tối đa ${maxInfants} em bé.`;
+      note.textContent = `Mỗi đơn cần từ 1 đến ${maxPassengers} người lớn hoặc trẻ em và tối đa ${maxInfants} ${infantLabel}.`;
     } else if (!enoughSeats) {
       note.textContent = 'Chuyến không còn đủ chỗ riêng cho các hành khách đã khai. Vui lòng chọn chuyến khác.';
     } else {
@@ -516,7 +517,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
         : 'Mọi hành khách đi cùng hạng vé đã chọn trên từng chặng.';
     }
     partySeats.querySelector('[data-party-count]').textContent =
-      `${cards.length - infants}/${maxPassengers} hành khách · ${infants}/${maxInfants} em bé · ${cards.length - shared} chỗ riêng`;
+      `${cards.length - infants}/${maxPassengers} người lớn và trẻ em · ${infants}/${maxInfants} ${infantLabel} · ${cards.length - shared} chỗ riêng`;
     addShared.disabled = unavailable || infants >= maxInfants || infants === cards.length;
     const catalogUrl = new URL(backToCatalog.href);
     catalogUrl.searchParams.set('passengers', Math.min(maxPassengers, Math.max(1, cards.length - infants)));
