@@ -60,7 +60,9 @@ public class DraftTripChangeService {
         if (child.shared() || child.companion() == null) throw new BusinessException("Vui lòng chọn trẻ có chỗ riêng và người đi kèm.");
         boolean returning = choice.tripLeg() == 1;
         TripSeat current = returning ? inbound : outbound;
-        var trips = planner.alternatives(current, returning ? outbound : inbound, returning, party, child.key());
+        int discountRate = BookingDiscount.rate(inbound != null, PassengerParty.seatCount(people, type));
+        var trips = planner.alternatives(current, returning ? outbound : inbound, returning, party, child.key()).stream()
+                .map(plan -> plan.withDiscount(discountRate)).toList();
         if (!trips.isEmpty()) return new Choices(trips, List.of());
 
         var inventory = TripInventory.canonicalSeats(seats.findCabins(List.of(current.getTrip().getId())));
@@ -76,8 +78,9 @@ public class DraftTripChangeService {
         if (canKeepCurrentFare(child, inventory, currentFare, assigned)) {
             throw new BusinessException("Hạng hiện tại đã có chỗ liền nhau. Vui lòng xem lại sơ đồ.");
         }
-        BigDecimal original = currentTotal(current, party, assigned);
+        BigDecimal original = currentTotal(current, party, assigned, discountRate);
         var fares = planner.otherFares(current, party, child.key(), inventory, false).stream()
+                .map(plan -> plan.withDiscount(discountRate))
                 .map(plan -> new FareChoice(plan, original == null ? null : plan.total().subtract(original))).toList();
         return new Choices(trips, fares);
     }
@@ -93,13 +96,14 @@ public class DraftTripChangeService {
                 || open.stream().anyMatch(first -> open.stream().anyMatch(second -> SeatProximity.adjacent(positions, first, second)));
     }
 
-    private BigDecimal currentTotal(TripSeat current, List<AdjacentTripPlanner.Member> party, Map<Integer, TripSeat> assigned) {
+    private BigDecimal currentTotal(TripSeat current, List<AdjacentTripPlanner.Member> party,
+                                    Map<Integer, TripSeat> assigned, int discountRate) {
         if (assigned.size() != party.stream().filter(member -> !member.shared()).count()
                 || assigned.values().stream().map(TripSeat::getId).distinct().count() != assigned.size()) return null;
         var strategy = strategies.getStrategy(current.getTransportType());
         return party.stream().map(member -> {
             TripSeat seat = assigned.get(member.shared() ? member.companion() : member.key());
-            return AdjacentTripPlanner.quotedFare(member, seat, strategy).total();
+            return AdjacentTripPlanner.quotedFare(member, seat, strategy).withDiscount(discountRate).total();
         }).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

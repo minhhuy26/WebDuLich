@@ -22,6 +22,8 @@ Quy tắc áp dụng cho toàn bộ mã nguồn, giao diện, cơ sở dữ li�
 
 **Thanh toán được chủ dự án chốt ngày 03/12/2026:** tiếp tục dùng **thanh toán giả lập**, không tích hợp gateway thật/Sandbox trong đợt sửa này. Đây là lựa chọn trực tiếp của chủ dự án cho bước Gateway API trong PDF trang 10; giữ các yêu cầu giao dịch, trạng thái, trả chỗ, ghi nhận thanh toán và QR. Giao diện/tài liệu phải ghi đúng là mô phỏng, không tuyên bố đã kết nối gateway hoặc hãng vận tải thật. Không tự đổi quyết định này hoặc ghi đè PDF gốc.
 
+**Hủy vé được chủ dự án chốt ngày 07/12/2026:** khách gửi yêu cầu theo từng vé đã thanh toán và Admin duyệt trước khi hệ thống nhả ghế và ghi hoàn tiền mô phỏng. Đây là luồng hủy sau xác nhận được bổ sung theo quyết định của chủ dự án. Khi khách chọn hủy chiều đi của vé khứ hồi, khách có thể đổi chuyến đi trước hoặc xác nhận hủy cả hai chiều còn hiệu lực của chính hành khách đó. Đơn đang giữ chỗ tiếp tục hủy trực tiếp và tự hủy khi hết hạn.
+
 **Thiết kế đã chốt ngày 03/12/2026:** chủ dự án đồng ý triển khai 10 bảng `NguoiDung`, `ChuyenDi`, `ChoChuyen`, `DonDatCho`, `HanhKhachDatCho`, `Ve`, `GiaoDich`, `LichLamViecTuVan`, `LichHenTuVan`, `QuyTacGiaVe`. Chi tiết tại [docs/DB10.md](docs/DB10.md). Tách kho chỗ khỏi lịch sử vé, dùng chung hành khách cho hai chiều, gộp phê duyệt vào đơn và thống nhất lịch hẹn. Mọi chuyển đổi phải sao lưu, thử trên bản phục hồi riêng, đối chiếu dữ liệu và giữ lịch sử cũ; không chạy script reset hoặc seed đè dữ liệu thật. `sysdiagrams` là bảng công cụ SQL Server, không phải bảng nghiệp vụ thứ 11.
 
 1. Đọc quy tắc này và đối chiếu các trang PDF liên quan trước khi sửa. Đọc sơ đồ trong PDF nếu thay đổi kiến trúc hoặc luồng nghiệp vụ.

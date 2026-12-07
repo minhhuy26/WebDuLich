@@ -64,6 +64,67 @@ class RoundTripBookingTest {
     private RequestPostProcessor traveler() {
         return user("booking-test").roles("TRAVELER");
     }
+
+    private RequestPostProcessor cancellationAdmin() {
+        if (users.findByUsername("cancel-admin").isEmpty()) {
+            users.save(new User("cancel-admin", "test-only", "Cancellation Admin", "cancel-admin@example.invalid",
+                    "0900000068", UserRole.ROLE_ADMIN));
+        }
+        return user("cancel-admin").roles("ADMIN");
+    }
+
+    @org.junit.jupiter.api.Test
+    void changingHeldOutboundKeepsTheReturnAndDoesNotIssueTicketsOrExtendTheHold() throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(10).atTime(8, 0);
+        TripSeat outbound = seat(TransportType.TRAIN, "HELD-GO", departure, "Round A", "Round B", "01");
+        TripSeat returning = seat(TransportType.TRAIN, "HELD-BACK", departure.plusDays(4), "Round B", "Round A", "01");
+        TripSeat replacement = seat(TransportType.TRAIN, "HELD-NEW", departure.plusDays(1), "Round A", "Round B", "01");
+        String total = singleSeatQuote(outbound).add(singleSeatQuote(returning)).toPlainString();
+        String paymentStep = mvc.perform(postSingleSeat(outbound, new MockHttpSession())
+                        .param("returnTicketId", returning.getId().toString()).param("roundTrip", "true")
+                        .param("returnDate", returning.getDepartureTime().toLocalDate().toString())
+                        .param("passengers[0].returnSeatNumber", returning.getSeatNumber())
+                        .with(request -> { request.setParameter("quotedTotal", total); return request; }))
+                .andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(paymentStep);
+        String code = paymentStep.split("/")[2];
+        Reservation original = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        LocalDateTime deadline = original.getPaymentDeadline();
+        var oldTicket = original.getTickets().stream().filter(ticket -> !ticket.getReturning()).findFirst().orElseThrow();
+        mvc.perform(get("/reservations/" + code + "/cancel").with(traveler()).param("ticketId", oldTicket.getId().toString()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Đổi chuyến chiều đi")));
+        var quote = reservationService.quoteExchange(code, false, replacement.getId());
+        assertTrue(quote.holding());
+        assertEquals(0, quote.fee().signum());
+        mvc.perform(post("/reservations/" + code + "/exchange").with(traveler()).with(csrf())
+                        .param("returning", "false").param("replacementId", replacement.getId().toString())
+                        .param("previousSeatId", outbound.getId().toString()).param("quoteVersion", quote.reviewVersion())
+                        .param("quotedAdjustment", quote.adjustment().toPlainString()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(paymentStep))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+        Reservation changed = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(ReservationStatus.CREATED, changed.getStatus());
+        assertEquals(deadline, changed.getPaymentDeadline());
+        assertEquals(2, changed.getTickets().size());
+        assertTrue(changed.getTickets().stream().allMatch(ticket -> ticket.getStatus() == TicketStatus.HELD
+                && ticket.getTicketCode() == null && ticket.getQrCodeData() == null));
+        assertEquals(java.util.Set.of(replacement.getId(), returning.getId()),
+                changed.getTickets().stream().map(ticket -> ticket.getSeat().getId()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(outbound.getId()).orElseThrow().getStatus());
+        assertTrue(payments.findByReservationIdOrderByTransactionTimeDesc(changed.getId()).isEmpty());
+        var heldOutbound = changed.getTickets().stream().filter(ticket -> !ticket.getReturning()).findFirst().orElseThrow();
+        var heldReturn = changed.getTickets().stream().filter(Ticket::getReturning).findFirst().orElseThrow();
+        assertEquals(2, reservationService.quoteTicketCancellation(changed, heldOutbound.getId()).lines().size());
+        var cancelReturn = reservationService.quoteTicketCancellation(changed, heldReturn.getId());
+        assertEquals(1, cancelReturn.lines().size());
+        assertFalse(reservationService.cancelTicket(code, heldReturn.getId(), cancelReturn.version(), null));
+        em.flush();
+        em.clear();
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(returning.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(replacement.getId()).orElseThrow().getStatus());
+    }
     @Autowired TripSeatRepository tickets;
     @Autowired TicketStrategyFactory strategies;
     @Autowired ReservationRepository reservations;
@@ -178,7 +239,7 @@ class RoundTripBookingTest {
                 .param("departurePlace","Test A").param("arrivalPlace","Test B").param("vehicleCode","TEST-OUT")
                 .param("departureDate",time.toLocalDate().toString()).param("customerName","Demo")
                 .param("customerPhone","0900000000").param("customerEmail","demo@example.invalid")
-                .param("quotedTotal", type == TransportType.AIR ? "2230000" : "1790000");
+                .param("quotedTotal", type == TransportType.AIR ? "2142500" : "1702500");
         for (int i = 0; i < 2; i++) {
             String key = "passengers[" + i + "].";
             posted.param(key + "fullName", i == 0 ? "Demo Mot" : "Demo Hai").param(key + "idCard","001200001234")
@@ -208,7 +269,8 @@ class RoundTripBookingTest {
         Reservation order = reservations.findByBookingCodeWithTickets(code).orElseThrow();
         assertEquals(4, order.getTickets().size());
         assertEquals(2, order.getPassengerCount());
-        assertEquals(0, order.getTotalAmount().compareTo(BigDecimal.valueOf(type == TransportType.AIR ? 2230000 : 1790000)));
+        assertEquals(5, order.getDiscountRate());
+        assertEquals(0, order.getTotalAmount().compareTo(BigDecimal.valueOf(type == TransportType.AIR ? 2142500 : 1702500)));
         var reviewResult = mvc.perform(get(paymentStep).session(guest).with(traveler())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-countdown-target=")))
                 .andExpect(content().string(containsString("Xác nhận và thanh toán")))
@@ -216,9 +278,9 @@ class RoundTripBookingTest {
                 .andExpect(content().string(containsString("id=\"payment-inbound\"")))
                 .andExpect(content().string(containsString("data-payment-passenger-price=\"base\">500.000 đ")))
                 .andExpect(content().string(containsString("data-payment-leg-total=\"outbound\">" +
-                        (type == TransportType.AIR ? "1.115.000 đ" : "895.000 đ"))))
+                        (type == TransportType.AIR ? "1.071.250 đ" : "851.250 đ"))))
                 .andExpect(content().string(containsString("data-payment-leg-total=\"inbound\">" +
-                        (type == TransportType.AIR ? "1.115.000 đ" : "895.000 đ"))))
+                        (type == TransportType.AIR ? "1.071.250 đ" : "851.250 đ"))))
                 .andExpect(content().string(containsString("Tổng thanh toán cả nhóm")))
                 .andExpect(content().string(containsString("data-payment-seat-warning=\"inbound\"")))
                 .andExpect(content().string(containsString("data-warning-message>Chiều về · DEMO HAI ("
@@ -238,7 +300,9 @@ class RoundTripBookingTest {
             assertNull(leg.tickets().get(1).sharedSeatNumber());
         }
         assertNotEquals(review.legs().get(0).tickets().get(0).fareLabel(), review.legs().get(1).tickets().get(0).fareLabel());
-        assertEquals(0, order.getTotalAmount().compareTo(review.base().add(review.service()).add(review.seat()).add(review.baggage())));
+        assertEquals(0, review.discount().compareTo(BigDecimal.valueOf(87500)));
+        assertEquals(0, order.getTotalAmount().compareTo(
+                review.base().add(review.service()).add(review.seat()).add(review.baggage()).subtract(review.discount())));
         assertEquals(0, review.recordedDifference().signum());
         mvc.perform(get("/my-bookings").session(guest).with(traveler())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-booking-status=\"CREATED\"")))
@@ -300,7 +364,7 @@ class RoundTripBookingTest {
                 .andExpect(content().string(containsString("data-booking-action=\"exchange-return\"")))
                 .andExpect(content().string(containsString("data-booking-action=\"print\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-booking-action=\"exchange-out\""))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-booking-action=\"cancel\""))));
+                .andExpect(content().string(containsString("data-booking-action=\"cancel\"")));
         revisedOutbound.setScheduleChange(null, null);
         em.flush();
         var other = new MockHttpSession();
@@ -331,26 +395,53 @@ class RoundTripBookingTest {
                 .andExpect(redirectedUrl("/my-bookings/lookup?code=" + code));
         mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()))
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail + "/cancel"));
-        var preview = mvc.perform(get(detail + "/cancel").session(guest).with(traveler()))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("Điều kiện hủy")))
-                .andExpect(content().string(containsString("Hủy cả hai chiều")))
-                .andExpect(content().string(containsString("Số tiền hoàn mô phỏng"))).andReturn();
-        var quote = (com.dulich.ticketmanagement.service.CancellationQuote) preview.getModelAndView().getModel().get("quote");
-        assertEquals(10, quote.charge().percent());
-        assertEquals(0, order.getTotalAmount().compareTo(quote.fee().add(quote.refund())));
+        var childOutTicket = issued.stream().filter(t -> !t.getReturning() && t.getPassengerType() == PassengerType.CHILD)
+                .findFirst().orElseThrow();
+        String childId = childOutTicket.getId().toString();
+        var preview = mvc.perform(get(detail + "/cancel").session(guest).with(traveler()).param("ticketId", childId))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Gửi yêu cầu hủy cả hai chiều")))
+                .andExpect(content().string(containsString("Đổi chuyến chiều đi")))
+                .andExpect(content().string(containsString("Tiền hoàn mô phỏng dự kiến"))).andReturn();
+        var quote = (com.dulich.ticketmanagement.service.TicketCancellationQuote) preview.getModelAndView().getModel().get("ticketQuote");
+        assertEquals(2, quote.lines().size());
         revisedOutbound.setScheduleChange(LocalDateTime.now().plusHours(2), "Cập nhật giờ khởi hành");
         em.flush();
-        mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()).param("quoteVersion", quote.reviewVersion()))
-                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail + "/cancel"))
+        mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()).param("ticketId", childId)
+                        .param("quoteVersion", quote.version()).param("reason", "Đổi kế hoạch"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail + "/cancel?ticketId=" + childId))
                 .andExpect(flash().attributeExists("errorMessage"));
         assertEquals(ReservationStatus.CONFIRMED, reservations.findByBookingCode(code).orElseThrow().getStatus());
         assertEquals(TicketStatus.ISSUED, tickets.findById(out.getId()).orElseThrow().getStatus());
         revisedOutbound.setScheduleChange(null, null);
         em.flush();
-        for (int attempt = 0; attempt < 2; attempt++) {
-            mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()).param("quoteVersion", quote.reviewVersion()))
-                    .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail));
-        }
+        mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()).param("ticketId", childId)
+                        .param("quoteVersion", quote.version()).param("reason", "Đổi kế hoạch"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail)).andExpect(flash().attributeExists("successMessage"));
+        assertEquals(1, payments.findByReservationIdOrderByTransactionTimeDesc(order.getId()).size());
+        assertTrue(issued.stream().allMatch(t -> t.getStatus() == TicketStatus.ISSUED));
+        mvc.perform(get(detail).with(traveler())).andExpect(content().string(containsString("Chờ duyệt hủy")));
+        var pending = reservationService.pendingTicketCancellations().get(0);
+        assertEquals(2, pending.tickets().size());
+        String decision = "/admin/ticket-cancellations/" + code + "/" + pending.key();
+        mvc.perform(post(decision).with(user("operator").roles("OPERATOR")).with(csrf()).param("approve", "true"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/ticket-cancellations").with(cancellationAdmin())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đổi kế hoạch")));
+        mvc.perform(post(decision).with(cancellationAdmin()).with(csrf()).param("approve", "true"))
+                .andExpect(status().isSeeOther()).andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(post(decision).with(cancellationAdmin()).with(csrf()).param("approve", "true"))
+                .andExpect(flash().attributeExists("errorMessage"));
+        Reservation afterChild = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(ReservationStatus.CONFIRMED, afterChild.getStatus());
+        assertEquals(2, afterChild.getTickets().size());
+        assertTrue(afterChild.getTickets().stream().allMatch(t -> t.getPassengerType() == PassengerType.ADULT));
+        var adult = afterChild.getTickets().stream().filter(t -> !t.getReturning()).findFirst().orElseThrow();
+        var adultCancelQuote = reservationService.quoteTicketCancellation(afterChild, adult.getId());
+        reservationService.cancelTicket(code, adult.getId(), adultCancelQuote.version(), "Không tiếp tục chuyến đi");
+        var lastRequest = reservationService.pendingTicketCancellations().get(0);
+        mvc.perform(post("/admin/ticket-cancellations/" + code + "/" + lastRequest.key()).with(cancellationAdmin())
+                        .with(csrf()).param("approve", "true"))
+                .andExpect(flash().attributeExists("successMessage"));
         mvc.perform(get(detail).session(guest).with(traveler())).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-issued-ticket"))))
                 .andExpect(content().string(containsString("Lịch sử vé của đơn")));
@@ -371,11 +462,11 @@ class RoundTripBookingTest {
         }
         var refunds = payments.findByReservationIdOrderByTransactionTimeDesc(order.getId()).stream()
                 .filter(transaction -> transaction.getPaymentStatus() == PaymentStatus.REFUNDED).toList();
-        assertEquals(1, refunds.size());
-        var refund = refunds.get(0);
-        assertEquals(0, quote.refund().compareTo(refund.getAmount()));
-        assertTrue(refund.getPaymentCode().startsWith("DEMO-REFUND-"));
-        assertEquals(PaymentMethod.VNPAY, refund.getPaymentMethod());
+        assertEquals(2, refunds.size());
+        assertEquals(0, quote.refund().add(adultCancelQuote.refund()).compareTo(
+                refunds.stream().map(t -> t.getAmount()).reduce(BigDecimal.ZERO, BigDecimal::add)));
+        assertTrue(refunds.stream().allMatch(refund -> refund.getPaymentCode().startsWith("DEMO-REFUND-")
+                && refund.getPaymentMethod() == PaymentMethod.VNPAY));
     }
 
     @ParameterizedTest
@@ -396,10 +487,10 @@ class RoundTripBookingTest {
         em.flush();
 
         var strategy = strategies.getStrategy(type);
-        BigDecimal before = quote(out, false, 0).add(quote(back, false, 0))
-                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total());
-        BigDecimal changedFare = BookingFare.quote(nearby, PassengerType.CHILD, false, 0, strategy).total();
+        BigDecimal before = roundTripAdultFare(out, false).add(roundTripAdultFare(back, false))
+                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total());
+        BigDecimal changedFare = BookingFare.quote(nearby, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total();
         MockHttpSession session = new MockHttpSession();
         String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
                         .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
@@ -497,10 +588,10 @@ class RoundTripBookingTest {
         em.flush();
 
         var strategy = strategies.getStrategy(type);
-        var oldLeg = quote(back, false, 0).add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.sharedSeat(back, strategy).total());
-        var before = oldLeg.add(quote(out, false, 0)).add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.sharedSeat(out, strategy).total());
+        var oldLeg = roundTripAdultFare(back, false).add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.sharedSeat(back, strategy).withDiscount(5).total());
+        var before = oldLeg.add(roundTripAdultFare(out, false)).add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.sharedSeat(out, strategy).withDiscount(5).total());
         MockHttpSession session = new MockHttpSession();
         String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
                         .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
@@ -602,10 +693,10 @@ class RoundTripBookingTest {
         em.flush();
 
         var strategy = strategies.getStrategy(type);
-        var oldTotal = quote(out, false, 0).add(quote(back, false, 0))
-                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.sharedSeat(out, strategy).total()).add(BookingFare.sharedSeat(back, strategy).total());
+        var oldTotal = roundTripAdultFare(out, false).add(roundTripAdultFare(back, false))
+                .add(BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.sharedSeat(out, strategy).withDiscount(5).total()).add(BookingFare.sharedSeat(back, strategy).withDiscount(5).total());
         MockHttpSession session = new MockHttpSession();
         var draft = postSingleSeat(out, session, "0900000000", out.getSeatNumber())
                 .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
@@ -691,11 +782,11 @@ class RoundTripBookingTest {
         second.setBasePrice(new BigDecimal("620000"));
         em.flush();
         var strategy = strategies.getStrategy(type);
-        var childOutFare = BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).total();
-        var childBackFare = BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).total();
-        var sharedBack = BookingFare.sharedSeat(back, strategy).total();
-        var oldBackTotal = quote(back, false, 0).add(childBackFare).add(sharedBack);
-        var before = quote(out, false, 0).add(childOutFare).add(BookingFare.sharedSeat(out, strategy).total()).add(oldBackTotal);
+        var childOutFare = BookingFare.quote(outChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total();
+        var childBackFare = BookingFare.quote(backChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total();
+        var sharedBack = BookingFare.sharedSeat(back, strategy).withDiscount(5).total();
+        var oldBackTotal = roundTripAdultFare(back, false).add(childBackFare).add(sharedBack);
+        var before = roundTripAdultFare(out, false).add(childOutFare).add(BookingFare.sharedSeat(out, strategy).withDiscount(5).total()).add(oldBackTotal);
         MockHttpSession session = new MockHttpSession();
         String step = mvc.perform(postSingleSeat(out, session, "0900000000", out.getSeatNumber())
                         .param("roundTrip", "true").param("returnTicketId", back.getId().toString())
@@ -729,8 +820,8 @@ class RoundTripBookingTest {
         assertEquals(java.util.Set.of(first.getId(), second.getId()), java.util.Set.of(pair.childId(), pair.companionId()));
         TripSeat newAdult = tickets.findById(pair.companionId()).orElseThrow();
         TripSeat newChild = tickets.findById(pair.childId()).orElseThrow();
-        BigDecimal newFare = quote(newAdult, false, 0).add(BookingFare.quote(newChild, PassengerType.CHILD, false, 0, strategy).total())
-                .add(BookingFare.sharedSeat(newAdult, strategy).total());
+        BigDecimal newFare = roundTripAdultFare(newAdult, false).add(BookingFare.quote(newChild, PassengerType.CHILD, false, 0, strategy).withDiscount(5).total())
+                .add(BookingFare.sharedSeat(newAdult, strategy).withDiscount(5).total());
         assertEquals(0, pair.fare().compareTo(newFare));
         assertEquals(0, pair.groupTotal().compareTo(before.subtract(oldBackTotal).add(newFare)));
 
@@ -782,8 +873,8 @@ class RoundTripBookingTest {
         TripSeat inbound = seat(type, "SHARED-BACK", departure.plusDays(2), "Demo B", "Demo A", "04");
         MockHttpSession session = new MockHttpSession();
         var strategy = strategies.getStrategy(type);
-        BigDecimal total = quote(outbound, false, 0).add(quote(inbound, false, 0))
-                .add(BookingFare.sharedSeat(outbound, strategy).total()).add(BookingFare.sharedSeat(inbound, strategy).total());
+        BigDecimal total = roundTripAdultFare(outbound, false).add(roundTripAdultFare(inbound, false))
+                .add(BookingFare.sharedSeat(outbound, strategy).withDiscount(5).total()).add(BookingFare.sharedSeat(inbound, strategy).withDiscount(5).total());
         String paymentStep = mvc.perform(postSingleSeat(outbound, session, "0900000000", "01")
                         .param("roundTrip", "true").param("returnTicketId", inbound.getId().toString())
                         .param("returnDate", inbound.getDepartureTime().toLocalDate().toString())
@@ -856,6 +947,80 @@ class RoundTripBookingTest {
         assertEquals(1,expiredPayments.size());assertEquals(PaymentStatus.FAILED,expiredPayments.get(0).getPaymentStatus());
     }
 
+    @ParameterizedTest
+    @EnumSource(TransportType.class)
+    void cancellingOneHeldTicketReleasesOnlyItsSeatAndUpdatesPayment(TransportType type) throws Exception {
+        LocalDateTime departure = LocalDate.now().plusDays(9).atTime(9, 0);
+        TripSeat first = seat(type, "PARTIAL-HOLD", departure, "Cancel A", "Cancel B", "01");
+        TripSeat second = seat(type, "PARTIAL-HOLD", departure, "Cancel A", "Cancel B", "02");
+        var strategy = strategies.getStrategy(type);
+        BigDecimal remainingFare = BookingFare.quote(second, PassengerType.ADULT, false, 0, strategy).total();
+        BigDecimal total = BookingFare.quote(first, PassengerType.ADULT, false, 0, strategy).total().add(remainingFare);
+        String location = mvc.perform(postSingleSeat(first, new MockHttpSession())
+                        .param("passengers[1].fullName", "HANH KHACH HAI")
+                        .param("passengers[1].idCard", "012345678902").param("passengers[1].title", "MALE")
+                        .param("passengers[1].passengerType", "ADULT")
+                        .param("passengers[1].birthDate", departure.toLocalDate().minusYears(30).toString())
+                        .param("passengers[1].seatNumber", second.getSeatNumber())
+                        .with(request -> {
+                            request.setParameter("passengers[0].seatNumber", first.getSeatNumber());
+                            request.setParameter("quotedTotal", total.toPlainString());
+                            return request;
+                        })).andExpect(status().isSeeOther()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(location);
+        assertTrue(location.endsWith("/payment-step"), location);
+        String code = location.split("/")[2];
+        String detail = "/reservations/" + code;
+        Reservation held = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        Ticket selected = held.getTickets().stream().filter(ticket -> ticket.getSeat().getId().equals(first.getId()))
+                .findFirst().orElseThrow();
+        String ticketId = selected.getId().toString();
+        var review = mvc.perform(get(detail + "/cancel").with(traveler())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hủy từng vé đang giữ")))
+                .andExpect(content().string(containsString(">Hủy toàn bộ đơn</button>"))).andReturn();
+        var quote = reservationService.quoteTicketCancellation(held, selected.getId());
+
+        mvc.perform(post(detail + "/cancel").with(user("another").roles("TRAVELER")).with(csrf())
+                        .param("ticketId", ticketId).param("quoteVersion", quote.version()))
+                .andExpect(redirectedUrl("/my-bookings/lookup?code=" + code));
+        mvc.perform(post(detail + "/cancel").with(traveler()).with(csrf())
+                        .param("ticketId", ticketId).param("quoteVersion", quote.version()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(detail))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(post(detail + "/cancel").with(traveler()).with(csrf())
+                        .param("ticketId", ticketId).param("quoteVersion", quote.version()))
+                .andExpect(flash().attributeExists("errorMessage"));
+        em.flush();
+        em.clear();
+
+        Reservation partial = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(ReservationStatus.CREATED, partial.getStatus());
+        assertEquals(1, partial.getPassengerCount());
+        assertEquals(1, partial.getTickets().size());
+        assertEquals(2, partial.getTicketHistory().size());
+        assertEquals(0, remainingFare.compareTo(partial.getTotalAmount()));
+        assertEquals(TicketStatus.AVAILABLE, tickets.findById(first.getId()).orElseThrow().getStatus());
+        assertEquals(TicketStatus.HELD, tickets.findById(second.getId()).orElseThrow().getStatus());
+        assertTrue(payments.findByReservationIdOrderByTransactionTimeDesc(partial.getId()).isEmpty());
+
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf()).param("bookingCode", code)
+                        .param("paymentMethod", "CASH").param("reviewedAmount", total.toPlainString()))
+                .andExpect(flash().attributeExists("errorMessage"));
+        mvc.perform(post("/payments/process").with(traveler()).with(csrf()).param("bookingCode", code)
+                        .param("paymentMethod", "CASH").param("reviewedAmount", remainingFare.toPlainString()))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+        Reservation paid = reservations.findByBookingCodeWithTickets(code).orElseThrow();
+        assertEquals(ReservationStatus.CONFIRMED, paid.getStatus());
+        assertEquals(TicketStatus.ISSUED, paid.getTickets().get(0).getStatus());
+        var cancelled = paid.getTicketHistory().stream().filter(ticket -> ticket.getId().equals(selected.getId()))
+                .findFirst().orElseThrow();
+        assertEquals(TicketStatus.CANCELLED, cancelled.getStatus());
+        assertNull(cancelled.getQrCodeData());
+        assertEquals(0, remainingFare.compareTo(payments.findByReservationIdOrderByTransactionTimeDesc(paid.getId()).get(0).getAmount()));
+    }
+
     @org.junit.jupiter.api.Test
     void simulatedCheckoutIssuesOneQrTicketAndRecordsOnePaymentOnRetry() throws Exception {
         TripSeat seat = seat(TransportType.TRAIN, "LOCAL-DEMO", LocalDate.now().plusDays(20).atTime(8, 0),
@@ -904,9 +1069,25 @@ class RoundTripBookingTest {
         assertEquals(ReservationStatus.CONFIRMED, reservations.findByBookingCode(code).orElseThrow().getStatus());
         assertEquals(1, payments.findByReservationIdOrderByTransactionTimeDesc(issued.getId()).size());
 
-        var quote = reservationService.quoteCancellation(issued);
-        mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf()).param("quoteVersion", quote.reviewVersion()))
+        Long ticketId = issuedSeat.getId();
+        var quote = reservationService.quoteTicketCancellation(issued, ticketId);
+        mvc.perform(post(detail + "/cancel").session(guest).with(traveler()).with(csrf())
+                        .param("ticketId", ticketId.toString()).param("quoteVersion", quote.version()).param("reason", "Đổi lịch"))
                 .andExpect(redirectedUrl(detail));
+        var pending = reservationService.pendingTicketCancellations().get(0);
+        mvc.perform(post("/admin/ticket-cancellations/" + code + "/" + pending.key()).with(cancellationAdmin()).with(csrf())
+                        .param("approve", "false")).andExpect(flash().attributeExists("successMessage"));
+        assertEquals(TicketStatus.ISSUED, tickets.findById(seat.getId()).orElseThrow().getStatus());
+        assertEquals(1, payments.findByReservationIdOrderByTransactionTimeDesc(issued.getId()).size());
+        mvc.perform(get(detail).with(traveler()))
+                .andExpect(content().string(containsString("Yêu cầu hủy đã bị từ chối")));
+        em.flush();
+        em.clear();
+        reservationService.cancelTicket(code, ticketId, quote.version(), "Yêu cầu mới");
+        var retried = reservationService.pendingTicketCancellations().get(0);
+        assertNotEquals(pending.key(), retried.key());
+        mvc.perform(post("/admin/ticket-cancellations/" + code + "/" + retried.key()).with(cancellationAdmin()).with(csrf())
+                        .param("approve", "true")).andExpect(flash().attributeExists("successMessage"));
         em.flush();
         em.clear();
         assertEquals(TicketStatus.AVAILABLE, tickets.findById(seat.getId()).orElseThrow().getStatus());
@@ -1113,15 +1294,15 @@ class RoundTripBookingTest {
                         .param(adult + "birthDate", departure.toLocalDate().minusYears(25).toString())
                         .param(adult + "seatNumber", adultSeat.getSeatNumber());
             }
-            total = total.add(BookingFare.quote(adultSeat, PassengerType.ADULT, false, 0, strategy).total());
+            total = total.add(BookingFare.quote(adultSeat, PassengerType.ADULT, false, 0, strategy).withDiscount(10).total());
             String infant = "passengers[" + (i + 9) + "].";
             form.param(infant + "fullName", "EM BE").param(infant + "title", "FEMALE").param(infant + "passengerType", "INFANT")
                     .param(infant + "birthDate", departure.toLocalDate().minusYears(1).toString())
                     .param(infant + "accompanyingPassengerIndex", Integer.toString(i))
                     .param(infant + "separateSeat", Boolean.toString(separate))
                     .param(infant + "seatNumber", separate ? cabin.get(i + 9).getSeatNumber() : "SHARED");
-            total = total.add(separate ? BookingFare.quote(cabin.get(i + 9), PassengerType.CHILD, false, 0, strategy).total()
-                    : BookingFare.sharedSeat(adultSeat, strategy).total());
+            total = total.add(separate ? BookingFare.quote(cabin.get(i + 9), PassengerType.CHILD, false, 0, strategy).withDiscount(10).total()
+                    : BookingFare.sharedSeat(adultSeat, strategy).withDiscount(10).total());
         }
         String quote = total.toPlainString();
         String location = mvc.perform(form.with(request -> {
@@ -1135,6 +1316,7 @@ class RoundTripBookingTest {
         em.clear();
         var order = reservations.findByBookingCodeWithTickets(location.split("/")[2]).orElseThrow();
         assertEquals(18, order.getPassengerCount());
+        assertEquals(10, order.getDiscountRate());
         assertEquals(requiredSeats, order.getTickets().stream().filter(Ticket::occupiesSeat).count());
     }
 
@@ -1256,7 +1438,7 @@ class RoundTripBookingTest {
                 .andExpect(flash().attributeExists("successMessage"));
         mvc.perform(post("/reservations/" + code + "/exchange").with(traveler()).with(csrf())
                         .param("returning", "false").param("replacementId", replacement.getId().toString())
-                        .param("previousSeatId", outbound.getId().toString()).param("quotedAdjustment", "62000"))
+                        .param("previousSeatId", outbound.getId().toString()).param("quotedAdjustment", "59500"))
                 .andExpect(flash().attributeExists("successMessage"));
         em.flush();
         em.clear();
@@ -1374,7 +1556,7 @@ class RoundTripBookingTest {
             outbound.setSeatClass("BUSINESS");
             inbound.setSeatClass("BUSINESS");
         }
-        var before = quote(outbound, false, 0).add(quote(inbound, false, 0));
+        var before = roundTripAdultFare(outbound, false).add(roundTripAdultFare(inbound, false));
         long ordersBefore = reservations.count();
         inbound.setExtraFee(new BigDecimal("45000.25"));
         em.flush();
@@ -1395,7 +1577,7 @@ class RoundTripBookingTest {
         assertEquals(0, after.compareTo(reservations.findByBookingCode(confirmed.split("/")[2]).orElseThrow().getTotalAmount()));
         mvc.perform(get(confirmed).session(session).with(traveler()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(type == TransportType.AIR ? "1.325.000,25" : "1.065.000,25")));
+                .andExpect(content().string(containsString(type == TransportType.AIR ? "1.275.000,25" : "1.015.000,25")));
         assertEquals(ordersBefore + 1, reservations.count());
     }
 
@@ -1720,7 +1902,12 @@ class RoundTripBookingTest {
     }
 
     private BigDecimal singleSeatQuote(TripSeat seat) {
-        return quote(seat, BookingFare.AUTO_SEAT.equals(singleSeatChoice(seat)), 0);
+        return roundTripAdultFare(seat, BookingFare.AUTO_SEAT.equals(singleSeatChoice(seat)));
+    }
+
+    private BigDecimal roundTripAdultFare(TripSeat seat, boolean automatic) {
+        return BookingFare.quote(seat, PassengerType.ADULT, automatic, 0,
+                strategies.getStrategy(seat.getTransportType())).withDiscount(5).total();
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder postSingleSeat(TripSeat seat, MockHttpSession guest, String phone, String number) {

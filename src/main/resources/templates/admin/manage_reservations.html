@@ -20,6 +20,8 @@
                     <span>Quản Trị Đơn Vé</span>
                 </a>
                 <div class="nav-actions">
+                    <a sec:authorize="hasAuthority('ROLE_ADMIN')" th:href="@{/admin/ticket-cancellations}"
+                       class="btn btn-primary btn-sm">Duyệt hủy vé</a>
                     <a href="/admin" class="btn btn-secondary btn-sm">&larr; Về Dashboard</a>
                     <a href="/" class="btn btn-outline btn-sm">Xem Trang Chủ</a>
                 </div>
@@ -104,7 +106,7 @@
                                           th:action="@{/admin/reservations/{code}/approve(code=${r.bookingCode})}" style="margin: 0;">
                                         <button type="submit" class="btn btn-primary btn-sm">Duyệt đơn</button>
                                     </form>
-                                    <form th:if="${r.status.name() == 'CREATED' or r.status.name() == 'CONFIRMED'}"
+                                    <form th:if="${r.status.name() == 'CREATED'}"
                                           method="post" th:action="@{'/admin/reservations/' + ${r.bookingCode} + '/cancel'}"
                                           onsubmit="return confirm('Xác nhận hủy đơn vé này?');" style="margin: 0;">
                                         <button type="submit" class="btn btn-danger-outline btn-sm">Hủy</button>

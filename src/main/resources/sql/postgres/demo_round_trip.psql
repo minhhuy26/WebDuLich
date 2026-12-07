@@ -7,8 +7,8 @@ SELECT pg_advisory_xact_lock(hashtext('tobigo:catalog-sample-inventory'));
 
 DO $$
 BEGIN
-    IF COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace'), '') NOT IN ('TobiGo schema 10.2', 'TobiGo schema 10.3') THEN
-        RAISE EXCEPTION 'Expected TobiGo PostgreSQL schema 10.2 or 10.3';
+    IF COALESCE(obj_description(to_regnamespace('tobigo'), 'pg_namespace'), '') NOT IN ('TobiGo schema 10.2', 'TobiGo schema 10.3', 'TobiGo schema 10.4', 'TobiGo schema 10.5') THEN
+        RAISE EXCEPTION 'Expected TobiGo PostgreSQL schema 10.2 through 10.5';
     END IF;
 END $$;
 

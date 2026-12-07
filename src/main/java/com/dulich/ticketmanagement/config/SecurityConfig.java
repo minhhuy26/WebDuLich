@@ -57,7 +57,8 @@ public class SecurityConfig {
                 .requestMatchers("/my-bookings/**").hasAnyAuthority("ROLE_TRAVELER", "ROLE_AGENT", "ROLE_OPERATOR", "ROLE_ADMIN")
 
                 // 8. Quản trị hệ thống (Chỉ ROLE_ADMIN)
-                .requestMatchers("/admin/users/**").hasAuthority("ROLE_ADMIN")
+                .requestMatchers("/admin/users/**", "/admin/ticket-cancellations", "/admin/ticket-cancellations/**")
+                        .hasAuthority("ROLE_ADMIN")
 
                 // 9. Quản trị vận hành & Báo cáo doanh thu (ROLE_OPERATOR & ROLE_ADMIN)
                 .requestMatchers("/admin/**").hasAnyAuthority("ROLE_OPERATOR", "ROLE_ADMIN")

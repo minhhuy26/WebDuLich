@@ -29,6 +29,8 @@ public class Ticket implements TravelItem {
     private int baggageKg = 0;
     @Column(name="gia_goc_ap_dung", nullable=false,precision=18,scale=2)
     private BigDecimal basePrice = BigDecimal.ZERO;
+    @Column(name="giam_gia", nullable=false,precision=18,scale=2)
+    private BigDecimal discount = BigDecimal.ZERO;
     @Column(name="phi_dich_vu", nullable=false,precision=18,scale=2)
     private BigDecimal serviceFee = BigDecimal.ZERO;
     @Column(name="phu_phi", nullable=false,precision=18,scale=2)
@@ -43,6 +45,14 @@ public class Ticket implements TravelItem {
     private Ticket previousTicket;
     @ManyToOne(fetch=FetchType.LAZY,cascade={CascadeType.PERSIST,CascadeType.MERGE}) @JoinColumn(name="ve_nguoi_di_kem_id")
     private Ticket accompanyingTicket;
+    @Embedded
+    private TicketCancellation cancellation;
+
+    public TicketCancellation getCancellation() { return cancellation; }
+    public void setCancellation(TicketCancellation value) { this.cancellation = value; }
+    public boolean isCancellationPending() {
+        return cancellation != null && cancellation.getState() == TicketCancellation.State.PENDING;
+    }
     public Ticket getAccompanyingTicket() { return accompanyingTicket; }
     public void setAccompanyingTicket(Ticket value) { accompanyingTicket=value; }
     public boolean isSharingSeat() { return accompanyingTicket!=null; }
@@ -68,6 +78,8 @@ public class Ticket implements TravelItem {
     public void setBaggageKg(int value) { this.baggageKg=value; }
     public BigDecimal getBasePrice() { return basePrice; }
     public void setBasePrice(BigDecimal value) { this.basePrice=value; }
+    public BigDecimal getDiscount() { return discount; }
+    public void setDiscount(BigDecimal value) { this.discount=value; }
     public BigDecimal getServiceFee() { return serviceFee; }
     public void setServiceFee(BigDecimal value) { this.serviceFee=value; }
     public BigDecimal getExtraFee() { return extraFee; }

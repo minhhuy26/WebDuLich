@@ -1,4 +1,4 @@
-import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, seatButton, seatOrder} from './seat-map.js';
+import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, seatButton, seatOrder, seatPriceLabel} from './seat-map.js';
 
 (() => {
   const form = document.querySelector('#checkoutForm');
@@ -19,6 +19,10 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   const partyButtons = [...partySeats.querySelectorAll('[data-party-leg]')];
   const addShared = form.querySelector('[data-add-shared]');
   const summaryLegs = [...form.querySelectorAll('[data-fare]')];
+  const discountSummary = form.querySelector('[data-discount-summary]');
+  const roundTripDiscount = BigInt(form.dataset.roundTripDiscount);
+  const groupDiscount = BigInt(form.dataset.groupDiscount);
+  const groupMinimumSeats = Number(form.dataset.groupMinimumSeats);
   const travelerPriceTemplate = document.querySelector('#checkoutTravelerPrice').content.firstElementChild;
   const inventoryTemplates = [...document.querySelectorAll('[data-seat-inventory]')];
   const automaticLegs = new Set(inventoryTemplates.filter(t => t.dataset.autoSingle === 'true').map(t => t.dataset.seatInventory));
@@ -373,7 +377,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     action.textContent = input.value ? 'Đổi ghế' : 'Chọn ghế';
   }
 
-  function passengerPrice(card, leg, fare) {
+  function passengerPrice(card, leg, fare, discountRate) {
     const input = seatInput(card, leg);
     const shared = sharing(card);
     const chosenType = card.querySelector('.pax-type').value;
@@ -389,8 +393,10 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     }
     const priced = Boolean(quote && (shared || automatic || physical));
     const ready = priced && (!needsCompanion(card) || companion !== null);
+    const base = quote ? cents(quote.base) : null;
     const prices = {
-      base: quote ? cents(quote.base) : null,
+      base,
+      discount: base === null ? null : -((base * discountRate + 50n) / 100n),
       service: quote ? cents(quote.service) : null,
       seat: priced ? (shared ? 0n : cents(quote.seat)) : null,
       baggage: cents(baggageQuotes[baggage])
@@ -437,6 +443,8 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       const field = row.querySelector(`[data-summary-price="${key}"]`);
       if (field) field.textContent = value === null ? '—' : money(value);
     }
+    row.querySelector('[data-summary-price="discount"]').parentElement.hidden =
+      line.prices.discount === null || line.prices.discount === 0n;
     if (line.baggage !== '0') {
       row.querySelector('[data-summary-baggage-label]').textContent = `Hành lý mua thêm (${line.baggage} kg)`;
     }
@@ -444,8 +452,10 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
   }
 
   function updateSummary() {
-    const group = {base: 0n, service: 0n, seat: 0n, baggage: 0n};
+    const group = {base: 0n, discount: 0n, service: 0n, seat: 0n, baggage: 0n};
     const requiredSeats = cards.filter(card => !sharing(card)).length;
+    const qualifiesForGroup = requiredSeats >= groupMinimumSeats;
+    const discountRate = qualifiesForGroup ? groupDiscount : summaryLegs.length === 2 ? roundTripDiscount : 0n;
     const infants = infantCount();
     const otherPassengers = cards.length - infants;
     const validPartySize = otherPassengers >= 1 && otherPassengers <= maxPassengers && infants <= maxInfants;
@@ -458,7 +468,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       let legReady = hasSeats;
       let legTotal = 0n;
       const rows = cards.map(card => {
-        const line = passengerPrice(card, leg, fare);
+        const line = passengerPrice(card, leg, fare, discountRate);
         let total = 0n;
         for (const [key, value] of Object.entries(line.prices)) {
           group[key] += value ?? 0n;
@@ -479,6 +489,9 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
       const field = form.querySelector(`[data-price="${key}"]`);
       if (field) field.textContent = complete ? money(value) : '—';
     }
+    discountSummary.hidden = discountRate === 0n || (complete && group.discount === 0n);
+    discountSummary.querySelector('[data-discount-label]').textContent =
+      `Ưu đãi ${qualifiesForGroup ? 'nhóm' : 'khứ hồi'} (${discountRate}%)`;
     const note = form.querySelector('[data-total-note]');
     if (!validPartySize) {
       note.textContent = `Mỗi đơn cần từ 1 đến ${maxPassengers} người lớn hoặc trẻ em và tối đa ${maxInfants} ${infantLabel}.`;
@@ -529,7 +542,7 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
     draftSeat = number;
     const seat = seatsOf(activeField).find(item => item.number === number);
     const canConfirm = seat?.available && !selectedByOther(activeField, number);
-    draftSummary.textContent = canConfirm ? seatLabel(number) + ' · ' + money(seat?.fee ?? 0n) : 'Chưa chọn ghế';
+    draftSummary.textContent = canConfirm ? seatLabel(number) + ' · ' + seatPriceLabel(seat, !isAir) : 'Chưa chọn ghế';
     confirmSeat.disabled = !canConfirm;
     confirmSeat.textContent = 'Xác nhận';
     pairList.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
@@ -724,7 +737,6 @@ import {cents, createSeatPlan, make, markSelected, money, readSeatInventory, sea
 
   function drawSeat(seat, label = seat.number, showBasePrice = false) {
     return seatButton(seat, label, showBasePrice, {
-      money,
       other: partyDraft ? null : selectedByOther(activeField, seat.number),
       nearby: nearby.has(seat.number),
       choose: partyDraft ? togglePartySeat : previewSeat

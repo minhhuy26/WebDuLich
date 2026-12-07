@@ -4,93 +4,92 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hủy vé - TobiGo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="stylesheet" th:href="@{/css/cancellation.css}">
 </head>
 <body class="cancellation-page">
 <header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
-
-<main class="app-container cancellation-main"
-      th:with="holding=${reservation.status.name() == 'CREATED'}, roundTrip=${reservation.isRoundTrip}">
+<main class="app-container cancellation-main" th:with="holding=${reservation.status.name() == 'CREATED'}">
     <a class="cancellation-back" th:href="@{/reservations/{code}(code=${reservation.bookingCode})}">← Về chi tiết đơn</a>
-    <h1 th:text="${holding ? 'Hủy giữ chỗ' : 'Hủy đơn vé'}"></h1>
+    <h1 th:text="${holding ? 'Hủy giữ chỗ' : 'Yêu cầu hủy vé'}"></h1>
     <p class="cancellation-reference">Mã đặt chỗ <strong th:text="${reservation.bookingCode}"></strong></p>
-
     <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
-    <p th:unless="${quote.allowed()}" class="alert alert-warning" role="status" th:text="${quote.unavailableReason}"></p>
+    <p th:if="${holding and !quote.allowed()}" class="alert alert-warning" role="status" th:text="${quote.unavailableReason}"></p>
 
     <div class="cancellation-layout">
         <div class="cancellation-information">
-            <section class="card cancellation-card" aria-labelledby="cancellation-itinerary-title">
-                <div class="cancellation-heading">
-                    <h2 id="cancellation-itinerary-title">Hành trình của đơn</h2>
-                    <span class="badge badge-neutral" th:text="${reservation.transportType.shortName}"></span>
-                </div>
-                <div class="cancellation-route">
-                    <span>Chiều đi</span>
-                    <strong th:text="|${reservation.departurePlace} → ${reservation.arrivalPlace}|"></strong>
-                    <time th:if="${reservation.effectiveDepartureDate != null}" th:datetime="${reservation.effectiveDepartureDate}"
-                          th:text="${#temporals.format(reservation.effectiveDepartureDate, 'dd/MM/yyyy HH:mm')}"></time>
-                </div>
-                <div th:if="${roundTrip}" class="cancellation-route">
-                    <span>Chiều về</span>
-                    <strong th:text="|${reservation.arrivalPlace} → ${reservation.departurePlace}|"></strong>
-                    <time th:if="${reservation.effectiveReturnDate != null}" th:datetime="${reservation.effectiveReturnDate}"
-                          th:text="${#temporals.format(reservation.effectiveReturnDate, 'dd/MM/yyyy HH:mm')}"></time>
-                </div>
-                <p class="cancellation-people" th:text="|${reservation.passengerCount} hành khách|"></p>
+            <section th:if="${ticketQuote == null}" class="card cancellation-card" aria-labelledby="select-ticket-title">
+                <h2 id="select-ticket-title" th:text="${holding ? 'Hủy từng vé đang giữ' : 'Chọn vé cần hủy'}"></h2>
+                <p th:if="${#sets.isEmpty(cancellableTickets)}">Hiện không có vé đủ điều kiện hủy. Xem trạng thái vé trong chi tiết đơn.</p>
+                <ul class="cancellation-ticket-list" th:unless="${#sets.isEmpty(cancellableTickets)}">
+                    <li th:each="ticket : ${cancellableTickets}">
+                        <div>
+                            <strong th:text="${ticket.passengerName ?: 'Hành khách'}"></strong>
+                            <small th:text="|${ticket.returning ? 'Chiều về' : 'Chiều đi'} · ${ticket.ticketCode ?: ticket.customerSeatLabel}|"></small>
+                        </div>
+                        <a class="btn btn-danger-outline btn-sm" th:href="@{/reservations/{code}/cancel(code=${reservation.bookingCode},ticketId=${ticket.id})}"
+                           th:aria-label="|Hủy ${ticket.returning ? 'chiều về' : 'chiều đi'} của ${ticket.passengerName ?: 'hành khách'}|">Hủy vé này</a>
+                    </li>
+                </ul>
+                <p th:unless="${#sets.isEmpty(cancellableTickets)}" class="cancellation-people">
+                    Nếu vé của người đi kèm chưa thể hủy, hãy xử lý vé của trẻ trước.
+                </p>
             </section>
 
-            <section th:if="${quote.allowed()}" class="card cancellation-card" aria-labelledby="cancellation-terms-title">
-                <h2 id="cancellation-terms-title">Điều kiện hủy</h2>
-                <ul class="cancellation-terms">
-                    <li th:if="${holding}">
-                        Hủy giữ chỗ trước <strong th:text="${#temporals.format(quote.deadline, 'dd/MM/yyyy HH:mm')}"></strong>.
+            <section th:if="${ticketQuote != null}" class="card cancellation-card" aria-labelledby="affected-tickets-title">
+                <h2 id="affected-tickets-title" th:text="${ticketQuote.paid ? 'Vé trong yêu cầu hủy' : 'Vé sẽ hủy khi xác nhận'}"></h2>
+                <p th:if="${ticketQuote.lines.size() > 1}" class="cancellation-note">
+                    Hủy chiều đi sẽ hủy cả vé chiều về còn hiệu lực của người này.
+                </p>
+                <ul class="cancellation-ticket-list">
+                    <li th:each="line : ${ticketQuote.lines}" th:with="ticket=${line.ticket}">
+                        <div>
+                            <strong th:text="|${ticket.passengerName ?: 'Hành khách'} · ${ticket.returning ? 'Chiều về' : 'Chiều đi'}|"></strong>
+                            <small th:text="|${ticket.departurePlace} → ${ticket.arrivalPlace}|"></small>
+                            <time th:datetime="${ticket.effectiveDepartureTime}" th:text="${#temporals.format(ticket.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}"></time>
+                            <small th:text="${ticket.ticketCode ?: ticket.customerSeatLabel}"></small>
+                        </div>
                     </li>
-                    <li th:unless="${holding}">
-                        Hủy trước giờ khởi hành chiều đi <strong th:text="${#temporals.format(quote.deadline, 'dd/MM/yyyy HH:mm')}"></strong>.
-                    </li>
-                    <li th:if="${holding}">Đơn chưa thanh toán nên phí hủy và tiền hoàn đều bằng 0 đ.</li>
-                    <li th:if="${quote.charge != null}" th:with="rate=${quote.charge}">
-                        Mức phí hiện tại là <strong th:text="|${rate.percent}%|"></strong> giá trị vé,
-                        <span th:if="${rate.maxHours == null}" th:text="|áp dụng khi hủy trước giờ khởi hành từ ${rate.minHours} giờ trở lên.|"></span>
-                        <span th:if="${rate.maxHours != null and rate.minHours == 0}" th:text="|áp dụng khi còn dưới ${rate.maxHours} giờ trước khởi hành.|"></span>
-                        <span th:if="${rate.maxHours != null and rate.minHours > 0}" th:text="|áp dụng khi còn từ ${rate.minHours} đến dưới ${rate.maxHours} giờ trước khởi hành.|"></span>
-                    </li>
-                    <li th:text="${roundTrip ? 'Hủy cả hai chiều cho toàn bộ hành khách. Chỗ đã giữ sẽ được trả về kho.' : 'Hủy vé của toàn bộ hành khách trong đơn. Chỗ đã giữ sẽ được trả về kho.'}"></li>
                 </ul>
             </section>
         </div>
 
-        <aside th:if="${quote.allowed()}" class="card cancellation-summary" aria-labelledby="cancellation-amounts-title">
-            <h2 id="cancellation-amounts-title">Chi tiết hoàn tiền</h2>
-            <dl class="cancellation-prices">
-                <div>
-                    <dt th:text="${holding ? 'Đã thanh toán' : 'Giá trị vé làm căn cứ'}"></dt>
-                    <dd data-cancellation-price="basis" th:text="${@moneyFormatter.vnd(quote.basis)}"></dd>
+        <aside th:if="${ticketQuote != null}" class="card cancellation-summary" aria-labelledby="confirm-ticket-title">
+            <h2 id="confirm-ticket-title" th:text="${ticketQuote.paid ? 'Xác nhận yêu cầu hủy' : 'Xác nhận hủy giữ chỗ'}"></h2>
+            <th:block th:if="${ticketQuote.paid}">
+                <p class="cancellation-note">Vé và ghế giữ nguyên trong lúc chờ Admin duyệt.</p>
+                <dl class="cancellation-prices">
+                    <div>
+                        <dt th:text="${ticketQuote.legacyReconciliation ? 'Số tiền dự kiến đối soát' : 'Tiền hoàn mô phỏng dự kiến'}"></dt>
+                        <dd th:text="${@moneyFormatter.vnd(ticketQuote.refund())}"></dd>
+                    </div>
+                </dl>
+            </th:block>
+            <form method="post" th:action="@{/reservations/{code}/cancel(code=${reservation.bookingCode})}" class="cancellation-actions">
+                <input type="hidden" name="ticketId" th:value="${ticketQuote.selected.id}">
+                <input type="hidden" name="quoteVersion" th:value="${ticketQuote.version}">
+                <div th:if="${ticketQuote.paid}">
+                    <label for="cancel-reason">Lý do hủy</label>
+                    <textarea id="cancel-reason" name="reason" class="form-control" required maxlength="255" rows="3"></textarea>
                 </div>
-                <div><dt>Phí hủy</dt><dd data-cancellation-price="fee" th:text="${@moneyFormatter.vnd(quote.fee())}"></dd></div>
-                <div class="cancellation-total">
-                    <dt th:text="${holding ? 'Số tiền hoàn' : (quote.legacyReconciliation and quote.refund.signum() > 0 ? 'Số tiền chờ đối soát' : 'Số tiền hoàn mô phỏng')}"></dt>
-                    <dd data-cancellation-price="refund" th:text="${@moneyFormatter.vnd(quote.refund)}"></dd>
-                </div>
-            </dl>
-            <p th:if="${quote.legacyReconciliation and quote.refund.signum() > 0}" class="cancellation-note">
-                Khoản hoàn của giao dịch cũ được ghi nhận để chờ đối soát.
-            </p>
-            <p th:if="${!holding and !quote.legacyReconciliation}" class="cancellation-note">Hoàn tiền được ghi nhận dưới dạng giao dịch mô phỏng.</p>
+                <a th:if="${canExchangeOut and !ticketQuote.selected.returning and reservation.isRoundTrip}"
+                   class="btn btn-outline" th:href="@{/reservations/{code}/exchange(code=${reservation.bookingCode})}">Đổi chuyến chiều đi</a>
+                <button type="submit" class="btn btn-danger"
+                        th:text="${ticketQuote.paid ? (ticketQuote.lines.size() > 1 ? 'Gửi yêu cầu hủy cả hai chiều' : 'Gửi yêu cầu hủy') : (ticketQuote.lines.size() > 1 ? 'Hủy giữ chỗ cả hai chiều' : 'Xác nhận hủy giữ chỗ')}"></button>
+                <a class="btn btn-outline" th:href="@{/reservations/{code}/cancel(code=${reservation.bookingCode})}">Quay lại chọn vé</a>
+            </form>
+        </aside>
+
+        <aside th:if="${ticketQuote == null and holding and quote.allowed()}" class="card cancellation-summary" aria-labelledby="cancel-hold-title">
+            <h2 id="cancel-hold-title">Hủy toàn bộ đơn</h2>
+            <p class="cancellation-note">Toàn bộ vé đang giữ sẽ bị hủy và chỗ riêng được trả về kho. Phí hủy và tiền hoàn đều bằng 0 đ.</p>
             <form method="post" th:action="@{/reservations/{code}/cancel(code=${reservation.bookingCode})}" class="cancellation-actions">
                 <input type="hidden" name="quoteVersion" th:value="${quote.reviewVersion}">
-                <button type="submit" class="btn btn-danger" th:text="${holding ? 'Xác nhận hủy giữ chỗ' : 'Xác nhận hủy vé'}"></button>
-                <a class="btn btn-outline" th:href="@{/reservations/{code}(code=${reservation.bookingCode})}">Giữ đơn vé</a>
+                <button type="submit" class="btn btn-danger">Hủy toàn bộ đơn</button>
             </form>
         </aside>
     </div>
 </main>
-
 <footer th:replace="~{fragments/footer :: app-footer}"></footer>
 </body>
 </html>

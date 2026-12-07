@@ -45,7 +45,12 @@ export function markSelected(map, numbers) {
   }
 }
 
-export function seatButton(seat, label, showBasePrice, {money, other, nearby, choose}) {
+export function seatPriceLabel(seat, showBasePrice) {
+  if (showBasePrice) return money(seat.basePrice);
+  return (seat.fee > 0n ? '+' : '') + money(seat.fee);
+}
+
+export function seatButton(seat, label, showBasePrice, {other, nearby, choose}) {
   const button = make('button', 'seat-option', label);
   button.type = 'button';
   const passenger = other ? Number(other.dataset.passenger) + 1 : null;
@@ -56,7 +61,7 @@ export function seatButton(seat, label, showBasePrice, {money, other, nearby, ch
   if (!seat.inFare) button.classList.add('seat-option-other-fare');
   if (seat.window) button.classList.add('seat-option-window');
   if (!button.disabled && nearby) button.dataset.seatNearby = '';
-  const price = showBasePrice ? money(seat.basePrice) : (seat.fee > 0n ? '+' : '') + money(seat.fee);
+  const price = seatPriceLabel(seat, showBasePrice);
   const detail = passenger ? 'HK' + passenger : button.disabled && !showBasePrice ? '—' : price;
   button.append(make('small', '', detail));
   let description = (showBasePrice ? 'Giá cơ bản ' : 'Phí chọn ghế ') + price;
@@ -178,7 +183,7 @@ export function createSeatPlan(container, drawSeat, afterDraw) {
       row.dataset.coachRow = String((start + 3) / 4);
       for (const offset of [0, 1, null, 2, 3]) {
         const seat = offset === null ? null : indexed.get(start + offset);
-        row.append(seat ? drawSeat(seat, seat.label) : make('span', 'seat-plan-label'));
+        row.append(seat ? drawSeat(seat, seat.label, true) : make('span', 'seat-plan-label'));
       }
       map.append(row);
     }
@@ -237,10 +242,8 @@ export function createSeatPlan(container, drawSeat, afterDraw) {
     heading.append(make('h3', '', [carriage.label, carriage.fareLabel].filter(Boolean).join(' · ')),
       make('span', '', `${carriage.positions.length} ${tiers ? 'giường' : 'chỗ'}`));
     map.append(heading);
-    if (tiers) {
-      map.append(make('p', 'seat-berth-price-note', 'Sơ đồ hiển thị giá cơ bản của từng giường.'));
-      drawCompartments(carriage, tiers);
-    }
+    map.append(make('p', 'seat-berth-price-note', 'Sơ đồ hiển thị giá cơ bản của từng chỗ.'));
+    if (tiers) drawCompartments(carriage, tiers);
     else drawSeatRows(carriage.positions);
     afterDraw();
   }

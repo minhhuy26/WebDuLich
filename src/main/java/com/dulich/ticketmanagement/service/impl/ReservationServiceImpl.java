@@ -4,6 +4,7 @@ import com.dulich.ticketmanagement.dto.PassengerDto;
 import com.dulich.ticketmanagement.dto.ReservationRequestDto;
 import com.dulich.ticketmanagement.entity.Reservation;
 import com.dulich.ticketmanagement.entity.Ticket;
+import com.dulich.ticketmanagement.entity.TicketCancellation;
 import com.dulich.ticketmanagement.entity.TripSeat;
 import com.dulich.ticketmanagement.entity.BookingPassenger;
 import com.dulich.ticketmanagement.entity.TransDetail;
@@ -15,14 +16,18 @@ import com.dulich.ticketmanagement.entity.enums.PaymentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
 import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
+import com.dulich.ticketmanagement.entity.enums.UserRole;
 import com.dulich.ticketmanagement.exception.BusinessException;
 import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.repository.ReservationRepository;
 import com.dulich.ticketmanagement.repository.TripSeatRepository;
+import com.dulich.ticketmanagement.repository.TicketRepository;
 import com.dulich.ticketmanagement.service.TravelDates;
 import com.dulich.ticketmanagement.repository.TransDetailRepository;
 import com.dulich.ticketmanagement.service.BookingActions;
+import com.dulich.ticketmanagement.service.BookingDiscount;
 import com.dulich.ticketmanagement.service.CancellationQuote;
+import com.dulich.ticketmanagement.service.TicketCancellationQuote;
 import com.dulich.ticketmanagement.service.EmailService;
 import com.dulich.ticketmanagement.service.BookingFare;
 import com.dulich.ticketmanagement.service.FareAvailability;
@@ -38,6 +43,7 @@ import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +57,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -66,6 +73,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     private final ReservationRepository reservationRepository;
     private final TripSeatRepository ticketRepository;
+    private final TicketRepository issuedTickets;
     private final TravelDates travelDates;
     private final TransDetailRepository transDetailRepository;
     private final TicketStrategyFactory strategyFactory;
@@ -82,11 +90,13 @@ public class ReservationServiceImpl implements ReservationService {
                                   QrCodeService qrCodeService,
                                   EmailService emailService,
                                   EntityManager entityManager, FareAvailability fareAvailability,
-                                  com.dulich.ticketmanagement.service.SqlTransactionLocks transactionLocks, TravelDates travelDates) {
+                                  com.dulich.ticketmanagement.service.SqlTransactionLocks transactionLocks, TravelDates travelDates,
+                                  TicketRepository issuedTickets) {
         this.transactionLocks=transactionLocks;
         this.entityManager = entityManager;
         this.reservationRepository = reservationRepository;
         this.ticketRepository = ticketRepository;
+        this.issuedTickets = issuedTickets;
         this.travelDates = travelDates;
         this.transDetailRepository = transDetailRepository;
         this.strategyFactory = strategyFactory;
@@ -153,15 +163,17 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setDepartureDate(outbound.getEffectiveDepartureTime());
         reservation.setReturnDate(inbound == null ? null : inbound.getEffectiveDepartureTime());
         reservation.setIsRoundTrip(inbound != null);
+        int discountRate = BookingDiscount.rate(inbound != null, PassengerParty.seatCount(dto.getPassengers(), outbound.getTransportType()));
+        reservation.setDiscountRate(discountRate);
         reservation.setPassengerCount(dto.getPassengers().size());
         reservation.setStatus(ReservationStatus.CREATED);
         reservation.setHoldExpiresAt(LocalDateTime.now().plusMinutes(15));
         reservation.setHoldExpiresAt(reservation.getPaymentDeadline());
 
         List<SeatHold> selections = new ArrayList<>();
-        planLeg(outbound, outboundSeats, dto.getPassengers(), false, dto.getTripId() != null, strategy, selections);
+        planLeg(outbound, outboundSeats, dto.getPassengers(), false, dto.getTripId() != null, strategy, discountRate, selections);
         if (inbound != null) {
-            planLeg(inbound, inboundSeats, dto.getPassengers(), true, dto.getReturnTripId() != null, strategy, selections);
+            planLeg(inbound, inboundSeats, dto.getPassengers(), true, dto.getReturnTripId() != null, strategy, discountRate, selections);
         }
         BigDecimal total = selections.stream().map(selection -> selection.fare().total()).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (dto.getQuotedTotal() == null || total.compareTo(dto.getQuotedTotal()) != 0) {
@@ -243,7 +255,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void planLeg(TripSeat fare, List<TripSeat> trip, List<PassengerDto> passengers, boolean returning,
-                         boolean byClass, TicketStrategy strategy, List<SeatHold> selections) {
+                         boolean byClass, TicketStrategy strategy, int discountRate, List<SeatHold> selections) {
         strategy.validateDeparture(fare,LocalDateTime.now());
         checkAdvanceSale(fare, trip, PassengerParty.seatCount(passengers,fare.getTransportType()), strategy);
         List<TripSeat> seats = TripInventory.bookingSeats(fare, trip, byClass);
@@ -266,14 +278,15 @@ public class ReservationServiceImpl implements ReservationService {
                 throw new BusinessException("Ghế " + number + " vừa được giữ hoặc đã bán. Vui lòng chọn lại.");
             }
             PassengerType pricedType=passenger.getPassengerType()==PassengerType.INFANT?PassengerType.CHILD:passenger.getPassengerType();
-            var quote = BookingFare.quote(seat, pricedType, automatic, passenger.getBaggageKg(), strategy);
+            var quote = BookingFare.quote(seat, pricedType, automatic, passenger.getBaggageKg(), strategy).withDiscount(discountRate);
             selections.add(new SeatHold(seat, passenger, automatic, quote, returning,null));
         }
         for(PassengerDto passenger:passengers) {
             if(!PassengerParty.sharesSeat(passenger,fare.getTransportType())) continue;
             PassengerDto companion=passengers.get(passenger.getAccompanyingPassengerIndex());
             SeatHold adult=selections.stream().filter(s->s.passenger()==companion && s.returning()==returning).findFirst().orElseThrow();
-            selections.add(new SeatHold(adult.seat(),passenger,true,BookingFare.sharedSeat(adult.seat(),strategy),returning,companion));
+            var quote = BookingFare.sharedSeat(adult.seat(), strategy).withDiscount(discountRate);
+            selections.add(new SeatHold(adult.seat(), passenger, true, quote, returning, companion));
         }
     }
 
@@ -288,6 +301,7 @@ public class ReservationServiceImpl implements ReservationService {
         Ticket seat = new Ticket();
         seat.setSeat(selection.seat());seat.setReturning(selection.returning());seat.setBasePrice(selection.fare().base());
         seat.setExtraFee(selection.fare().seat());seat.setBaggageFee(selection.fare().baggage());
+        seat.setDiscount(selection.fare().discount());
         PassengerDto passenger = selection.passenger();
         seat.setStatus(TicketStatus.HELD);
         seat.setPassengerName(passenger.getFullName());
@@ -402,23 +416,18 @@ public class ReservationServiceImpl implements ReservationService {
     @Transactional(readOnly = true)
     public CancellationQuote quoteCancellation(Reservation reservation) {
         LocalDateTime now = LocalDateTime.now();
-        String block = BookingActions.cancellationBlock(reservation, now);
+        String block = reservation.getStatus() == ReservationStatus.CONFIRMED
+                ? "Vé đã thanh toán cần gửi yêu cầu hủy theo từng vé."
+                : BookingActions.cancellationBlock(reservation, now);
         if (block != null) {
-            return new CancellationQuote(block, null, BigDecimal.ZERO, null, BigDecimal.ZERO, false, null);
+            return new CancellationQuote(block, null, null);
         }
-        boolean paid = reservation.getStatus() == ReservationStatus.CONFIRMED;
-        LocalDateTime deadline = paid ? reservation.getEffectiveDepartureDate() : reservation.getPaymentDeadline();
-        BigDecimal basis = paid ? reservation.getTotalAmount() : BigDecimal.ZERO;
-        var charge = paid ? strategyFactory.getStrategy(reservation.getTransportType()).cancellationCharge(reservation, now) : null;
-        BigDecimal refund = paid ? basis.subtract(charge.fee()).max(BigDecimal.ZERO) : BigDecimal.ZERO;
-        boolean legacy = paid && reservation.getTransDetails().stream().anyMatch(payment ->
-                payment.getPaymentStatus() == PaymentStatus.SUCCESS && payment.getPaymentCode().matches("VNP[0-9]+"));
+        LocalDateTime deadline = reservation.getPaymentDeadline();
         String activeTickets = reservation.getTickets().stream().map(ticket -> String.valueOf(ticket.getId()))
                 .sorted().collect(Collectors.joining(","));
         String reviewVersion = String.join("|", reservation.getBookingCode(), reservation.getStatus().name(), deadline.toString(),
-                String.valueOf(reservation.getEffectiveReturnDate()), basis.stripTrailingZeros().toPlainString(),
-                String.valueOf(charge), Boolean.toString(legacy), activeTickets);
-        return new CancellationQuote(null, deadline, basis, charge, refund, legacy, reviewVersion);
+                String.valueOf(reservation.getEffectiveReturnDate()), activeTickets);
+        return new CancellationQuote(null, deadline, reviewVersion);
     }
 
     @Override
@@ -442,39 +451,136 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         cancelAndRelease(reservation, reason != null ? reason : "Khách hàng yêu cầu hủy đơn");
-
-        if (quote.refund().signum() > 0) {
-            var simulatedCheckout = reservation.getTransDetails().stream()
-                    .filter(payment -> payment.getPaymentStatus() == PaymentStatus.SUCCESS && payment.isSimulatedCheckout())
-                    .findFirst();
-            String dateSuffix = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
-            String refundPrefix = quote.legacyReconciliation() ? "REFUND-" : TransDetail.DEMO_CODE_PREFIX + "REFUND-";
-            String refundCode = refundPrefix + dateSuffix + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-            TransDetail refundTrans = new TransDetail(
-                    reservation,
-                    refundCode,
-                    quote.refund(),
-                    simulatedCheckout.map(TransDetail::getPaymentMethod).orElse(PaymentMethod.VNPAY),
-                    quote.legacyReconciliation() ? PaymentStatus.PENDING : PaymentStatus.REFUNDED,
-                    "REFUND-FEE-" + quote.fee(),
-                    quote.legacyReconciliation()
-                            ? "Yêu cầu hoàn tiền cho giao dịch VNPAY cũ, chờ đối soát."
-                            : "Hoàn tiền mô phỏng. Giá trị vé " + quote.basis() + " đ, phí hủy " + quote.fee() + " đ"
-            );
-            transDetailRepository.save(refundTrans);
-            reservation.getTransDetails().add(refundTrans);
-        }
-
         Reservation saved = reservationRepository.save(reservation);
+        notifyCancellation(saved);
+        return saved;
+    }
+
+    private void notifyCancellation(Reservation reservation) {
         afterCommit(() -> {
             try {
-                emailService.sendReservationCancelledEmail(saved);
+                emailService.sendReservationCancelledEmail(reservation);
             } catch (Exception ex) {
                 log.warn("Lỗi gửi email thông báo hủy vé: {}", ex.getMessage());
             }
         });
+    }
 
-        return saved;
+    @Override
+    @Transactional(readOnly = true)
+    public TicketCancellationQuote quoteTicketCancellation(Reservation reservation, long ticketId) {
+        LocalDateTime now = LocalDateTime.now();
+        var groups = BookingActions.cancellationGroups(reservation, now);
+        Ticket selected = groups.keySet().stream().filter(ticket -> ticket.getId().equals(ticketId)).findFirst()
+                .orElseThrow(() -> new BusinessException(
+                        "Vé không thể hủy riêng hoặc đã có yêu cầu. Nếu còn trẻ đi kèm, hãy xử lý vé của trẻ trước."));
+        boolean paid = reservation.getStatus() == ReservationStatus.CONFIRMED;
+        var strategy = strategyFactory.getStrategy(reservation.getTransportType());
+        boolean legacy = paid && hasLegacyPayment(reservation);
+        var lines = groups.get(selected).stream().map(ticket -> {
+            BigDecimal fare = ticket.getFinalPrice();
+            BigDecimal refund = paid ? fare.subtract(strategy.cancellationCharge(fare, ticket.getEffectiveDepartureTime(), now).fee())
+                    : BigDecimal.ZERO;
+            return new TicketCancellationQuote.Line(ticket, refund.max(BigDecimal.ZERO));
+        }).toList();
+        String version = lines.stream().map(line -> String.join(":", line.ticket().getId().toString(),
+                line.ticket().getEffectiveDepartureTime().toString(), line.refund().stripTrailingZeros().toPlainString()))
+                .collect(Collectors.joining("|", reservation.getStatus().name() + ":", ""));
+        return new TicketCancellationQuote(selected, lines, paid, legacy, version);
+    }
+
+    @Override
+    public boolean cancelTicket(String bookingCode, long ticketId, String quoteVersion, String reason) {
+        Reservation reservation = getByBookingCode(bookingCode);
+        entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
+        TicketCancellationQuote quote = quoteTicketCancellation(reservation, ticketId);
+        if (!quote.version().equals(quoteVersion)) {
+            throw new BusinessException("Thông tin hủy vừa thay đổi. Vui lòng xem lại các vé và số tiền trước khi xác nhận.");
+        }
+        if (quote.paid()) {
+            if (reason == null || reason.isBlank() || reason.strip().length() > 255) {
+                throw new BusinessException("Nhập lý do hủy trong khoảng 1 đến 255 ký tự.");
+            }
+            String requestKey = UUID.randomUUID().toString();
+            LocalDateTime now = LocalDateTime.now();
+            quote.lines().forEach(line -> line.ticket().setCancellation(
+                    new TicketCancellation(requestKey, reason.strip(), now, line.refund())));
+        } else {
+            quote.lines().forEach(line -> releaseSeat(line.ticket()));
+            updateAfterTicketCancellation(reservation, "Khách hàng hủy vé đang giữ");
+        }
+        return quote.paid();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CancellationRequest> pendingTicketCancellations() {
+        return issuedTickets.findPendingCancellations().stream()
+                .collect(Collectors.groupingBy(ticket -> ticket.getCancellation().getRequestKey(), LinkedHashMap::new, Collectors.toList()))
+                .values().stream().map(group -> {
+                    Ticket first = group.get(0);
+                    TicketCancellation request = first.getCancellation();
+                    return new CancellationRequest(first.getReservation().getBookingCode(), request.getRequestKey(),
+                            request.getReason(), group, cancellationRefund(group), request.getRequestedAt());
+                }).toList();
+    }
+
+    @Override
+    public void decideTicketCancellation(String bookingCode, String requestKey, boolean approve, User reviewer) {
+        if (reviewer == null || reviewer.getId() == null || reviewer.getRole() != UserRole.ROLE_ADMIN) {
+            throw new AccessDeniedException("Chỉ quản trị viên được quyết định yêu cầu hủy vé.");
+        }
+        Reservation reservation = getByBookingCode(bookingCode);
+        entityManager.refresh(reservation, LockModeType.PESSIMISTIC_WRITE);
+        List<Ticket> group = reservation.getTickets().stream().filter(Ticket::isCancellationPending)
+                .filter(ticket -> ticket.getCancellation().getRequestKey().equals(requestKey)).toList();
+        if (reservation.getStatus() != ReservationStatus.CONFIRMED || group.isEmpty()) {
+            throw new BusinessException("Yêu cầu hủy đã được xử lý hoặc không thuộc đơn này.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (approve && group.stream().anyMatch(ticket -> ticket.getStatus() != TicketStatus.ISSUED
+                || !ticket.getEffectiveDepartureTime().isAfter(now))) {
+            throw new BusinessException("Yêu cầu có vé đã qua giờ khởi hành. Hãy từ chối yêu cầu.");
+        }
+        group.forEach(ticket -> ticket.getCancellation().decide(approve, reviewer.getId(), now));
+        if (approve) {
+            group.forEach(this::releaseSeat);
+            recordCancellationRefund(reservation, requestKey, cancellationRefund(group));
+            updateAfterTicketCancellation(reservation, group.get(0).getCancellation().getReason());
+        }
+    }
+
+    private BigDecimal cancellationRefund(List<Ticket> group) {
+        return group.stream().map(ticket -> ticket.getCancellation().getRefund()).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private boolean hasLegacyPayment(Reservation reservation) {
+        return reservation.getTransDetails().stream().anyMatch(payment ->
+                payment.getPaymentStatus() == PaymentStatus.SUCCESS && payment.getPaymentCode().matches("VNP[0-9]+"));
+    }
+
+    private void recordCancellationRefund(Reservation reservation, String requestKey, BigDecimal refund) {
+        if (refund.signum() <= 0) return;
+        boolean legacy = hasLegacyPayment(reservation);
+        var method = reservation.getTransDetails().stream()
+                .filter(payment -> payment.getPaymentStatus() == PaymentStatus.SUCCESS && payment.isSimulatedCheckout())
+                .findFirst().map(TransDetail::getPaymentMethod).orElse(legacy ? PaymentMethod.VNPAY : PaymentMethod.CASH);
+        String prefix = legacy ? "REFUND-" : TransDetail.DEMO_CODE_PREFIX + "REFUND-";
+        TransDetail transaction = new TransDetail(reservation, prefix + requestKey, refund, method,
+                legacy ? PaymentStatus.PENDING : PaymentStatus.REFUNDED, "REFUND-TICKET-" + requestKey,
+                legacy ? "Hoàn tiền giao dịch VNPAY cũ, chờ đối soát." : "Hoàn tiền mô phỏng cho yêu cầu hủy đã duyệt.");
+        reservation.addTransDetail(transDetailRepository.save(transaction));
+    }
+
+    private void updateAfterTicketCancellation(Reservation reservation, String reason) {
+        List<Ticket> remaining = reservation.getTickets();
+        if (remaining.isEmpty()) {
+            cancelAndRelease(reservation, reason);
+            notifyCancellation(reservation);
+        } else {
+            reservation.setPassengerCount((int) remaining.stream().map(ticket -> ticket.getPassenger().getId()).distinct().count());
+            reservation.setTotalAmount(ticketTotal(remaining));
+        }
     }
 
     private void cancelAndRelease(Reservation reservation, String reason) {
@@ -549,6 +655,7 @@ public class ReservationServiceImpl implements ReservationService {
             replacement.setBaggageKg(line.baggageKg());
             replacement.setSelectedSeatNumber(old.getCustomerSeatNumber() == null ? null : line.position().getSeatNumber());
             replacement.setBasePrice(line.fare().base());
+            replacement.setDiscount(line.fare().discount());
             replacement.setExtraFee(line.fare().seat());
             replacement.setBaggageFee(line.fare().baggage());
             replacement.setServiceFee(line.fare().service());
@@ -556,7 +663,7 @@ public class ReservationServiceImpl implements ReservationService {
             replacements.put(old, replacement);
             line.position().getTickets().add(replacement);
             reservation.addTicket(replacement);
-            issueTicket(reservation, replacement, "ETK-" + UUID.randomUUID());
+            if (!quote.holding()) issueTicket(reservation, replacement, "ETK-" + UUID.randomUUID());
         }
         reservation.setTotalAmount(ticketTotal(reservation.getTickets()));
         if (returning) {
@@ -564,12 +671,24 @@ public class ReservationServiceImpl implements ReservationService {
         } else {
             reservation.setDepartureDate(fare.getEffectiveDepartureTime());
         }
-        recordExchange(reservation, quote);
-        sendTicketConfirmation(reservation);
+        if (quote.holding()) {
+            reservation.setHoldExpiresAt(reservation.getPaymentDeadline());
+        } else {
+            recordExchange(reservation, quote);
+            sendTicketConfirmation(reservation);
+        }
         return quote;
     }
 
     private List<Ticket> exchangeLeg(Reservation reservation, boolean returning) {
+        if (reservation.getStatus() == ReservationStatus.CREATED && !returning) {
+            var outbound = BookingActions.exchangeableHeldOutbound(reservation, LocalDateTime.now());
+            if (!outbound.isEmpty()) return outbound;
+        }
+        if (reservation.getTickets().stream().anyMatch(ticket -> ticket.getReturning() == returning
+                && ticket.isCancellationPending())) {
+            throw new BusinessException("Chiều này có vé đang chờ duyệt hủy. Hãy đợi kết quả trước khi đổi chuyến.");
+        }
         if (!BookingActions.exchangePaymentAllowed(reservation)) {
             throw new BusinessException("Chỉ đổi được vé đã xuất trong luồng thanh toán mô phỏng.");
         }
@@ -625,12 +744,13 @@ public class ReservationServiceImpl implements ReservationService {
             PassengerType pricedType = train && type == PassengerType.INFANT ? PassengerType.CHILD : type;
             BookingFare price = sharing ? BookingFare.sharedSeat(position, strategy)
                     : BookingFare.quote(position, pricedType, previous.getCustomerSeatNumber() == null, baggageKg, strategy);
-            lines.add(new ExchangeSeat(previous, position, baggageKg, price));
+            lines.add(new ExchangeSeat(previous, position, baggageKg, price.withDiscount(reservation.getDiscountRate())));
         }
         BigDecimal newFare = lines.stream().map(line -> line.fare().total()).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal fee = strategy.rules().exchangeFee(oldFare);
+        boolean holding = reservation.getStatus() == ReservationStatus.CREATED;
+        BigDecimal fee = holding ? BigDecimal.ZERO : strategy.rules().exchangeFee(oldFare);
         return new ExchangePlan(lines, new ExchangeQuote(fare, old.getSeat().getId(), oldFare, newFare, fee,
-                newFare.subtract(oldFare).add(fee), old.getId()));
+                newFare.subtract(oldFare).add(fee), old.getId(), holding));
     }
 
     private boolean agesMatch(List<Ticket> tickets, TripSeat fare) {

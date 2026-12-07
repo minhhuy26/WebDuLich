@@ -37,6 +37,7 @@
                         </div>
                         <dl class="traveler-price-lines payment-traveler-prices">
                             <div><dt>Giá vé</dt><dd data-payment-passenger-price="base" th:text="${@moneyFormatter.vnd(t.basePrice)}"></dd></div>
+                            <div th:if="${t.discount.signum() > 0}"><dt>Giảm giá vé</dt><dd data-payment-passenger-price="discount" th:text="${@moneyFormatter.vnd(t.discount.negate())}"></dd></div>
                             <div><dt>Phí dịch vụ</dt><dd data-payment-passenger-price="service" th:text="${@moneyFormatter.vnd(t.serviceFee)}"></dd></div>
                             <div><dt>Phí chọn chỗ</dt><dd data-payment-passenger-price="seat" th:text="${@moneyFormatter.vnd(t.extraFee)}"></dd></div>
                             <div th:if="${t.transportType.name() == 'AIR' or t.baggageFee.signum() != 0}">
@@ -69,6 +70,10 @@
                     <dd data-payment-price="recorded-difference" th:text="${@moneyFormatter.vnd(paymentReview.recordedDifference)}"></dd>
                 </div>
             </th:block>
+            <div th:if="${paymentReview.discount.signum() > 0}">
+                <dt th:text="|Giảm giá vé (${reservation.discountRate}%)|">Giảm giá vé</dt>
+                <dd data-payment-price="discount" th:text="${@moneyFormatter.vnd(paymentReview.discount.negate())}"></dd>
+            </div>
             <div class="payment-breakdown-total">
                 <dt th:text="${reservation.passengerCount > 1 ? 'Tổng thanh toán cả nhóm' : 'Tổng thanh toán'}"></dt>
                 <dd id="reservation-ticket-value"><span id="payment-total-amount" th:text="${@moneyFormatter.number(reservation.totalAmount)}"></span> đ</dd>

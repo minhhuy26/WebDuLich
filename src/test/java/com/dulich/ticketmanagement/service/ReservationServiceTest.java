@@ -41,6 +41,28 @@ import static org.mockito.Mockito.*;
 @DisplayName("Kiểm thử Nghiệp vụ đặt giữ chỗ và phát hành vé (ReservationService)")
 class ReservationServiceTest {
 
+    @Test
+    void heldCompanionCanBeCancelledOnlyAfterTheDependentTickets() {
+        LocalDateTime now = LocalDateTime.now();
+        Reservation order = new Reservation();
+        order.setStatus(ReservationStatus.CREATED);
+        order.setHoldExpiresAt(now.plusMinutes(15));
+        order.setDepartureDate(now.plusDays(3));
+        Ticket adult = new Ticket();
+        adult.setDepartureTime(now.plusDays(3));
+        Ticket child = new Ticket();
+        child.setDepartureTime(now.plusDays(3));
+        Ticket infant = new Ticket();
+        infant.setDepartureTime(now.plusDays(3));
+        infant.setAccompanyingTicket(adult);
+        order.setTickets(List.of(adult, child, infant));
+        child.getPassenger().setAccompanyingPassengerSequence(adult.getPassenger().getSequence());
+
+        assertEquals(List.of(child, infant), List.copyOf(BookingActions.cancellationGroups(order, now).keySet()));
+        child.setStatus(TicketStatus.CANCELLED);
+        assertEquals(List.of(infant), List.copyOf(BookingActions.cancellationGroups(order, now).keySet()));
+    }
+
     @Mock
     private ReservationRepository reservationRepository;
 
@@ -300,7 +322,7 @@ class ReservationServiceTest {
 
     @Test
     @DisplayName("Hủy đơn vé đã thanh toán: Tự động ghi nhận giao dịch REFUNDED vào trans_details")
-    void testCancelConfirmedReservationGeneratesRefund() {
+    void paidReservationCannotBypassTicketApproval() {
         String bookingCode = "RES-CONFIRMED-01";
         Reservation res = new Reservation();
         res.setId(50L);
@@ -322,20 +344,11 @@ class ReservationServiceTest {
         res.setTickets(List.of(t));
 
         when(reservationRepository.findByBookingCodeWithTickets(bookingCode)).thenReturn(Optional.of(res));
-        when(strategyFactory.getStrategy(TransportType.AIR)).thenReturn(airStrategy);
-        when(reservationRepository.save(any(Reservation.class))).thenAnswer(i -> i.getArgument(0));
-
-        when(reservationRepository.transition(50L, ReservationStatus.CONFIRMED, ReservationStatus.CANCELLED)).thenReturn(1);
-        Reservation cancelled = reservationService.cancelReservation(bookingCode, "Khách bận việc đột xuất");
-
-        assertNotNull(cancelled);
-        assertEquals(ReservationStatus.CANCELLED, cancelled.getStatus());
-        assertEquals(AppointmentStatus.CANCELLED, cancelled.getConsultationStatus());
-        assertEquals(TicketStatus.CANCELLED, t.getStatus());
-        assertEquals(PassengerType.INFANT,t.getPassengerType());
-        assertEquals(BigDecimal.ZERO,t.getServiceFee());
-        // Phải ghi nhận giao dịch REFUNDED trong transDetailRepository
-        verify(transDetailRepository, times(1)).save(any(com.dulich.ticketmanagement.entity.TransDetail.class));
-        verify(emailService, times(1)).sendReservationCancelledEmail(any(Reservation.class));
+        assertThrows(com.dulich.ticketmanagement.exception.BusinessException.class,
+                () -> reservationService.cancelReservation(bookingCode, "Khách bận việc đột xuất"));
+        assertEquals(ReservationStatus.CONFIRMED, res.getStatus());
+        assertEquals(AppointmentStatus.PENDING, res.getConsultationStatus());
+        assertEquals(TicketStatus.ISSUED, t.getStatus());
+        verifyNoInteractions(transDetailRepository, emailService);
     }
 }

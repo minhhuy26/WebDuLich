@@ -23,7 +23,7 @@
         <p id="checkout-trip-alternatives" th:if="${tripChanged}" class="alert alert-success" role="status"
            th:text="${fareAlternativeApplied ? 'Đã đổi hạng vé cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.' : 'Đã chọn chuyến thay thế cho chiều này. Vui lòng kiểm tra chỗ và tổng tiền trước khi tiếp tục.'}"></p>
         <form id="checkoutForm" class="checkout-grid" method="post" th:action="@{/reservations/book}" th:object="${bookingRequest}"
-              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType},data-max-passengers=${maxPassengers},data-max-infants=${maxInfants},data-minimum-solo-age=${minimumSoloAge},data-solo-age-message=${soloAgeMessage}">
+              th:attr="data-departure=${ticket.effectiveDepartureTime.toLocalDate()},data-return=${fares.size() > 1 ? fares[1].effectiveDepartureTime.toLocalDate() : null},data-today=${bookingToday},data-transport=${ticket.transportType},data-max-passengers=${maxPassengers},data-max-infants=${maxInfants},data-minimum-solo-age=${minimumSoloAge},data-solo-age-message=${soloAgeMessage},data-round-trip-discount=${roundTripDiscount},data-group-discount=${groupDiscount},data-group-minimum-seats=${groupMinimumSeats}">
             <input type="hidden" th:field="*{ticketId}">
             <input type="hidden" th:field="*{requestKey}">
             <input type="hidden" th:field="*{returnTicketId}">
@@ -242,6 +242,9 @@
                         <dd th:data-summary-leg-total="${leg.index}">—</dd>
                     </div>
                 </dl>
+                <dl class="checkout-leg-totals" data-discount-summary hidden>
+                    <div class="checkout-leg-subtotal"><dt data-discount-label></dt><dd data-price="discount"></dd></div>
+                </dl>
                 <div class="checkout-total"><span data-group-total-label>Tổng thanh toán</span><strong id="dynamicTotalAmount" aria-live="polite">—</strong></div>
                 <p class="checkout-total-note" data-total-note hidden>Chọn đủ vị trí ghế để xác định tổng tiền.</p>
                 <div class="seat-proximity-warning" data-seat-warnings role="status" hidden>
@@ -262,6 +265,7 @@
                 <p class="checkout-traveler-seat" data-summary-companion hidden></p>
                 <dl class="traveler-price-lines">
                     <div><dt>Giá vé</dt><dd data-summary-price="base">—</dd></div>
+                    <div hidden><dt>Giảm giá vé</dt><dd data-summary-price="discount">—</dd></div>
                     <div><dt>Phí dịch vụ</dt><dd data-summary-price="service">—</dd></div>
                     <div><dt>Phí chọn chỗ</dt><dd data-summary-price="seat">—</dd></div>
                     <div th:if="${ticket.transportType.name() == 'AIR'}"><dt data-summary-baggage-label>Phí hành lý</dt><dd data-summary-price="baggage">—</dd></div>

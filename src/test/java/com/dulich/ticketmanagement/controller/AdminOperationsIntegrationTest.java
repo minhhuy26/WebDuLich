@@ -249,6 +249,8 @@ class AdminOperationsIntegrationTest {
         TransDetail simulated = transaction(order, "PAY", "VNPAY-REF-88776655", PaymentStatus.SUCCESS, day.atTime(23, 59));
         TransDetail pending = transaction(order, "REFUND-", "REFUND-FEE-10000", PaymentStatus.PENDING, day.atTime(13, 0));
         pending.setNote("Yêu cầu hoàn tiền VNPAY Sandbox. Cần đối soát và hoàn tiền thủ công.");
+        TransDetail legacyTicketRefund = transaction(order, "REFUND-", "REFUND-TICKET-1", PaymentStatus.PENDING, day.atTime(14, 0));
+        legacyTicketRefund.setNote("Hoàn tiền giao dịch VNPAY cũ, chờ đối soát.");
         TransDetail outside = transaction(order, "PAY", "SIM-789", PaymentStatus.SUCCESS, day.plusDays(1).atStartOfDay());
         em.flush();
 
@@ -264,6 +266,7 @@ class AdminOperationsIntegrationTest {
         assertTrue(revenue.lines().anyMatch(line -> line.contains(sandbox.getPaymentCode()) && line.contains("100000.00,100000.00,0,0,0")));
         assertTrue(revenue.lines().anyMatch(line -> line.contains(simulated.getPaymentCode()) && line.contains("100000.00,0,100000.00,0,0")));
         assertTrue(revenue.lines().anyMatch(line -> line.contains(pending.getPaymentCode()) && line.contains("100000.00,0,0,0,100000.00")));
+        assertTrue(revenue.lines().anyMatch(line -> line.contains(legacyTicketRefund.getPaymentCode()) && line.contains("100000.00,0,0,0,100000.00")));
         assertTrue(revenue.lines().noneMatch(line -> line.contains(outside.getPaymentCode())));
 
         mvc.perform(get("/admin/reports/operations.csv").param("from", day.toString()).param("through", day.toString())
@@ -274,6 +277,34 @@ class AdminOperationsIntegrationTest {
         mvc.perform(get("/admin/reports/operations.csv").param("from", day.plusDays(1).toString()).param("through", day.toString())
                         .with(user("staff").roles("OPERATOR")))
                 .andExpect(status().is3xxRedirection()).andExpect(flash().attributeExists("errorMessage"));
+    }
+
+    @Test
+    void adminCancelHeldOrderOmitsNullReasonWhenBlank() throws Exception {
+        Reservation withoutReason = reservation(LocalDateTime.now().plusMinutes(15));
+        heldTicket(withoutReason);
+        Reservation withReason = reservation(LocalDateTime.now().plusMinutes(15));
+        heldTicket(withReason);
+        em.flush();
+
+        var staff = user("staff").roles("OPERATOR");
+        mvc.perform(post("/admin/reservations/{code}/cancel", withoutReason.getBookingCode()).with(staff).with(csrf()))
+                .andExpect(redirectedUrl("/admin/reservations"))
+                .andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(post("/admin/reservations/{code}/cancel", withReason.getBookingCode()).with(staff).with(csrf())
+                        .param("reason", "  Khách yêu cầu  "))
+                .andExpect(redirectedUrl("/admin/reservations"))
+                .andExpect(flash().attributeExists("successMessage"));
+        em.flush();
+        em.clear();
+
+        Reservation savedWithoutReason = em.find(Reservation.class, withoutReason.getId());
+        assertEquals(ReservationStatus.CANCELLED, savedWithoutReason.getStatus());
+        assertEquals("Hủy bởi Điều hành hệ thống", savedWithoutReason.getCancelReason());
+
+        Reservation savedWithReason = em.find(Reservation.class, withReason.getId());
+        assertEquals(ReservationStatus.CANCELLED, savedWithReason.getStatus());
+        assertEquals("Hủy bởi Điều hành hệ thống: Khách yêu cầu", savedWithReason.getCancelReason());
     }
 
     private User operator() {

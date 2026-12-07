@@ -143,7 +143,10 @@ public class AdminController {
                                          @RequestParam(value = "reason", required = false) String reason,
                                          RedirectAttributes redirectAttributes) {
         try {
-            reservationService.cancelReservation(bookingCode, "Hủy bởi Điều hành hệ thống: " + reason);
+            String note = reason != null && !reason.isBlank()
+                    ? "Hủy bởi Điều hành hệ thống: " + reason.strip()
+                    : "Hủy bởi Điều hành hệ thống";
+            reservationService.cancelReservation(bookingCode, note);
             redirectAttributes.addFlashAttribute("successMessage", "Đã hủy đơn vé " + bookingCode);
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

@@ -1,11 +1,13 @@
 .cancellation-page { background: #f3f7f5; }
 .cancellation-main { padding-block: clamp(1.4rem, 4vw, 2.75rem) 4rem; }
+.cancellation-admin { max-width: 56rem; }
 .cancellation-back { display: inline-flex; align-items: center; min-height: 44px; color: #21573d; font-weight: 750; }
 .cancellation-main h1 { margin: .15rem 0 0; color: var(--dark-charcoal); font-size: clamp(1.65rem, 4vw, 2.3rem); }
 .cancellation-reference { margin: .3rem 0 1.4rem; color: #53685c; font-size: .9rem; overflow-wrap: anywhere; }
 .cancellation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); gap: 1.25rem; align-items: start; }
 .cancellation-information { display: grid; gap: 1rem; min-width: 0; }
 .cancellation-card, .cancellation-summary { padding: clamp(.9rem, 2.7vw, 1.35rem); border-color: #dce7df; }
+.cancellation-card p { overflow-wrap: anywhere; }
 .cancellation-main h2 { margin: 0 0 .65rem; color: #193b2d; font-size: 1.12rem; }
 .cancellation-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .9rem; margin-bottom: .65rem; }
 .cancellation-heading h2 { margin: 0; }
@@ -16,6 +18,16 @@
 .cancellation-people { margin: .55rem 0 0; }
 .cancellation-terms { margin: 0; padding-inline-start: 1.1rem; font-size: .9rem; color: #405e50; }
 .cancellation-terms li + li { margin-top: .45rem; }
+.cancellation-ticket-list { margin: 0; padding: 0; list-style: none; }
+.cancellation-ticket-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
+.cancellation-ticket-list li + li { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid #e0ebe4; }
+.cancellation-ticket-list small { display: block; color: #53685c; }
+.cancellation-ticket-list .btn { min-height: 44px; }
+.cancellation-ticket-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.cancellation-ticket-list time { display: block; font-size: .84rem; }
+.cancellation-ticket-list a.btn { display: inline-flex; align-items: center; }
+.cancellation-decision { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cancellation-decision .btn { min-height: 44px; }
 .cancellation-prices { margin: 0 0 .75rem; }
 .cancellation-prices > div { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; padding: .4rem 0; }
 .cancellation-prices dt { color: #405e50; font-size: .88rem; }

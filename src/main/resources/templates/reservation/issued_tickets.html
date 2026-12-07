@@ -26,9 +26,12 @@
                     <div th:replace="~{reservation/issued_tickets :: journey(${trip})}"></div>
                 </div>
             </header>
-            <p th:if="${trip == null}" class="text-muted no-print">Chưa có vé điện tử đã lưu cho chiều này.</p>
+            <p th:if="${trip == null}" class="text-muted no-print">Chiều này hiện không còn vé hiệu lực.</p>
             <article th:each="row : ${leg.tickets}" th:with="t=${row.ticket}" class="issued-ticket checkout-panel" data-issued-ticket>
                 <div class="issued-ticket-info">
+                    <p th:if="${t.cancellationPending}" class="badge badge-warning no-print">Chờ duyệt hủy</p>
+                    <p th:if="${t.cancellation != null and t.cancellation.state.name() == 'REJECTED'}"
+                       class="badge badge-neutral no-print">Yêu cầu hủy đã bị từ chối</p>
                     <div class="ticket-print-only issued-print-trip">
                         <strong th:text="|${direction} · ${t.transportType.shortName}|"></strong>
                         <div th:replace="~{reservation/issued_tickets :: journey(${t})}"></div>

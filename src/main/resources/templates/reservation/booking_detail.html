@@ -157,7 +157,7 @@
                 <!-- CANCEL RESERVATION BUTTON -->
                 <div th:if="${canCancel}" class="no-print" style="margin-top: 24px;">
                     <a th:href="@{/reservations/{code}/cancel(code=${reservation.bookingCode})}" class="btn btn-danger-outline btn-sm"
-                       th:text="${paymentReview != null ? 'Hủy giữ chỗ' : 'Hủy đơn vé'}"></a>
+                       th:text="${paymentReview != null ? 'Hủy giữ chỗ' : 'Yêu cầu hủy vé'}"></a>
                 </div>
             </div>
 
@@ -250,7 +250,7 @@
                         <div th:each="p : ${reservation.transDetails}" style="font-size: 12px; background: var(--surface-alt); padding: 8px; border-radius: 6px; margin-bottom: 6px;">
                             <div>Mã GD: <strong th:text="${p.paymentCode}">PAY-202611-001</strong></div>
                             <div>Số tiền: <strong th:text="${@moneyFormatter.vnd(p.amount)}"></strong></div>
-                            <div>Phương thức: <span th:text="${p.paymentMethodLabel}">VNPAY</span></div>
+                            <div>Phương thức: <span th:text="${#strings.startsWith(p.paymentCode, 'DEMO-REFUND-') ? 'Hoàn tiền mô phỏng' : p.paymentMethodLabel}">VNPAY</span></div>
                             <div>Trạng thái: <span class="badge"
                                                   th:classappend="${p.paymentStatus.name() == 'SUCCESS' ? 'badge-success' : (p.paymentStatus.name() == 'FAILED' ? 'badge-danger' : 'badge-warning')}"
                                                   th:text="${p.paymentStatus.name() == 'PENDING' and #strings.startsWith(p.paymentCode, 'REFUND-') ? 'Chờ hoàn tiền' : p.paymentStatus.displayName}">Thành công</span></div>

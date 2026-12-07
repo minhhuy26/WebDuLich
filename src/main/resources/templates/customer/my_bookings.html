@@ -83,7 +83,7 @@
                    class="btn btn-outline btn-sm" data-booking-action="exchange-return">Đổi chiều về</a>
                 <a th:if="${actions.cancel}" th:href="@{/reservations/{code}/cancel(code=${r.bookingCode})}"
                    class="btn btn-danger-outline btn-sm" data-booking-action="cancel"
-                   th:text="${state == 'CREATED' ? 'Hủy giữ chỗ' : 'Hủy đơn vé'}"></a>
+                   th:text="${state == 'CREATED' ? 'Hủy giữ chỗ' : 'Yêu cầu hủy vé'}"></a>
             </div>
         </div>
     </article>

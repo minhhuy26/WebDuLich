@@ -12,6 +12,7 @@ import javax.sql.DataSource;
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
+    private static final String SCHEMA_VERSION = "10.5";
     private static final String SQL_SERVER_VERSION = """
             SELECT CAST(value AS NVARCHAR(30)) FROM sys.extended_properties
             WHERE class=0 AND name='WebDuLich.SchemaVersion'
@@ -27,14 +28,14 @@ public class DatabaseConfig {
                 String database = connection.getMetaData().getDatabaseProductName();
                 boolean postgres = "PostgreSQL".equals(database);
                 try (var version = statement.executeQuery(postgres ? POSTGRES_VERSION : SQL_SERVER_VERSION)) {
-                    String expected = postgres ? "TobiGo schema 10.3" : "10.3";
+                    String expected = postgres ? "TobiGo schema " + SCHEMA_VERSION : SCHEMA_VERSION;
                     if (!version.next() || !expected.equals(version.getString(1))) {
                         String migration = postgres ? "docs/RENDER.md" : "docs/DB10.md";
                         throw new IllegalStateException(
-                                "CSDL cần schema 10.3. Chạy migration có sao lưu theo " + migration + ".");
+                                "CSDL cần schema " + SCHEMA_VERSION + ". Chạy migration có sao lưu theo " + migration + ".");
                     }
                 }
-                log.info("Đã kết nối {} và xác minh schema 10.3.", database);
+                log.info("Đã kết nối {} và xác minh schema {}.", database, SCHEMA_VERSION);
             }
         };
     }

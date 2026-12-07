@@ -39,7 +39,9 @@ public class CustomerBookingService {
         Ticket outbound = tickets.stream().filter(ticket -> !ticket.getReturning()).findFirst().orElse(null);
         Ticket inbound = tickets.stream().filter(Ticket::getReturning).findFirst().orElse(null);
         Journey departure = Journey.of(outbound, order.getDeparturePlace(), order.getArrivalPlace(), order.getDepartureDate());
-        Journey returning = Boolean.TRUE.equals(order.getIsRoundTrip()) || inbound != null
+        boolean displayOriginalReturn = Boolean.TRUE.equals(order.getIsRoundTrip())
+                && (tickets.isEmpty() || order.getStatus() == ReservationStatus.CANCELLED);
+        Journey returning = displayOriginalReturn || inbound != null
                 ? Journey.of(inbound, order.getArrivalPlace(), order.getDeparturePlace(), order.getReturnDate()) : null;
         return new OrderCard(order, BookingActions.forOrder(order, customer, now), departure, returning,
                 order.getPaymentDeadline(), order.hasScheduleConflict());

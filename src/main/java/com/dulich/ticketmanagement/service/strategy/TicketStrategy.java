@@ -77,6 +77,8 @@ public interface TicketStrategy {
      */
     FarePolicy.CancellationCharge cancellationCharge(Reservation reservation, LocalDateTime now);
 
+    FarePolicy.CancellationCharge cancellationCharge(BigDecimal fare, LocalDateTime departure, LocalDateTime now);
+
     /**
      * Mô tả chính sách và quy định đặc thù của phương tiện
      */

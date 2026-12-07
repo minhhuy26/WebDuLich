@@ -4,7 +4,7 @@ Ngày 04/12/2026, chủ dự án xác nhận Render là môi trường demo bổ
 
 ## Sao lưu và thử migration
 
-Bản PostgreSQL cũ lưu dữ liệu trong schema public. Migration tạo schema `tobigo` 10.3 và sao chép dữ liệu đã chuyển đổi sang schema mới trong một giao dịch. Với `tobigo` 10.2, script bổ sung liên kết người đi kèm trong bảng hành khách hiện có. Các bảng cũ, gồm cả bảng bản tin, vẫn nằm trong `public`. Ứng dụng chỉ dùng `tobigo` và kiểm tra phiên bản khi khởi động. Nếu migration đã thành công, chạy lại script giữ nguyên dữ liệu.
+Bản PostgreSQL cũ lưu dữ liệu trong schema `public`. Migration tạo schema `tobigo` 10.5 và sao chép dữ liệu sang schema mới trong một giao dịch. Với `tobigo` 10.2, 10.3 hoặc 10.4, script bổ sung các trường còn thiếu về người đi kèm, duyệt hủy và ưu đãi đã chốt. Các bảng cũ vẫn nằm trong `public`. Ứng dụng chỉ dùng `tobigo` và kiểm tra phiên bản khi khởi động. Chạy lại script sau khi nâng cấp giữ nguyên dữ liệu.
 
 1. Dùng pg_dump để xuất toàn bộ PostgreSQL cũ thành bản sao lưu định dạng custom. Dùng kết nối ngoài của PostgreSQL và cung cấp thông tin xác thực bằng phương thức của psql hoặc pg_dump. Lưu file sao lưu ngoài Git. [Hướng dẫn sao lưu của Render](https://render.com/docs/postgresql-backups)
 2. Phục hồi file bằng pg_restore vào một database thử riêng. Chạy lệnh dưới đây từ thư mục gốc dự án với $trialDb là kết nối đến bản phục hồi. Lệnh cũng dùng được cho database mới rỗng.

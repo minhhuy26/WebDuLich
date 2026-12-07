@@ -4,6 +4,8 @@ IF OBJECT_ID('dbo.Ve','U') IS NOT NULL AND COL_LENGTH('dbo.Ve','cho_chuyen_id') 
  THROW 51000,'Existing V9 database: run scripts/db10.ps1 migration; never reset existing data.',1;
 IF OBJECT_ID(N'dbo.DonDatCho',N'U') IS NOT NULL AND COL_LENGTH('dbo.HanhKhachDatCho','so_thu_tu_nguoi_di_kem') IS NULL
  THROW 51002,'Existing database: use the backed-up versioned migrations; do not bootstrap.',1;
+IF OBJECT_ID(N'dbo.Ve',N'U') IS NOT NULL AND COL_LENGTH('dbo.Ve','giam_gia') IS NULL
+ THROW 51005,'Existing database: apply the versioned migrations through 10.5 on a verified restore.',1;
 IF OBJECT_ID(N'dbo.NguoiDung',N'U') IS NULL
 CREATE TABLE dbo.NguoiDung (
     id BIGINT IDENTITY(1,1) PRIMARY KEY,
@@ -35,6 +37,8 @@ CREATE TABLE dbo.DonDatCho (
     la_khu_hoi BIT NOT NULL CONSTRAINT DF_DonDatCho_khu_hoi DEFAULT 0,
     so_luong_khach INT NOT NULL CONSTRAINT DF_DonDatCho_so_khach DEFAULT 1,
     tong_tien DECIMAL(18,2) NOT NULL CONSTRAINT DF_DonDatCho_tong_tien DEFAULT 0,
+    ty_le_giam_gia INT NOT NULL CONSTRAINT DF_V105_DonDatCho_ty_le_giam DEFAULT 0
+        CONSTRAINT CK_V105_DonDatCho_ty_le_giam CHECK(ty_le_giam_gia BETWEEN 0 AND 100),
     trang_thai VARCHAR(20) NOT NULL CONSTRAINT DF_DonDatCho_trang_thai DEFAULT 'CREATED',
     han_giu_cho DATETIME2 NOT NULL,
     ly_do_huy NVARCHAR(255) NULL,
@@ -112,11 +116,28 @@ CREATE TABLE dbo.Ve(
  ma_ve_dien_tu VARCHAR(50) NULL,du_lieu_qr NVARCHAR(MAX) NULL,so_ghe_chon NVARCHAR(50) NULL,
  hanh_ly_kg INT NOT NULL DEFAULT 0 CHECK(hanh_ly_kg IN (0,20,30)),
  gia_goc_ap_dung DECIMAL(18,2) NOT NULL CHECK(gia_goc_ap_dung>=0),phi_dich_vu DECIMAL(18,2) NOT NULL CHECK(phi_dich_vu>=0),
+ giam_gia DECIMAL(18,2) NOT NULL CONSTRAINT DF_V105_Ve_giam_gia DEFAULT 0,
  phu_phi DECIMAL(18,2) NOT NULL CHECK(phu_phi>=0),phi_hanh_ly DECIMAL(18,2) NOT NULL CHECK(phi_hanh_ly>=0),
  gia_cuoi DECIMAL(18,2) NOT NULL CHECK(gia_cuoi>=0),ngay_tao DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
  ve_truoc_id BIGINT NULL REFERENCES dbo.Ve(id),
  ve_nguoi_di_kem_id BIGINT NULL,
- CONSTRAINT CK_V10_Ve_tien CHECK(gia_cuoi=gia_goc_ap_dung+phi_dich_vu+phu_phi+phi_hanh_ly));
+ ma_yeu_cau_huy VARCHAR(36) NULL,
+ trang_thai_duyet_huy VARCHAR(12) NULL,
+ ly_do_yeu_cau_huy NVARCHAR(255) NULL,
+ thoi_gian_yeu_cau_huy DATETIME2 NULL,
+ so_tien_hoan_du_kien DECIMAL(18,2) NULL,
+ nguoi_duyet_huy_id BIGINT NULL REFERENCES dbo.NguoiDung(id),
+ thoi_gian_duyet_huy DATETIME2 NULL,
+ CONSTRAINT CK_V104_Ve_duyet_huy CHECK(
+   (ma_yeu_cau_huy IS NULL AND trang_thai_duyet_huy IS NULL AND thoi_gian_yeu_cau_huy IS NULL
+    AND ly_do_yeu_cau_huy IS NULL AND so_tien_hoan_du_kien IS NULL AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+   OR (ma_yeu_cau_huy IS NOT NULL AND trang_thai_duyet_huy IS NOT NULL AND thoi_gian_yeu_cau_huy IS NOT NULL
+    AND ly_do_yeu_cau_huy IS NOT NULL AND so_tien_hoan_du_kien IS NOT NULL AND so_tien_hoan_du_kien BETWEEN 0 AND gia_cuoi
+    AND ((trang_thai_duyet_huy = 'PENDING' AND trang_thai = 'ISSUED' AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+      OR (trang_thai_duyet_huy IN ('APPROVED','REJECTED') AND nguoi_duyet_huy_id IS NOT NULL AND thoi_gian_duyet_huy IS NOT NULL
+          AND (trang_thai_duyet_huy = 'REJECTED' OR trang_thai = 'CANCELLED'))))),
+ CONSTRAINT CK_V105_Ve_tien CHECK(giam_gia BETWEEN 0 AND gia_goc_ap_dung
+     AND gia_cuoi=gia_goc_ap_dung-giam_gia+phi_dich_vu+phu_phi+phi_hanh_ly));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.Ve') AND name='UQ_V10_Ve_cho_dang_chiem')
  CREATE UNIQUE INDEX UQ_V10_Ve_cho_dang_chiem ON dbo.Ve(cho_chuyen_id) WHERE ve_nguoi_di_kem_id IS NULL AND trang_thai IN ('HELD','ISSUED');
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.Ve') AND name='UQ_V10_Ve_hanh_khach_chang')
@@ -155,4 +176,4 @@ IF OBJECT_ID('dbo.FK_V102_Ve_companion','F') IS NULL
 IF OBJECT_ID('dbo.CK_V102_Ve_companion','C') IS NULL
  ALTER TABLE dbo.Ve ADD CONSTRAINT CK_V102_Ve_companion CHECK(ve_nguoi_di_kem_id IS NULL OR ve_nguoi_di_kem_id<>id);
 IF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name='WebDuLich.SchemaVersion')
- EXEC sys.sp_addextendedproperty @name=N'WebDuLich.SchemaVersion',@value=N'10.3';
+ EXEC sys.sp_addextendedproperty @name=N'WebDuLich.SchemaVersion',@value=N'10.5';

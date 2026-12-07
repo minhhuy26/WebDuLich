@@ -134,7 +134,8 @@ public class AdminOperationsService {
                     transaction.getPaymentCode().equals("VNP" + transaction.getReservation().getId());
             boolean refundRequest = status == PaymentStatus.PENDING && transaction.getPaymentMethod() == PaymentMethod.VNPAY &&
                     transaction.getPaymentCode().startsWith("REFUND-") && transaction.getNote() != null &&
-                    transaction.getNote().startsWith("Yêu cầu hoàn tiền VNPAY Sandbox");
+                    (transaction.getNote().startsWith("Yêu cầu hoàn tiền VNPAY Sandbox")
+                            || transaction.getNote().startsWith("Hoàn tiền giao dịch VNPAY cũ"));
             BigDecimal sandboxReceipt = gatewayTransaction && status == PaymentStatus.SUCCESS ? amount : BigDecimal.ZERO;
             BigDecimal legacyReceipt = !gatewayTransaction && status == PaymentStatus.SUCCESS ? amount : BigDecimal.ZERO;
             row(csv, transaction.getTransactionTime(), transaction.getPaymentCode(),

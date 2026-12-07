@@ -13,6 +13,7 @@ import com.dulich.ticketmanagement.exception.ResourceNotFoundException;
 import com.dulich.ticketmanagement.config.BookingAccess;
 import com.dulich.ticketmanagement.service.AppointmentService;
 import com.dulich.ticketmanagement.service.BookingActions;
+import com.dulich.ticketmanagement.service.BookingDiscount;
 import com.dulich.ticketmanagement.service.BookingPageService;
 import com.dulich.ticketmanagement.service.HeldSeatChangeService;
 import com.dulich.ticketmanagement.service.DraftTripChangeService;
@@ -113,6 +114,9 @@ public class ReservationController {
         model.addAttribute("enoughSeats", form.enoughSeats());
         model.addAttribute("maxPassengers", PassengerParty.MAX_PASSENGERS);
         model.addAttribute("maxInfants", PassengerParty.MAX_INFANTS);
+        model.addAttribute("roundTripDiscount", BookingDiscount.ROUND_TRIP_RATE);
+        model.addAttribute("groupDiscount", BookingDiscount.GROUP_RATE);
+        model.addAttribute("groupMinimumSeats", BookingDiscount.GROUP_MINIMUM_SEATS);
         model.addAttribute("bookingRequest", request);
         model.addAttribute("passengerTypes", form.passengerTypes());
         model.addAttribute("minimumSoloAge", PassengerParty.minimumSoloAge(form.outbound().getTransportType()));
@@ -336,9 +340,11 @@ public class ReservationController {
             if (!bookingAccess.allows(reservation, null, session)) {
                 return seeOther("/my-bookings");
             }
-            reservationService.exchangeTickets(code, returning, replacementId, previousSeatId, quotedAdjustment, quoteVersion);
-            flash.addFlashAttribute("successMessage", "Đã đổi vé. Mã QR mới đã được phát hành.");
-            return seeOther("/reservations/" + code);
+            var quote = reservationService.exchangeTickets(code, returning, replacementId, previousSeatId, quotedAdjustment, quoteVersion);
+            flash.addFlashAttribute("successMessage", quote.holding()
+                    ? "Đã chuyển chỗ giữ sang chuyến đi mới và cập nhật tổng tiền."
+                    : "Đã đổi vé. Mã QR mới đã được phát hành.");
+            return seeOther("/reservations/" + code + (quote.holding() ? "/payment-step" : ""));
         } catch (BusinessException ex) {
             flash.addFlashAttribute("errorMessage", ex.getMessage());
             return seeOther("/reservations/" + code + "/exchange?returning=" + returning + "&replacementId=" + replacementId + "#exchange-quote");
@@ -356,6 +362,7 @@ public class ReservationController {
     @GetMapping("/{code}/cancel")
     public String reviewCancellation(@PathVariable("code") String bookingCode,
                                      @RequestParam(required = false) String phone,
+                                     @RequestParam(required = false) Long ticketId,
                                      HttpSession session, Model model, RedirectAttributes flash) {
         Reservation reservation;
         try {
@@ -368,8 +375,19 @@ public class ReservationController {
             flash.addFlashAttribute("errorMessage", "Vui lòng xác minh quyền truy cập đơn vé.");
             return "redirect:/my-bookings/lookup?code=" + bookingCode;
         }
+        var actions = BookingActions.forOrder(reservation, true, LocalDateTime.now());
         model.addAttribute("reservation", reservation);
         model.addAttribute("quote", reservationService.quoteCancellation(reservation));
+        model.addAttribute("canExchangeOut", actions.exchangeOutbound());
+        model.addAttribute("cancellableTickets", BookingActions.cancellationGroups(reservation, LocalDateTime.now()).keySet());
+        if (ticketId != null) {
+            try {
+                model.addAttribute("ticketQuote", reservationService.quoteTicketCancellation(reservation, ticketId));
+            } catch (BusinessException ex) {
+                flash.addFlashAttribute("errorMessage", ex.getMessage());
+                return "redirect:/reservations/" + bookingCode + "/cancel";
+            }
+        }
         return "reservation/cancellation_review";
     }
 
@@ -378,6 +396,7 @@ public class ReservationController {
                                     @RequestParam(value = "phone", required = false) String phone,
                                     @RequestParam(value = "reason", required = false) String reason,
                                     @RequestParam(required = false) String quoteVersion,
+                                    @RequestParam(required = false) Long ticketId,
                                     HttpSession session,
                                     RedirectAttributes redirectAttributes) {
         Reservation reservation;
@@ -396,15 +415,22 @@ public class ReservationController {
         }
 
         if (quoteVersion == null || quoteVersion.isBlank()) {
-            return seeOther("/reservations/" + bookingCode + "/cancel");
+            return seeOther("/reservations/" + bookingCode + "/cancel" + (ticketId == null ? "" : "?ticketId=" + ticketId));
         }
         try {
-            Reservation cancelled = reservationService.cancelReservation(bookingCode, reason, quoteVersion);
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "Đã hủy thành công đơn vé: " + cancelled.getBookingCode());
+            if (ticketId != null) {
+                boolean pending = reservationService.cancelTicket(bookingCode, ticketId, quoteVersion, reason);
+                redirectAttributes.addFlashAttribute("successMessage", pending
+                        ? "Đã gửi yêu cầu hủy. Vé vẫn còn hiệu lực trong lúc chờ quản trị viên duyệt."
+                        : "Đã hủy các vé đã xác nhận. Tổng tiền tính theo các vé còn lại.");
+            } else {
+                Reservation cancelled = reservationService.cancelReservation(bookingCode, reason, quoteVersion);
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đã hủy thành công đơn vé: " + cancelled.getBookingCode());
+            }
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return seeOther("/reservations/" + bookingCode + "/cancel");
+            return seeOther("/reservations/" + bookingCode + "/cancel" + (ticketId == null ? "" : "?ticketId=" + ticketId));
         }
         return seeOther("/reservations/" + bookingCode);
     }

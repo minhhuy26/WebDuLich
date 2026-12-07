@@ -13,7 +13,7 @@ import java.util.function.Function;
 
 /** Read-only summary of the amounts recorded when seats were held. */
 public record PaymentReview(List<TicketLeg> legs, BigDecimal base, BigDecimal service, BigDecimal seat,
-                            BigDecimal baggage, BigDecimal recordedDifference, List<SeatWarning> seatWarnings) {
+                            BigDecimal baggage, BigDecimal discount, BigDecimal recordedDifference, List<SeatWarning> seatWarnings) {
 
     static PaymentReview from(Reservation reservation, Function<TripSeat, Map<String, SeatProximity.Position>> layout) {
         List<Ticket> tickets = reservation.getTickets().stream()
@@ -24,15 +24,17 @@ public record PaymentReview(List<TicketLeg> legs, BigDecimal base, BigDecimal se
         BigDecimal service = BigDecimal.ZERO;
         BigDecimal seat = BigDecimal.ZERO;
         BigDecimal baggage = BigDecimal.ZERO;
+        BigDecimal discount = BigDecimal.ZERO;
         for (Ticket ticket : tickets) {
             base = base.add(ticket.getBasePrice());
             service = service.add(ticket.getServiceFee());
             seat = seat.add(ticket.getExtraFee());
             baggage = baggage.add(ticket.getBaggageFee());
+            discount = discount.add(ticket.getDiscount());
         }
         BigDecimal difference = tickets.isEmpty() ? BigDecimal.ZERO
-                : reservation.getTotalAmount().subtract(base.add(service).add(seat).add(baggage));
-        return new PaymentReview(legs, base, service, seat, baggage, difference, warnings(legs, layout));
+                : reservation.getTotalAmount().subtract(base.add(service).add(seat).add(baggage).subtract(discount));
+        return new PaymentReview(legs, base, service, seat, baggage, discount, difference, warnings(legs, layout));
     }
 
     private static List<SeatWarning> warnings(List<TicketLeg> legs, Function<TripSeat, Map<String, SeatProximity.Position>> layout) {

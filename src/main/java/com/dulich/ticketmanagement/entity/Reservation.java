@@ -2,6 +2,7 @@ package com.dulich.ticketmanagement.entity;
 
 import com.dulich.ticketmanagement.entity.enums.AppointmentStatus;
 import com.dulich.ticketmanagement.entity.enums.ReservationStatus;
+import com.dulich.ticketmanagement.entity.enums.TicketStatus;
 import com.dulich.ticketmanagement.entity.enums.TransportType;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
@@ -80,6 +81,9 @@ public class Reservation {
     @NotNull
     @Column(name = "tong_tien", nullable = false, precision = 18, scale = 2)
     private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    @Column(name = "ty_le_giam_gia", nullable = false)
+    private int discountRate;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -225,11 +229,10 @@ public class Reservation {
     }
 
     public boolean hasScheduleConflict() {
-        if (!Boolean.TRUE.equals(isRoundTrip) || getTickets().isEmpty()) {
-            return false;
-        }
-        LocalDateTime inbound = getEffectiveReturnDate();
-        return inbound != null && getTickets().stream().filter(ticket -> !isReturnTicket(ticket))
+        List<Ticket> active = getTickets();
+        LocalDateTime inbound = active.stream().filter(Ticket::getReturning)
+                .findFirst().map(Ticket::getEffectiveDepartureTime).orElse(null);
+        return inbound != null && active.stream().filter(ticket -> !isReturnTicket(ticket))
                 .anyMatch(ticket -> !inbound.isAfter(ticket.getEffectiveArrivalTime()));
     }
 
@@ -263,6 +266,14 @@ public class Reservation {
 
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
+    }
+
+    public int getDiscountRate() {
+        return discountRate;
+    }
+
+    public void setDiscountRate(int discountRate) {
+        this.discountRate = discountRate;
     }
 
     public ReservationStatus getStatus() {
@@ -320,7 +331,10 @@ public class Reservation {
     }
 
     public List<Ticket> getTickets() {
-        return passengers.stream().flatMap(p -> p.getTickets().stream()).filter(t -> t.getStatus()!=com.dulich.ticketmanagement.entity.enums.TicketStatus.REPLACED).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        return passengers.stream().flatMap(passenger -> passenger.getTickets().stream())
+                .filter(ticket -> ticket.getStatus() != TicketStatus.REPLACED)
+                .filter(ticket -> status == ReservationStatus.CANCELLED || ticket.getStatus() != TicketStatus.CANCELLED)
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
     public List<Ticket> getTicketHistory(){return passengers.stream().flatMap(p->p.getTickets().stream()).toList();}

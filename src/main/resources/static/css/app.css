@@ -1559,7 +1559,7 @@ main.main-content {
 }
 .catalog-filter-form {
   display: grid;
-  grid-template-columns: minmax(8rem, .8fr) minmax(0, 2.6fr) minmax(10rem, 1fr) max-content;
+  grid-template-columns: minmax(8.5rem, .8fr) minmax(0, 2.6fr) minmax(10rem, 1fr) max-content;
   grid-template-areas: "journey route departure submit";
   gap: 14px;
   align-items: flex-end;
@@ -1570,7 +1570,7 @@ main.main-content {
 #catalogReturn { grid-area: inbound; }
 .catalog-submit { grid-area: submit; }
 .catalog-filter-form:has(#catalogReturn:not([hidden])) {
-  grid-template-columns: minmax(8rem, .8fr) minmax(0, 2.6fr) repeat(2, minmax(10rem, 1fr)) max-content;
+  grid-template-columns: minmax(8.5rem, .8fr) minmax(0, 2.6fr) repeat(2, minmax(10rem, 1fr)) max-content;
   grid-template-areas: "journey route departure inbound submit";
 }
 .catalog-route-pair {
@@ -1579,10 +1579,17 @@ main.main-content {
   gap: 8px;
   align-items: flex-end;
 }
-.catalog-filter-form > div > .catalog-control,
+.catalog-filter-form > div > .catalog-control:not(select),
 .catalog-submit-btn { display: block; }
 .catalog-control, .catalog-filter-form .home-date .form-control {
   height: 42px;
+}
+select.catalog-control {
+  display: inline-block;
+  vertical-align: top;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: normal;
 }
 .catalog-submit-btn {
   width: 100%;
@@ -1973,7 +1980,11 @@ main.main-content {
 .ticket-price { text-align: right; }
 .ticket-seats-left { color: var(--text-secondary); font-size: .85rem; }
 .fare-toggle { font-weight: 700; }
-.fare-toggle .fare-chevron { display: inline-block; margin-left: .25rem; }
+.fare-toggle .fare-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
 .fare-toggle[aria-expanded="true"] .fare-chevron { transform: rotate(180deg); }
 .fare-options { margin-top: 1rem; padding-top: .35rem; border-top: 1px solid var(--border-subtle); }
 .fare-options[hidden] { display: none; }

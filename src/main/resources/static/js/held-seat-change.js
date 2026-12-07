@@ -33,7 +33,7 @@ function choose(number) {
 }
 
 const plan = createSeatPlan(form, (seat, label = seat.number, showBasePrice = false) =>
-  seatButton(seat, label, showBasePrice, {money, choose, nearby: quotes.get(seat.id)?.nearby === 'true'}),
+  seatButton(seat, label, showBasePrice, {choose, nearby: quotes.get(seat.id)?.nearby === 'true'}),
 () => markSelected(map, selected));
 const legend = form.querySelector('[data-nearby-legend]');
 if (legend) legend.hidden = !nearby;

@@ -31,6 +31,8 @@ CREATE TABLE DonDatCho (
     la_khu_hoi BOOLEAN NOT NULL CONSTRAINT DF_DonDatCho_khu_hoi DEFAULT FALSE,
     so_luong_khach INT NOT NULL CONSTRAINT DF_DonDatCho_so_khach DEFAULT 1,
     tong_tien DECIMAL(18,2) NOT NULL CONSTRAINT DF_DonDatCho_tong_tien DEFAULT 0,
+    ty_le_giam_gia INT NOT NULL DEFAULT 0
+        CONSTRAINT CK_V105_DonDatCho_ty_le_giam CHECK(ty_le_giam_gia BETWEEN 0 AND 100),
     trang_thai VARCHAR(20) NOT NULL CONSTRAINT DF_DonDatCho_trang_thai DEFAULT 'CREATED',
     han_giu_cho TIMESTAMP NOT NULL,
     ly_do_huy VARCHAR(255) NULL,
@@ -102,11 +104,28 @@ CREATE TABLE Ve(
  ma_ve_dien_tu VARCHAR(50) NULL,du_lieu_qr TEXT NULL,so_ghe_chon VARCHAR(50) NULL,
  hanh_ly_kg INT NOT NULL DEFAULT 0 CHECK(hanh_ly_kg IN (0,20,30)),
  gia_goc_ap_dung DECIMAL(18,2) NOT NULL CHECK(gia_goc_ap_dung>=0),phi_dich_vu DECIMAL(18,2) NOT NULL CHECK(phi_dich_vu>=0),
+ giam_gia DECIMAL(18,2) NOT NULL DEFAULT 0,
  phu_phi DECIMAL(18,2) NOT NULL CHECK(phu_phi>=0),phi_hanh_ly DECIMAL(18,2) NOT NULL CHECK(phi_hanh_ly>=0),
  gia_cuoi DECIMAL(18,2) NOT NULL CHECK(gia_cuoi>=0),ngay_tao TIMESTAMP NOT NULL DEFAULT LOCALTIMESTAMP,
  ve_truoc_id BIGINT NULL REFERENCES Ve(id),
  ve_nguoi_di_kem_id BIGINT NULL,
- CONSTRAINT CK_V10_Ve_tien CHECK(gia_cuoi=gia_goc_ap_dung+phi_dich_vu+phu_phi+phi_hanh_ly));
+ ma_yeu_cau_huy VARCHAR(36) NULL,
+ trang_thai_duyet_huy VARCHAR(12) NULL,
+ ly_do_yeu_cau_huy VARCHAR(255) NULL,
+ thoi_gian_yeu_cau_huy TIMESTAMP NULL,
+ so_tien_hoan_du_kien DECIMAL(18,2) NULL,
+ nguoi_duyet_huy_id BIGINT NULL REFERENCES tobigo.NguoiDung(id),
+ thoi_gian_duyet_huy TIMESTAMP NULL,
+ CONSTRAINT CK_V104_Ve_duyet_huy CHECK(
+   (ma_yeu_cau_huy IS NULL AND trang_thai_duyet_huy IS NULL AND thoi_gian_yeu_cau_huy IS NULL
+    AND ly_do_yeu_cau_huy IS NULL AND so_tien_hoan_du_kien IS NULL AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+   OR (ma_yeu_cau_huy IS NOT NULL AND trang_thai_duyet_huy IS NOT NULL AND thoi_gian_yeu_cau_huy IS NOT NULL
+    AND ly_do_yeu_cau_huy IS NOT NULL AND so_tien_hoan_du_kien IS NOT NULL AND so_tien_hoan_du_kien BETWEEN 0 AND gia_cuoi
+    AND ((trang_thai_duyet_huy = 'PENDING' AND trang_thai = 'ISSUED' AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+      OR (trang_thai_duyet_huy IN ('APPROVED','REJECTED') AND nguoi_duyet_huy_id IS NOT NULL AND thoi_gian_duyet_huy IS NOT NULL
+          AND (trang_thai_duyet_huy = 'REJECTED' OR trang_thai = 'CANCELLED'))))),
+ CONSTRAINT CK_V105_Ve_tien CHECK(giam_gia BETWEEN 0 AND gia_goc_ap_dung
+     AND gia_cuoi=gia_goc_ap_dung-giam_gia+phi_dich_vu+phu_phi+phi_hanh_ly));
 CREATE UNIQUE INDEX UQ_V10_Ve_cho_dang_chiem ON Ve(cho_chuyen_id) WHERE ve_nguoi_di_kem_id IS NULL AND trang_thai IN ('HELD','ISSUED');
 CREATE UNIQUE INDEX UQ_V10_Ve_hanh_khach_chang ON Ve(hanh_khach_id,chieu_ve) WHERE trang_thai IN ('HELD','ISSUED');
 CREATE UNIQUE INDEX UQ_V10_Ve_ma ON Ve(ma_ve_dien_tu) WHERE ma_ve_dien_tu IS NOT NULL;

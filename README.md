@@ -60,7 +60,7 @@ Với database mới, mở **SQL Server Management Studio (SSMS)**, tạo databa
 
 Với database cũ, dừng ứng dụng và làm theo [quy trình sao lưu, thử chuyển đổi, đối chiếu và migration](docs/DB10.md). Không khởi động mã mới trên schema cũ. Ứng dụng không tự sửa schema; không dùng các script bootstrap cũ. Các script mẫu mới không xóa dữ liệu hiện có.
 
-Bản sửa luồng đặt vé yêu cầu schema **10.3**, vẫn gồm 10 bảng. Làm theo [quy trình nâng cấp có sao lưu](docs/DB10.md) để lưu người đi kèm trong đơn. Vé, giá, hành lý và QR đã lưu được giữ nguyên. Mức 75% cho trẻ em máy bay là quy tắc mô phỏng của đồ án.
+Bản ứng dụng yêu cầu schema **10.5**, gồm 10 bảng. Làm theo [quy trình nâng cấp có sao lưu](docs/DB10.md) để lưu ưu đãi khứ hồi và ưu đãi nhóm cho đơn mới. Vé, giá, hành lý và QR đã lưu được giữ nguyên. Mức 75% cho trẻ em máy bay là quy tắc mô phỏng của đồ án.
 
 ### Bước 2: Thiết lập mật khẩu SQL Server
 - Trên **PowerShell**:
@@ -125,6 +125,8 @@ Sau nhánh thất bại, mở lại đúng chuyến và chọn lại ghế vừa
 
 ### Đổi vé, thay đổi lịch và quy tắc giá
 
+- Chọn **Hủy giữ chỗ** hoặc **Yêu cầu hủy vé** rồi chọn vé của đúng hành khách. Hủy chiều đi trong đơn khứ hồi sẽ liệt kê cả vé chiều về còn hiệu lực của hành khách đó để xác nhận. Khách có thể chọn **Đổi chuyến chiều đi** ở bước này. Với đơn đang giữ, việc đổi không phát hành QR, ghi giao dịch hoặc gia hạn giữ chỗ. Nếu còn trẻ đi kèm, hãy xử lý vé của trẻ trước khi hủy vé người đi kèm.
+- Vé đang giữ trả chỗ ngay khi xác nhận hủy. Với vé đã thanh toán, mở **Quản lý đơn vé → Duyệt hủy vé** bằng tài khoản Admin. Duyệt sẽ trả ghế riêng và ghi tiền hoàn mô phỏng theo báo giá lúc gửi. Từ chối giữ quyền sử dụng vé. Đơn chỉ chuyển sang **Đã hủy** khi hết vé còn hiệu lực.
 - Để trình bày đổi vé, đặt và thanh toán chuyến ban đầu rồi chọn chuyến mẫu khác còn chỗ trên cùng tuyến trong khoảng ngày cho phép đổi.
 - Trong chi tiết đơn đã xuất vé, lưu mã vé hoặc xem QR trước, chọn **Đổi vé**, chọn chuyến thay thế trong danh sách cùng tuyến rồi xem phí và chênh lệch trước khi xác nhận. Kiểm tra mã vé và QR mới trên cùng mã đặt chỗ. Với đơn khứ hồi, có thể đổi từng chiều. Hệ thống xếp ghế mới, trả ghế cũ và ghi thu hoặc hoàn chênh lệch mô phỏng.
 - Trong **Quản trị → Kho vé**, nhân viên điều hành và quản trị viên có thể ghi giờ mới và lý do trễ chuyến bay hoặc hoãn tàu. Giờ dự kiến xuất hiện trong danh mục và trên vé. Việc cập nhật giờ không gia hạn thời gian giữ chỗ đã thông báo.

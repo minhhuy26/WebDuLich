@@ -26,6 +26,17 @@ public interface ReservationService {
 
     Reservation cancelReservation(String bookingCode, String reason, String quoteVersion);
 
+    TicketCancellationQuote quoteTicketCancellation(Reservation reservation, long ticketId);
+
+    boolean cancelTicket(String bookingCode, long ticketId, String quoteVersion, String reason);
+
+    List<CancellationRequest> pendingTicketCancellations();
+
+    void decideTicketCancellation(String bookingCode, String requestKey, boolean approve, User reviewer);
+
+    record CancellationRequest(String bookingCode, String key, String reason, List<Ticket> tickets,
+                               BigDecimal refund, java.time.LocalDateTime requestedAt) {}
+
     List<Reservation> getAllReservations();
 
     List<Reservation> getReservationsByPhone(String phone);
@@ -51,11 +62,11 @@ public interface ReservationService {
     }
 
     record ExchangeQuote(TripSeat replacement, long previousSeatId, BigDecimal oldFare, BigDecimal newFare,
-                         BigDecimal fee, BigDecimal adjustment, long previousTicketId) {
+                         BigDecimal fee, BigDecimal adjustment, long previousTicketId, boolean holding) {
         public String fareLabel() { return FareBenefits.label(replacement); }
 
         public String reviewVersion() {
-            return String.join("|", Long.toString(previousTicketId), replacement.getId().toString(),
+            return String.join("|", Boolean.toString(holding), Long.toString(previousTicketId), replacement.getId().toString(),
                     replacement.getSeatClass(),
                     replacement.getEffectiveDepartureTime().toString(), replacement.getEffectiveArrivalTime().toString(),
                     oldFare.stripTrailingZeros().toPlainString(), newFare.stripTrailingZeros().toPlainString(),

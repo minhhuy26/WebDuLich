@@ -13,7 +13,7 @@
 <body class="exchange-page">
 <header th:replace="~{fragments/header :: app-navbar('bookings')}"></header>
 
-<main class="app-container exchange-main" th:with="original=${exchange.original}">
+<main class="app-container exchange-main" th:with="original=${exchange.original}, holding=${reservation.status.name() == 'CREATED'}">
     <a class="exchange-back" th:href="@{/reservations/{code}(code=${reservation.bookingCode})}">← Về chi tiết đơn</a>
     <div class="exchange-intro">
         <h1 th:text="${reservation.isRoundTrip ? (returning ? 'Đổi vé chiều về' : 'Đổi vé chiều đi') : 'Đổi vé'}"></h1>
@@ -64,9 +64,9 @@
                     <div><dt>Phí đổi</dt><dd data-exchange-price="fee" th:text="${@moneyFormatter.vnd(quote.fee)}"></dd></div>
                     <div class="exchange-total" th:classappend="${quote.adjustment.signum() < 0 ? 'exchange-refund' : ''}">
                         <dt th:switch="${quote.adjustment.signum()}">
-                            <span th:case="-1">Số tiền hoàn mô phỏng</span>
+                            <span th:case="-1" th:text="${holding ? 'Số tiền giảm trong đơn' : 'Số tiền hoàn mô phỏng'}"></span>
                             <span th:case="0">Không phát sinh chênh lệch</span>
-                            <span th:case="*">Số tiền trả thêm mô phỏng</span>
+                            <span th:case="*" th:text="${holding ? 'Số tiền tăng trong đơn' : 'Số tiền trả thêm mô phỏng'}"></span>
                         </dt>
                         <dd data-exchange-price="adjustment" th:text="${@moneyFormatter.vnd(quote.adjustment.abs())}"></dd>
                     </div>
@@ -74,8 +74,8 @@
             </dl>
             <p th:unless="${quote != null}" class="exchange-note">Chọn một chuyến để xem giá mới, phí đổi và số tiền chênh lệch.</p>
             <th:block th:if="${quote != null}">
-                <p class="exchange-note">Hệ thống xếp chỗ theo hạng đã chọn và cấp mã QR mới sau khi đổi vé.</p>
-                <p class="exchange-simulation">Giao dịch mô phỏng · Không thu hoặc hoàn tiền thật.</p>
+                <p class="exchange-note" th:text="${holding ? 'Chỗ được chuyển sang chuyến mới. Chuyến về và thời hạn giữ chỗ hiện tại vẫn được giữ.' : 'Hệ thống xếp chỗ theo hạng đã chọn và cấp mã QR mới sau khi đổi vé.'}"></p>
+                <p th:unless="${holding}" class="exchange-simulation">Giao dịch mô phỏng · Không thu hoặc hoàn tiền thật.</p>
                 <form method="post" th:action="@{/reservations/{code}/exchange(code=${reservation.bookingCode})}">
                     <input type="hidden" name="returning" th:value="${returning}">
                     <input type="hidden" name="replacementId" th:value="${quote.replacement.id}">

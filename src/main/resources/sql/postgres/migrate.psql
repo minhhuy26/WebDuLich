@@ -1,18 +1,47 @@
 \set ON_ERROR_STOP on
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('tobigo:postgres-schema-migration'));
-SELECT description IS NOT DISTINCT FROM 'TobiGo schema 10.3' AS current_schema,
-       description IS NOT DISTINCT FROM 'TobiGo schema 10.2' AS upgrade_schema
+SELECT description IS NOT DISTINCT FROM 'TobiGo schema 10.5' AS current_schema,
+       description IS NOT DISTINCT FROM 'TobiGo schema 10.2' AS upgrade_companion,
+       COALESCE(description IN ('TobiGo schema 10.2','TobiGo schema 10.3'), false) AS upgrade_cancellations,
+       COALESCE(description IN ('TobiGo schema 10.2','TobiGo schema 10.3','TobiGo schema 10.4'), false) AS upgrade_discounts
 FROM (SELECT obj_description(to_regnamespace('tobigo'), 'pg_namespace') AS description) AS version \gset
 \if :current_schema
-    \echo TobiGo schema 10.3 is already installed.
-\elif :upgrade_schema
-    ALTER TABLE tobigo.HanhKhachDatCho
-        ADD COLUMN so_thu_tu_nguoi_di_kem INT,
-        ADD CONSTRAINT FK_V103_HanhKhach_nguoi_di_kem FOREIGN KEY(don_dat_cho_id,so_thu_tu_nguoi_di_kem)
-            REFERENCES tobigo.HanhKhachDatCho(don_dat_cho_id,so_thu_tu),
-        ADD CONSTRAINT CK_V103_HanhKhach_nguoi_di_kem CHECK(so_thu_tu_nguoi_di_kem<>so_thu_tu);
-    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.3';
+    \echo TobiGo schema 10.5 is already installed.
+\elif :upgrade_discounts
+    \if :upgrade_companion
+        ALTER TABLE tobigo.HanhKhachDatCho
+            ADD COLUMN so_thu_tu_nguoi_di_kem INT,
+            ADD CONSTRAINT FK_V103_HanhKhach_nguoi_di_kem FOREIGN KEY(don_dat_cho_id,so_thu_tu_nguoi_di_kem)
+                REFERENCES tobigo.HanhKhachDatCho(don_dat_cho_id,so_thu_tu),
+            ADD CONSTRAINT CK_V103_HanhKhach_nguoi_di_kem CHECK(so_thu_tu_nguoi_di_kem<>so_thu_tu);
+    \endif
+    \if :upgrade_cancellations
+    ALTER TABLE tobigo.Ve
+        ADD COLUMN ma_yeu_cau_huy VARCHAR(36) NULL,
+        ADD COLUMN trang_thai_duyet_huy VARCHAR(12) NULL,
+        ADD COLUMN ly_do_yeu_cau_huy VARCHAR(255) NULL,
+        ADD COLUMN thoi_gian_yeu_cau_huy TIMESTAMP NULL,
+        ADD COLUMN so_tien_hoan_du_kien DECIMAL(18,2) NULL,
+        ADD COLUMN nguoi_duyet_huy_id BIGINT NULL REFERENCES tobigo.NguoiDung(id),
+        ADD COLUMN thoi_gian_duyet_huy TIMESTAMP NULL;
+    ALTER TABLE tobigo.Ve ADD CONSTRAINT CK_V104_Ve_duyet_huy CHECK(
+   (ma_yeu_cau_huy IS NULL AND trang_thai_duyet_huy IS NULL AND thoi_gian_yeu_cau_huy IS NULL
+    AND ly_do_yeu_cau_huy IS NULL AND so_tien_hoan_du_kien IS NULL AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+   OR (ma_yeu_cau_huy IS NOT NULL AND trang_thai_duyet_huy IS NOT NULL AND thoi_gian_yeu_cau_huy IS NOT NULL
+    AND ly_do_yeu_cau_huy IS NOT NULL AND so_tien_hoan_du_kien IS NOT NULL AND so_tien_hoan_du_kien BETWEEN 0 AND gia_cuoi
+    AND ((trang_thai_duyet_huy = 'PENDING' AND trang_thai = 'ISSUED' AND nguoi_duyet_huy_id IS NULL AND thoi_gian_duyet_huy IS NULL)
+      OR (trang_thai_duyet_huy IN ('APPROVED','REJECTED') AND nguoi_duyet_huy_id IS NOT NULL AND thoi_gian_duyet_huy IS NOT NULL
+          AND (trang_thai_duyet_huy = 'REJECTED' OR trang_thai = 'CANCELLED')))));
+    \endif
+    ALTER TABLE tobigo.DonDatCho ADD COLUMN ty_le_giam_gia INT NOT NULL DEFAULT 0
+        CONSTRAINT CK_V105_DonDatCho_ty_le_giam CHECK(ty_le_giam_gia BETWEEN 0 AND 100);
+    ALTER TABLE tobigo.Ve
+        ADD COLUMN giam_gia DECIMAL(18,2) NOT NULL DEFAULT 0,
+        DROP CONSTRAINT CK_V10_Ve_tien,
+        ADD CONSTRAINT CK_V105_Ve_tien CHECK(giam_gia BETWEEN 0 AND gia_goc_ap_dung
+            AND gia_cuoi=gia_goc_ap_dung-giam_gia+phi_dich_vu+phu_phi+phi_hanh_ly);
+    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.5';
 \else
     SELECT to_regclass('public.nguoidung') IS NOT NULL
         OR to_regclass('public.dondatcho') IS NOT NULL
@@ -25,6 +54,6 @@ FROM (SELECT obj_description(to_regnamespace('tobigo'), 'pg_namespace') AS descr
         \ir copy-legacy.sql
     \endif
 
-    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.3';
+    COMMENT ON SCHEMA tobigo IS 'TobiGo schema 10.5';
 \endif
 COMMIT;

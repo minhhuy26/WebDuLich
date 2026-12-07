@@ -44,6 +44,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             SELECT r FROM Reservation r WHERE r.status = :status
               AND (r.holdExpiresAt <= :now OR r.departureDate <= :now OR EXISTS (
                 SELECT t.id FROM Ticket t WHERE t.passenger.reservation = r
+                  AND t.status = 'HELD'
                   AND COALESCE(t.seat.trip.revisedDepartureTime, t.seat.trip.departureTime) <= :now
               ))
             """)

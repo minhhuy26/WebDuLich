@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Duyệt hủy vé - TobiGo</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/cancellation.css}">
+</head>
+<body class="cancellation-page">
+<main class="app-container cancellation-main cancellation-admin">
+    <a class="cancellation-back" th:href="@{/admin/reservations}">← Về quản lý đơn vé</a>
+    <h1>Duyệt hủy vé</h1>
+    <p th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></p>
+    <p th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></p>
+    <p th:if="${#lists.isEmpty(requests)}">Chưa có yêu cầu hủy vé đang chờ.</p>
+    <div class="cancellation-information">
+        <section th:each="request : ${requests}" class="card cancellation-card">
+            <h2><a th:href="@{/reservations/{code}(code=${request.bookingCode})}" th:text="|Đơn ${request.bookingCode}|"></a></h2>
+            <p th:text="${request.reason}"></p>
+            <p class="cancellation-people">Gửi lúc <time th:datetime="${request.requestedAt}"
+                    th:text="${#temporals.format(request.requestedAt, 'dd/MM/yyyy HH:mm')}"></time></p>
+            <ul class="cancellation-ticket-list">
+                <li th:each="ticket : ${request.tickets}">
+                    <div>
+                        <strong th:text="|${ticket.passengerName ?: 'Hành khách'} · ${ticket.returning ? 'Chiều về' : 'Chiều đi'}|"></strong>
+                        <small th:text="|${ticket.ticketCode ?: ticket.seatNumber} · ${ticket.displayVehicleCode}|"></small>
+                        <time th:datetime="${ticket.effectiveDepartureTime}" th:text="${#temporals.format(ticket.effectiveDepartureTime, 'dd/MM/yyyy HH:mm')}"></time>
+                    </div>
+                </li>
+            </ul>
+            <p>Tiền hoàn dự kiến <strong th:text="${@moneyFormatter.vnd(request.refund)}"></strong></p>
+            <form method="post" th:action="@{/admin/ticket-cancellations/{code}/{key}(code=${request.bookingCode},key=${request.key})}"
+                  class="cancellation-decision">
+                <button type="submit" name="approve" value="true" class="btn btn-danger">Duyệt hủy</button>
+                <button type="submit" name="approve" value="false" class="btn btn-outline">Từ chối</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

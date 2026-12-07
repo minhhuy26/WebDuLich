@@ -5,8 +5,17 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.util.Optional;
+import java.util.List;
 public interface TicketRepository extends JpaRepository<Ticket,Long>{
     Optional<Ticket> findByTicketCode(String code);
+
+    @Query("""
+            SELECT t FROM Ticket t JOIN FETCH t.passenger p JOIN FETCH p.reservation
+            JOIN FETCH t.seat s JOIN FETCH s.trip
+            WHERE t.cancellation.state = 'PENDING'
+            ORDER BY t.cancellation.requestedAt, t.id
+            """)
+    List<Ticket> findPendingCancellations();
 
     @Query(value = """
             SELECT t FROM Ticket t JOIN FETCH t.previousTicket previous

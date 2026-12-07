@@ -229,6 +229,7 @@ public class HeldSeatChangeService {
     }
 
     private static TripChangeQuote tripQuote(Reservation reservation, TicketLeg leg, AdjacentTripPlanner.Plan plan) {
+        plan = plan.withDiscount(reservation.getDiscountRate());
         BigDecimal total = reservation.getTotalAmount().subtract(leg.subtotal()).add(plan.total());
         String current = leg.tickets().stream().map(row -> row.ticket().getId() + ":" + row.ticket().getSeat().getId())
                 .sorted().collect(Collectors.joining(","));
@@ -328,7 +329,7 @@ public class HeldSeatChangeService {
     private static PairPrice pairPrice(Ticket child, Ticket companion, List<Ticket> shared, TripSeat childSeat,
                                        TripSeat companionSeat, TicketStrategy strategy) {
         return new PairPrice(fare(child, childSeat, strategy), fare(companion, companionSeat, strategy),
-                BookingFare.sharedSeat(companionSeat, strategy), shared.size());
+                BookingFare.sharedSeat(companionSeat, strategy).withDiscount(companion.getReservation().getDiscountRate()), shared.size());
     }
 
     private static List<Ticket> sharingWith(Reservation reservation, Ticket companion) {
@@ -352,6 +353,7 @@ public class HeldSeatChangeService {
 
     private static void applyFare(Ticket ticket, BookingFare fare) {
         ticket.setBasePrice(fare.base());
+        ticket.setDiscount(fare.discount());
         ticket.setServiceFee(fare.service());
         ticket.setExtraFee(fare.seat());
         ticket.setBaggageFee(fare.baggage());
@@ -394,7 +396,8 @@ public class HeldSeatChangeService {
 
     private static BookingFare fare(Ticket ticket, TripSeat seat, TicketStrategy strategy) {
         PassengerType type = ticket.getPassengerType() == PassengerType.INFANT ? PassengerType.CHILD : ticket.getPassengerType();
-        return BookingFare.quote(seat, type, false, ticket.getBaggageKg(), strategy);
+        return BookingFare.quote(seat, type, false, ticket.getBaggageKg(), strategy)
+                .withDiscount(ticket.getReservation().getDiscountRate());
     }
 
     private static BigDecimal groupTotal(Reservation reservation, Ticket ticket, BigDecimal newFare) {

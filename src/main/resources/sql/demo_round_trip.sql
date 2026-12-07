@@ -4,9 +4,9 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 IF NOT EXISTS (
     SELECT 1 FROM sys.extended_properties
-    WHERE class=0 AND name='WebDuLich.SchemaVersion' AND CAST(value AS nvarchar(30)) IN ('10.2','10.3')
+    WHERE class=0 AND name='WebDuLich.SchemaVersion' AND CAST(value AS nvarchar(30)) IN ('10.2','10.3','10.4','10.5')
 )
-    THROW 50001, 'Expected TobiGo SQL Server schema 10.2 or 10.3.', 1;
+    THROW 50001, 'Expected TobiGo SQL Server schema 10.2 through 10.5.', 1;
 
 BEGIN TRANSACTION;
 DECLARE @lockResult int;

@@ -171,5 +171,14 @@ public class AdjacentTripPlanner {
     public record Assignment(Member member, TripSeat seat, BookingFare fare) {}
 
     public record Plan(TripSeat trip, String childSeat, String companionSeat, List<Assignment> assignments,
-                       BigDecimal total, boolean adjacent) {}
+                       BigDecimal total, boolean adjacent) {
+        public Plan withDiscount(int rate) {
+            if (rate == 0) return this;
+            var discounted = assignments.stream()
+                    .map(line -> new Assignment(line.member(), line.seat(), line.fare().withDiscount(rate)))
+                    .toList();
+            var amount = discounted.stream().map(line -> line.fare().total()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return new Plan(trip, childSeat, companionSeat, discounted, amount, adjacent);
+        }
+    }
 }

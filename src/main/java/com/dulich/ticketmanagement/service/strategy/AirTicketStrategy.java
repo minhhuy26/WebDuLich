@@ -154,7 +154,12 @@ public class AirTicketStrategy implements TicketStrategy {
 
     @Override
     public FarePolicy.CancellationCharge cancellationCharge(Reservation reservation, LocalDateTime now) {
-        return rules().cancellationCharge(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), now, 0);
+        return cancellationCharge(reservation.getTotalAmount(), reservation.getEffectiveDepartureDate(), now);
+    }
+
+    @Override
+    public FarePolicy.CancellationCharge cancellationCharge(BigDecimal fare, LocalDateTime departure, LocalDateTime now) {
+        return rules().cancellationCharge(fare, departure, now, 0);
     }
 
     @Override
